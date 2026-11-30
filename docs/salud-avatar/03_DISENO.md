@@ -51,3 +51,28 @@ Corte en 900 px. Escritorio: figura a la izquierda; a la derecha lectura, Mente,
 1. **Palabra clave** del Calendar para detectar la cita (propuesta: "psicóloga", sin distinguir mayúsculas).
 2. **Cuándo cuenta como "estrés alto":** se define con la escala del reloj cuando exista (propuesta: el propio nivel "alto" que marque el reloj).
 3. Nombre de la pestaña: "Salud" (propuesta).
+
+## CAMBIO del 2026-11-30 (Luis vio el prototipo animado y lo aprobó "mucho mejor" con ajustes)
+Prototipo: página privada en claude.ai (Artifact "Avatar de salud"); el código de referencia queda en la sesión y se rehará dentro de Mi día.
+
+**Lo que pidió:** que cada animación se parezca a lo que representa y que **los colores cambien según el estado**; que cuando el estrés esté alto se entienda visualmente que algo anda mal.
+
+**Este cambio SUSTITUYE la regla anterior de "sin rojo"** (decisión explícita de Luis): ahora hay colores de estado, con tres niveles. Sigue sin haber castigo: nada se pierde, no hay rachas ni puntos que bajen, y el coral no es un "game over" sino una señal clara.
+
+| Nivel | Color | Significado |
+|---|---|---|
+| Bien | Azul, menta, violeta, dorado y plata (propios de cada zona) | Va bien |
+| Atención | Ámbar | Pide atención |
+| Alto o bajo | Coral | Alto (estrés) o bajo (agua, comida, sueño) |
+
+**Cómo se mueve cada zona (la animación explica el dato):**
+- **Agua:** un líquido que sube. Con sed se vuelve arena, con olas lentas, polvo y líneas de sequedad; llena, es cian con burbujas.
+- **Comida:** un fuego interno. Con hambre es una brasa fría y lenta; bien alimentado arde parejo en menta; lleno, brilla dorado con chispas.
+- **Entreno:** energía por los músculos. En reposo respira suave en violeta apagado; en marcha corre energía; a tope, descargas de rayos; si hoy entrenaste, una onda de destello.
+- **Mente (estrés):** una constelación. En calma, estrellas firmes y dorado suave; con estrés vibra, las líneas se rompen y el color pasa a ámbar y luego a coral, con un halo que late y, si está alto, una **señal de alerta** junto a la cabeza.
+- **Sueño:** una luna con "z". Si duermes poco, se apaga, parpadea y se ve cansada; si duermes bien, brilla plateada con "z" que suben.
+- **Reloj:** un latido en la muñeca con un trazo de electrocardiograma; se acelera y se vuelve cálido con el estrés.
+- **Todo el cuerpo:** el contorno y el aura de fondo pasan de azul a ámbar y a coral cuando hay algo que atender (sed, sueño corto o estrés alto).
+- **Fichas de estado** con **palabra y color** ("Agua · sed", "Mente · alto"): el color nunca es lo único que informa.
+
+**Accesibilidad:** con "reducir movimiento" la figura se queda quieta con sus colores de estado; la lectura y las fichas dan el mismo dato en texto.
