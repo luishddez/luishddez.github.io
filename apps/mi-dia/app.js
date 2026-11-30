@@ -1121,9 +1121,9 @@ async function desdeSupabase() {
   // Temple (solo lectura): sesiones terminadas de las últimas 3 semanas y los días por semana que tienes configurados allá. Si falla, Mi día usa el gym fijo de antes.
   let tpl = null;
   try {
-    const [sesT, cfgT, resT] = await Promise.all([SB.coleccion('app/sessions'), SB.documento('app'), SB.documento('resumen/temple').catch(() => null)]);
+    const [sesT, cfgT, resT, resH] = await Promise.all([SB.coleccion('app/sessions'), SB.documento('app'), SB.documento('resumen/temple').catch(() => null), SB.documento('resumen/hungry').catch(() => null)]);
     const dT = Number(cfgT && cfgT.config && cfgT.config.profile && cfgT.config.profile.days) || 0, desde = Date.now() - 21 * 864e5;
-    tpl = { res: (resT && resT.id === 'temple') ? resT : null, dias: dT, activa: Number(cfgT && cfgT.active && cfgT.active.start) || 0, ses: (sesT || []).filter(x => x && Number(x.end) > 0 && Number(x.start) > desde).map(x => ({ s: Number(x.start), e: Number(x.end), d: x.day || '' })) };
+    tpl = { res: (resT && resT.id === 'temple') ? resT : null, hres: (resH && resH.id === 'hungry') ? resH : null, dias: dT, activa: Number(cfgT && cfgT.active && cfgT.active.start) || 0, ses: (sesT || []).filter(x => x && Number(x.end) > 0 && Number(x.start) > desde).map(x => ({ s: Number(x.start), e: Number(x.end), d: x.day || '' })) };
   } catch (e) { if (e && e.code === 'nosesion') throw e; }
   let cal = null;
   if (calC.length && fresco) cal = calC;

@@ -297,6 +297,13 @@ function vistaInicio() {
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const per = rut.filter(i => !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
     .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
+  // Línea de comida de hoy tomada de resumen/hungry (solo lectura). Si es de ayer, lo dice y no cuenta.
+  { const H = datos.temple && datos.temple.hres, hoyS = hoyKey();
+    if (H && Number(H.actualizado) > 0) {
+      const d = new Date(Number(H.actualizado)), dk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const k = Number(H.kcal_hoy) || 0, mk = Number(H.meta_kcal) || 0, p = Number(H.prot_hoy) || 0, mp = Number(H.meta_prot) || 0, f = n => n.toLocaleString('es-MX');
+      per.unshift(`<div class="icd per"><span class="icd-x">🍽️ ${dk === hoyS ? `${f(k)}${mk ? ' de ' + f(mk) : ''} kcal${mp ? ' · ' + p + ' de ' + mp + ' g de proteína' : ''}` : 'Comida · dato de ayer'}</span><span class="icd-p">de Hungry</span></div>`);
+    } }
   iniPersPend = rut.some(i => i.tipo === 'tarea' && !hecho(i) && i.fin > m);
   // Compras: una sola tarjeta (no la lista); abre el panel con todo. Resaltada el día del súper (domingo).
   const nC = comprasTotal(), toca = new Date().getDay() === 0;
