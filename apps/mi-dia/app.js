@@ -150,7 +150,7 @@ let datos = { levantarse: '08:30', calendario: [], tareas: [], pendientes: {}, o
 let est = safe.get('tablero-estado', null);
 if (!est || est.fecha !== hoyKey()) {
   const prev = est || {};
-  est = { fecha: hoyKey(), hechos: {}, inicios: {}, pasoManana: 0, pasoCierre: 0, forzar: null, modo: null, inbox: prev.inbox || [], totales: prev.totales || { poemas: 0, llegadas_9: 0 }, sueno: prev.sueno || '00:00', desayuno: prev.desayuno || false, extra: prev.extra || [], dias: prev.dias || {}, cerradas: prev.cerradas || {}, comprasPend: prev.comprasPend || [], registrosPend: prev.registrosPend || [], notasTarea: prev.notasTarea || [] };
+  est = { fecha: hoyKey(), hechos: {}, inicios: {}, pasoManana: 0, pasoCierre: 0, forzar: null, modo: null, inbox: prev.inbox || [], totales: prev.totales || { poemas: 0, llegadas_9: 0 }, sueno: prev.sueno || '00:00', desayuno: prev.desayuno || false, extra: prev.extra || [], dias: prev.dias || {}, cerradas: prev.cerradas || {}, comprasPend: prev.comprasPend || [], registrosPend: prev.registrosPend || [], notasTarea: prev.notasTarea || [], logPend: prev.logPend || [] };
 }
 est.inicios = est.inicios || {}; est.pasoCierre = est.pasoCierre || 0; est.mov = est.mov || {}; est.oculto = est.oculto || {}; est.tocado = est.tocado || {}; est.extra = est.extra || []; est.dias = est.dias || {}; est.cerradas = est.cerradas || {};
 let tema = safe.get('tablero-tema', 'oscuro');   // 3b-1: oscuro por defecto; si ya elegiste un fondo en este aparato, se respeta
@@ -793,7 +793,7 @@ function registrar(v, r) {
   const id = 'n' + Date.now().toString(36);
   // Notas inteligentes (5.1): reglas fijas entienden fecha, hora, duración y prioridad. Si algo falla, queda como antes (valores por defecto).
   const nota = { id, titulo: (r && r.titulo ? r.titulo : v).slice(0, 200), original: v.slice(0, 400), ts: Date.now(), enviada: false };
-  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: (r.dudas.length || r._despues) ? 'por_revisar' : 'entendida' });
+  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: (r.dudas.length || r._despues) ? 'por_revisar' : (r._preguntada ? 'preguntada' : 'entendida') });
   const comoProy = r && (r.tipo === 'proyecto' || r.tipo === 'idea') && typeof proyGuardaDoc === 'function' && typeof iniSlug === 'function';
   if (comoProy) {
     const usados = new Set(proyLista().map(p => p.id)); let pid = iniSlug(nota.titulo), k = 2; const base = pid; while (usados.has(pid)) pid = base + '-' + (k++);
@@ -807,7 +807,14 @@ function registrar(v, r) {
     est.inbox.push({ t: v, ya: id, ts: new Date().toISOString(), enviada: false });
   }
   estadoSync = 'Anotado. Ya está en tu día; se envía sola.'; render();
-  if (r) tarjetaEntendi(nota, r, comoProy);
+  if (r) {
+    try {
+      est.logPend = est.logPend || [];
+      const ahora = Date.now(), destino = comoProy ? 'proyectos/' + _ultimoReg.pid : 'tareas/' + id;
+      est.logPend = est.logPend.filter(x => x.id !== id).concat([{ id, doc: { id, original: v.slice(0, 400), entendido: NotasParse.fichas(r, new Date()).map(f => f.txt).join(' · '), tipo: r.tipo, destino, estado_lectura: nota.lectura, posible_evento: !!r.posible_evento, titulo: nota.titulo, fecha: r.fecha || '', hora: r.hora || '', minutos: r.minutos, prioridad: r.prioridad, area: r.area || '', ts: ahora, revisada_por_claude: false, actualizado: ahora } }]);
+    } catch (e) { }
+    tarjetaEntendi(nota, r, comoProy);
+  }
   enviarNotasTarea().then(() => enviarPendientes());
 }
 // Tarjeta "Entendí": 8 segundos sobre la barra, con las fichas de lo entendido y Deshacer. Lo apagado quedó por defecto.
@@ -835,12 +842,13 @@ function entResp(i) {
   if (d.campo === 'hora') { r.hora = o.v; r.entendio.hora = true; }
   else if (d.campo === 'fecha') { r.fecha = o.v; r.entendio.fecha = !!o.v; }
   else if (d.campo === 'tipo') { r.tipo = o.v; r.entendio.tipo = true; }
-  r.dudas.shift(); r.posible_evento = !!(r.hora && r.fecha);
+  r._preguntada = true; r.dudas.shift(); r.posible_evento = !!(r.hora && r.fecha);
   if (r.dudas.length) { preguntaEntendi(); return; }
   const v = _duda.v; _duda = null; registrar(v, r);
 }
 // Deshacer: devuelve el texto a la barra y quita la tarea (y su copia en Supabase si ya había subido). Autorizado por Luis (2026-11-30).
 async function entDeshacer(id) {
+  est.logPend = (est.logPend || []).filter(x => x.id !== id); if (window.SB && SB.conSesion()) { SB.borrar('notas-log/' + id).catch(() => { }); }
   if (_ultimoReg && _ultimoReg.id === id && _ultimoReg.kind === 'proyecto') {
     const u = _ultimoReg; clearTimeout(_entT); const el = $('#entendi'); if (el) el.classList.remove('on');
     proySetPend(proyPend().filter(x => x.id !== u.pid)); datos.proyectos = (datos.proyectos || []).filter(p => p.id !== u.pid); safe.set('tablero-datos', datos);
@@ -862,6 +870,13 @@ function tareasConLocales() {
   const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: n.fecha || '', hora: n.hora || '' }));
   return loc.length ? base.concat(loc) : base;
 }
+// Bitácora para Claude: notas-log/<id>. Misma cola offline: se manda cuando hay internet y sesión; si falla, queda y se reintenta.
+async function enviarNotasLog() {
+  if (!(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
+  for (const x of (est.logPend || []).slice()) {
+    try { await SB.guardar('notas-log/' + x.id, x.doc); est.logPend = est.logPend.filter(y => y.id !== x.id); } catch (e) { break; }
+  }
+}
 async function enviarNotasTarea() {
   est.notasTarea = (est.notasTarea || []).filter(n => !(n.enviada && Date.now() - n.ts > 7 * 864e5));   // limpia lo viejo ya enviado
   if (!(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
@@ -871,6 +886,7 @@ async function enviarNotasTarea() {
       n.enviada = true;
     } catch (e) { break; }   // sin internet o sin sesión: queda en cola
   }
+  await enviarNotasLog();
   guardar();
 }
 // ---------- anotar: un botón redondo. 🎤 dicta a texto · ➤ guarda cuando ya hay texto · ⏹ detiene ----------
