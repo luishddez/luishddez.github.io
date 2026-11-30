@@ -559,9 +559,10 @@ function vistaPlan() {
   if (pos.length) h += `<h3>Quitadas de este día</h3><div class="card">${pos.map(([id, t]) => `<div class="it2 row" style="justify-content:space-between;align-items:center"><span>${esc(t)}</span><button data-a="traer" data-v="${esc(id)}">Traer de vuelta</button></div>`).join('')}</div>`;
   const hayCambios = Object.keys(s.tocado).length || pos.length;
   h += `<div class="card" style="margin-top:12px"><div class="nota">Los cambios se guardan en este tablero. Para que lleguen a tu Google Calendar y a tu Sheet, mándalos a Claude: llegan a tu buzón de notas y yo los paso.${hayCambios ? '' : ' (El botón aparece cuando muevas algo.)'}</div>${hayCambios ? '<div class="row" style="margin-top:8px"><button class="pri" data-a="enviaCambios">Enviar cambios a Claude</button><button data-a="reiniciaPlan">Volver todo a automático</button></div>' : ''}</div>`;
-  if (sel) {
+  if (editT && editT.id === sel) h += editHtml();
+  else if (sel) {
     const it = its.find(i => i.id === sel);
-    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta"><button data-a="cancelSel" class="pri">Listo</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Quitar de este día'}</button></div></div></div>`;
+    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta"><button data-a="cancelSel" class="pri">Listo</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Quitar de este día'}</button></div></div></div>`;
   }
   return h;
 }
@@ -631,6 +632,9 @@ function render() {
 
 function accion(a, v, el, ev) {
   switch (a) {
+    case 'editarT': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); planFecha = t.fecha || hoyKey(); planAbierto = true; sel = v; agregando = false; break; }
+    case 'editGuardar': if (!guardarEdicion()) return; break;
+    case 'editCancel': editT = null; break;
     case 'entDeshacer': entDeshacer(v); return;
     case 'entResp': entResp(v); return;
     case 'frase': fraseAbierta = !fraseAbierta; break;
@@ -734,6 +738,45 @@ document.addEventListener('change', e => {
   if (t.dataset.a === 'compro' && t.checked) accion('compro', t.dataset.v, t, e);
 });
 $('#capIn').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
+// ---------- Editar una actividad ya creada (tareas del Sheet/cuenta y notas): título, día, hora, duración y prioridad ----------
+let editT = null;
+function editarTarea(id) {
+  const t = tareasConLocales().find(x => x.id === id); if (!t) return;
+  editT = { id, titulo: t.titulo || '', fecha: t.fecha || '', hora: t.hora || '', min: t.min || 30, prioridad: t.prioridad || 3 };
+}
+function editHtml() {
+  const e = editT, op = (v, t) => `<option value="${v}"${e.prioridad === v ? ' selected' : ''}>${t}</option>`;
+  return `<div class="selbar"><div class="in"><b>✎ Editar actividad</b>
+    <label class="pl" for="et-t">Qué es</label><input id="et-t" type="text" data-et="titulo" maxlength="200" autocomplete="off" value="${esc(e.titulo)}">
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Día <input type="date" data-et="fecha" value="${esc(e.fecha)}"></label><label>Hora <input type="time" data-et="hora" value="${esc(e.hora)}"></label></div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Minutos <input type="number" min="5" max="480" step="5" data-et="min" value="${e.min}" style="width:90px"></label><label>Prioridad <select data-et="prioridad">${op(1, '1 · Alta')}${op(2, '2 · Media')}${op(3, '3 · Normal')}</select></label></div>
+    <div class="nota" style="margin-top:6px">Deja Día u Hora vacíos si no aplican.</div>
+    <div class="row" style="margin-top:8px"><button class="pri" data-a="editGuardar">Guardar</button><button data-a="editCancel">Cancelar</button></div></div></div>`;
+}
+function guardarEdicion() {
+  const e = editT; if (!e) return false;
+  const titulo = String(e.titulo || '').trim().slice(0, 200); if (!titulo) { toast('Ponle un nombre primero'); return false; }
+  const min = Math.max(5, Math.min(480, Math.round(Number(e.min) || 30))), prioridad = [1, 2, 3].includes(Number(e.prioridad)) ? Number(e.prioridad) : 3;
+  const fecha = /^d{4}-d{2}-d{2}$/.test(e.fecha || '') ? e.fecha : '', hora = /^d{2}:d{2}$/.test(e.hora || '') ? e.hora : '';
+  const n = (est.notasTarea || []).find(x => x.id === e.id);
+  if (n) { Object.assign(n, { titulo, min, prioridad, fecha, hora, sinFecha: !fecha, sinHora: !hora, enviada: false, lectura: 'entendida' }); }
+  else {
+    const it = (typeof proyTareasLista === 'function') && proyTareasLista().find(x => x.id === e.id);
+    if (!it || !it.raw) { toast('Todavía no cargo esa tarea de tu cuenta. Actualiza e intenta de nuevo.'); return false; }
+    const doc = { ...it.raw, titulo, fecha, hora, minutos: min, prioridad };
+    proyEncola('tareas/' + e.id, 'tarea-' + e.id, doc);
+  }
+  const parche = t => { if (t && t.id === e.id) Object.assign(t, { titulo, fecha, hora, min, minutos: min, prioridad }); };
+  (datos.tareas || []).forEach(parche); (datos.tareasLista || []).forEach(t => { if (t && t.id === e.id) { t.titulo = titulo; if (t.raw) Object.assign(t.raw, { titulo, fecha, hora, minutos: min, prioridad }); } });
+  safe.set('tablero-datos', datos);
+  if (s_mov_limpia(e.id)) { }
+  editT = null; guardar(); if (n) enviarNotasTarea(); toast('Guardado');
+  return true;
+}
+// al cambiar el día u hora de una actividad, se suelta su horario movido a mano (si no, el cambio no se vería)
+function s_mov_limpia(id) { try { const s = S(); delete s.mov[id]; delete s.tocado[id]; } catch (_) { } return true; }
+document.addEventListener('input', e => { const t = e.target, f = t && t.dataset && t.dataset.et; if (f && editT) editT[f] = t.value; });
+document.addEventListener('change', e => { const t = e.target, f = t && t.dataset && t.dataset.et; if (f && editT) editT[f] = t.value; });
 let _duda = null, _ultimoReg = null;   // _duda: nota esperando respuesta en pantalla
 function anotar() {
   const v = $('#capIn').value.trim(); if (!v) return;

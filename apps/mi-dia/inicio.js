@@ -287,7 +287,7 @@ function vistaInicio() {
   // Personal y rutina: lo de hoy que ya calcula Mi día (comida, gym, cena, súper…) y las tareas, en orden de hora
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const per = rut.filter(i => !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
-    .map(i => `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
+    .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<button class="icd per" data-a="editarT" data-v="${esc(i.id)}"><span class="icd-x">${esc(i.titulo)} ✎</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></button>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
   // Compras: una sola tarjeta (no la lista); abre el panel con todo. Resaltada el día del súper (domingo).
   const nC = comprasTotal(), toca = new Date().getDay() === 0;
   per.unshift(`<button class="icd compras${toca ? ' top' : ''}" data-a="iniCompras"><span class="icd-x">🛒 Compras · ${nC ? `${nC} por comprar` : 'nada por comprar'}</span><span class="icd-p">${toca ? 'Hoy toca el súper' : 'Súper: domingo'}</span></button>`);
