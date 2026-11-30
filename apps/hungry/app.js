@@ -511,9 +511,24 @@
   }
   HG.acc.login = async () => { const e = $('#l-e').value.trim(), p = $('#l-p').value; if (!e || !p) { $('#l-m').textContent = 'Escribe correo y contraseña'; return; } $('#l-m').textContent = 'Un momento…'; try { await HDB.login(e, p); await HDB.cargar(); afterLoad(); HG.render(); } catch (x) { $('#l-m').textContent = /Invalid login/i.test(x.message) ? 'Correo o contraseña incorrectos' : 'No se pudo conectar: ' + x.message; } };
   function afterLoad() { aplicarComprados(); sincronizarFaltantes(); cargarFotos().then(() => { (HG.fotosPend || []).forEach(f => analizar(f.id)); }); }
+  // Resumen para el ecosistema (Fase 5.3): resumen/hungry lo escribe solo Hungry y lo leen Temple y Mi día. Máximo una vez cada 10 minutos (o al cambiar de día); sale por la misma cola sin internet.
+  function pubResumen() {
+    try {
+      if (!HDB.sesion()) return;
+      const S = suma(regHoy()), doc = { id: 'hungry', actualizado: Date.now(), fecha: hoyK(), kcal_hoy: Math.round(S.k), meta_kcal: Math.round(metaKcal() || 0), prot_hoy: Math.round(S.pr), meta_prot: Math.round(metaProt() || 0), agua_ml: Number(aguaDoc().ml) || 0 };
+      const sig = [doc.fecha, doc.kcal_hoy, doc.prot_hoy, doc.agua_ml, doc.meta_kcal, doc.meta_prot].join('|');
+      let ult = null; try { ult = JSON.parse(localStorage.getItem('hungry.res.pub') || 'null'); } catch (e) { }
+      if (ult && ult.sig === sig) return;
+      if (ult && ult.fecha === doc.fecha && Date.now() - ult.t < 600000) return;
+      HDB.set('resumen/hungry', doc);
+      try { localStorage.setItem('hungry.res.pub', JSON.stringify({ sig, t: Date.now(), fecha: doc.fecha })); } catch (e) { }
+    } catch (e) { }
+  }
+  HG.pubResumen = pubResumen;
   HG.render = function () {
     const app = $('#app');
     if (!HDB.sesion()) { app.innerHTML = login(); $('#tabs').innerHTML = ''; return; }
+    pubResumen();
     const ae = document.activeElement; if (ae && app.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.type !== 'checkbox') return;
     $('#tabs').innerHTML = TABS.map(([k, e, t]) => `<button data-a="tab" data-t="${k}" class="${HG.tab === k ? 'on' : ''}"><b>${e}</b>${t}</button>`).join('');
     const sy = window.scrollY; app.innerHTML = (HG.vistas[HG.tab] || HG.vistas.hoy)(); window.scrollTo(0, sy);
