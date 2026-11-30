@@ -1,5 +1,5 @@
 const V = 'tablero-v29';
-const FILES = ['./', 'index.html', 'app.js', 'notas-parse.js', 'proyectos.js', 'inicio.js', 'config.js', 'supabase.js', 'manifest.json', 'icon.svg', 'icon-192.png'];
+const FILES = ['./', 'index.html', 'app.js', 'notas-parse.js', 'salud-datos.js', 'proyectos.js', 'inicio.js', 'config.js', 'supabase.js', 'manifest.json', 'icon.svg', 'icon-192.png'];
 // Los archivos comunes (../shared) se guardan aparte y sin romper la instalación si faltan: la app trae valores de respaldo.
 const COMUNES = ['../shared/tokens.css', '../shared/componentes.css'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES).then(() => Promise.all(COMUNES.map(f => c.add(f).catch(() => { })))))); self.skipWaiting(); });
