@@ -1118,7 +1118,7 @@ async function desdeSupabase() {
   if (calC.length && fresco) cal = calC;
   else { try { cal = await csv(g.calendario); } catch (e) { cal = calC.length ? calC : null; } }
   if (cal && cal === calC) { const k = e => normFecha(e.fecha) + ' ' + (e.inicio || ''); cal = calC.slice().sort((a, b) => k(a).localeCompare(k(b))); }
-  const d = armar(tar, cal || [], plan, compras, cal ? null : (datos.calendario || []));
+  const d = armar(tar, cal || [], plan, compras, cal ? null : (datos.calendario || []), tpl);
   d.proyectos = proyD || datos.proyectos || [];   // si falla la lectura, se conserva lo último guardado (nunca rompe tareas ni calendario)
   d.inicioOrden = (iniD && iniD.find(x => x && x.id === 'orden')) || datos.inicioOrden || null;   // orden de prioridad del Inicio (documento inicio/orden)
   // Avance largo de cada proyecto: sus tareas ligadas (campo proyecto), hechas entre el total. Sin tareas ligadas = "sin medir".
@@ -1162,7 +1162,7 @@ async function enviarCompras() {
   guardar();
 }
 // Arma los datos del día a partir de filas con las mismas columnas del Sheet (vengan del CSV o de Supabase)
-function armar(tar, cal, plan, compras, calListo) {
+function armar(tar, cal, plan, compras, calListo, tpl) {
   const hoy = hoyKey();
   // Una sola lista: la pestaña Tareas. Estados: pendiente (entra al día), bloqueada y luego (solo se ven en el Menú, agrupadas por "bloque"), objetivo (objetivos de la semana), hecho/prueba (no se ven)
   const pendientes = {}, objetivos = [];
@@ -1172,7 +1172,7 @@ function armar(tar, cal, plan, compras, calListo) {
     else if (['pendiente', 'bloqueada', 'luego'].includes(e) && t.titulo) (pendientes[t.bloque || 'Sin grupo'] = pendientes[t.bloque || 'Sin grupo'] || []).push(t.titulo);
   });
   return {
-    generado: new Date().toISOString(), levantarse: '08:30', temple: tpl,
+    generado: new Date().toISOString(), levantarse: '08:30', temple: tpl || null,
     calendario: calListo || cal.filter(e => normFecha(e.fecha) && e.titulo).map(e => ({ fecha: normFecha(e.fecha), inicio: e.inicio || '', fin: e.fin || '', titulo: e.titulo, todoDia: !(e.inicio && e.fin) })),
     tareas: tar.filter(t => (t.estado || 'pendiente') === 'pendiente').map(t => ({ id: t.id, titulo: t.titulo, min: Number(t.minutos) || 30, prioridad: Number(t.prioridad) || 3, esencial: /^(s[ií]|true|1)$/i.test(t.esencial), bloque: t.bloque, facilitador: t.facilitador || '', fecha: normFecha(t.fecha), hora: normHora(t.hora) })),
     plan: plan.filter(p => p.id && p.comida).map(p => ({ id: p.id, comida: p.comida, hora: normHora(p.hora), dias: (p.dias || 'todos').toLowerCase(), que_lleva: p.que_lleva || '', minimo: p.minimo || '', kcal: p.kcal || '', proteina: p.proteina_g || '', minutos: Number(p.minutos) || 15 })),
