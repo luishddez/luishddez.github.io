@@ -138,6 +138,15 @@ details{margin-top:6px} summary{cursor:pointer;color:var(--mute);font-size:13px;
 .cap-k,.cap-go{display:none}
 .cap-x{flex:none;width:44px;height:44px;padding:0;border-radius:50%;font-size:14px;box-shadow:none;background:transparent;color:var(--mute)}
 #cap:not(.tiene) .cap-x{display:none}
+#entendi{display:none;padding:2px 14px 12px}#entendi.on{display:block}
+#entendi .ent-t{font-weight:600;font-size:15px;color:var(--ink);margin-bottom:6px;overflow-wrap:anywhere}
+#entendi .ent-fs{display:flex;flex-wrap:wrap;gap:6px}
+#entendi .ent-f{font-size:12.5px;padding:4px 10px;border-radius:var(--r-pill,999px);border:1px solid color-mix(in srgb,var(--now) 45%,transparent);background:color-mix(in srgb,var(--now) 14%,transparent);color:var(--ink)}
+#entendi .ent-f.def{border-color:var(--line);background:transparent;color:var(--mute);opacity:.8}
+#entendi .ent-p{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--mute)}
+#entendi .ent-b{min-height:44px;padding:0 16px;border-radius:var(--r-pill,999px);border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+#entendi .ent-n{margin-top:6px;font-size:12.5px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){#entendi{transition:none}}
 .comp-h{font-size:12.5px;color:var(--mute);padding:0 14px 6px}
 .comp-h:empty{display:none}
 .cap-re{font-size:12.5px;min-height:44px;padding:0 12px;margin:0 8px 6px;box-shadow:none;background:transparent;border:1px solid var(--line);border-radius:var(--r-s);font-weight:700}
@@ -618,6 +627,7 @@ a.btn.pri,.btn.pri{background:var(--now);border-color:var(--now);color:var(--on-
 <script>window.FB_CTX=function(){try{return{vista:vistaSel,proyecto_abierto:(typeof proySel!=='undefined'?proySel:null),proyectos_cargados:((datos.proyectos||[]).length),menu_abierto:menuAbierto,planificador_abierto:planAbierto,estado_sync:estadoSync,comidas_en_regimen:(datos.plan||[]).length,por_comprar:(datos.faltantes||[]).length,sesion_supabase:!!(window.SB&&SB.conSesion())}}catch(e){return null}};</script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
+<script src="notas-parse.js"></script>
 <script src="proyectos.js"></script>
 <script src="inicio.js"></script>
 <script src="app.js"></script>

@@ -631,6 +631,7 @@ function render() {
 
 function accion(a, v, el, ev) {
   switch (a) {
+    case 'entDeshacer': entDeshacer(v); return;
     case 'frase': fraseAbierta = !fraseAbierta; break;
     case 'comi': est.hechos.comida = true; comidoAviso('comida', true); celebrar('🍽️ Buen provecho. Anotado.', false); break;
     case 'compro': {
@@ -735,15 +736,38 @@ function anotar() {
   // La nota entra al día AL INSTANTE como tarea (id propio 'n…'), se guarda en el aparato y se escribe en tareas/<id> de Supabase cuando hay internet y sesión.
   // El buzón recibe la misma nota marcada "ya creada" para que Claude no cree otra tarea (solo complete: Calendar, prioridad, etc.).
   const id = 'n' + Date.now().toString(36);
-  est.notasTarea = est.notasTarea || []; est.notasTarea.push({ id, titulo: v.slice(0, 200), ts: Date.now(), enviada: false });
+  // Notas inteligentes (5.1): reglas fijas entienden fecha, hora, duración y prioridad. Si algo falla, queda como antes (valores por defecto).
+  let r = null; try { r = window.NotasParse ? NotasParse.analizar(v, new Date(), (typeof PROY_AREAS !== 'undefined') ? PROY_AREAS : []) : null; } catch (e) { r = null; }
+  const nota = { id, titulo: (r && r.titulo ? r.titulo : v).slice(0, 200), original: v.slice(0, 400), ts: Date.now(), enviada: false };
+  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: r.dudas.length ? 'por_revisar' : 'entendida' });
+  est.notasTarea = est.notasTarea || []; est.notasTarea.push(nota);
   est.inbox.push({ t: v, ya: id, ts: new Date().toISOString(), enviada: false });
   $('#capIn').value = ''; $('#compH').textContent = ''; actualizaBoton(); estadoSync = 'Anotado. Ya está en tu día; se envía sola.'; render();
+  if (r) tarjetaEntendi(nota, r);
   enviarNotasTarea().then(() => enviarPendientes());
+}
+// Tarjeta "Entendí": 8 segundos sobre la barra, con las fichas de lo entendido y Deshacer. Lo apagado quedó por defecto.
+let _entT = null;
+function tarjetaEntendi(nota, r) {
+  let el = $('#entendi'); if (!el) { el = document.createElement('div'); el.id = 'entendi'; el.setAttribute('role', 'status'); $('#cap').appendChild(el); }
+  const ch = NotasParse.fichas(r, new Date()).map(f => `<span class="ent-f${f.firme ? '' : ' def'}">${f.ico ? f.ico + ' ' : ''}${esc(f.txt)}</span>`).join('');
+  el.innerHTML = `<div class="ent-t">${esc(nota.titulo)}</div><div class="ent-fs">${ch}</div><div class="ent-p"><span>Listo. Ya está en tu día.</span><button type="button" class="ent-b" data-a="entDeshacer" data-v="${nota.id}">Deshacer</button></div>${r.posible_evento ? '<div class="ent-n">Suena a cita: la dejé como tarea con hora; Claude la reconfirma en Calendar.</div>' : ''}`;
+  el.classList.add('on'); clearTimeout(_entT); _entT = setTimeout(() => el.classList.remove('on'), 8000);
+}
+// Deshacer: devuelve el texto a la barra y quita la tarea (y su copia en Supabase si ya había subido). Autorizado por Luis (2026-11-30).
+async function entDeshacer(id) {
+  const n = (est.notasTarea || []).find(x => x.id === id); if (!n) return;
+  clearTimeout(_entT); const el = $('#entendi'); if (el) el.classList.remove('on');
+  est.notasTarea = est.notasTarea.filter(x => x.id !== id);
+  est.inbox = (est.inbox || []).filter(x => x.ya !== id);
+  $('#capIn').value = n.original || n.titulo; actualizaBoton(); render(); guardar();
+  if (n.enviada && window.SB && SB.conSesion()) { try { await SB.borrar('tareas/' + id); } catch (e) { } }
+  toast('Deshecho');
 }
 // Tareas nuevas anotadas en la app: se ven ya, con o sin internet. Cuando el servidor ya las trae (datos.tareasLista tiene su id) dejan de añadirse aquí.
 function tareasConLocales() {
   const base = datos.tareas || [], hay = new Set(base.map(t => t.id)), srv = new Set((datos.tareasLista || []).map(t => t.id));
-  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: 30, prioridad: 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: '', hora: '' }));
+  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: n.fecha || '', hora: n.hora || '' }));
   return loc.length ? base.concat(loc) : base;
 }
 async function enviarNotasTarea() {
@@ -751,7 +775,7 @@ async function enviarNotasTarea() {
   if (!(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
   for (const n of est.notasTarea.filter(x => !x.enviada)) {
     try {
-      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: 30, prioridad: 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: '', hora: '', proyecto: '', origen: 'nota app ' + hoyKey() });
+      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', proyecto: '', origen: 'nota app ' + hoyKey() });
       n.enviada = true;
     } catch (e) { break; }   // sin internet o sin sesión: queda en cola
   }
