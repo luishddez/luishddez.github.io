@@ -1,5 +1,5 @@
 # Ecosistema conectado · Fase 1 · Investigación en 4 cajas (2026-11-30)
-n**FASE 1 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 1").**
+**FASE 1 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 1").**
 
 Etiquetas: **verificado** (visto en código o en tus datos), **por confirmar** (fuente de terceros o sin probar).
 
