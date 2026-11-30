@@ -673,6 +673,8 @@ function accion(a, v, el, ev) {
       break;
     }
     case 'sonido': sonidoComida = !sonidoComida; safe.set('tablero-sonido', sonidoComida); if (sonidoComida) pitido(); break;
+    case 'salCita': saludCita(true); return;
+    case 'salDeshacer': saludCita(false); return;
     case 'vista': vistaSel = v; render(); $('#vista').scrollTop = 0; return;
     case 'dia': vistaSel = 'd:' + v; render(); $('#vista').scrollTop = 0; return;
     case 'plan': planFecha = hoyKey(); planAbierto = true; sel = null; agregando = false; render(); irAHora(); return;

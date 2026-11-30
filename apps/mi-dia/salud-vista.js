@@ -20,6 +20,14 @@ function saludEstilos() {
 .sal-chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--c,#888);font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--c,#888) 14%,transparent)}
 .sal-chip i{width:8px;height:8px;border-radius:50%;background:var(--c,#888)}
 .sal-nota{color:var(--mute);font-size:13px;margin:8px 0 0}
+.sal-h{font-size:16px;font-weight:600;margin:0 0 8px}
+.sal-perfil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sal-pf{background:var(--opt-g1);border-radius:var(--r-m);padding:10px 12px;min-width:0}
+.sal-pf span{display:block;color:var(--mute);font-size:12px}.sal-pf b{display:block;font-size:18px}
+.sal-fila{margin:6px 0;font-size:14px}
+.sal-acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.sal-btn{min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1.5px solid var(--now);background:transparent;color:var(--now);font-size:14px;font-weight:500}
+.sal-btn.on{background:color-mix(in srgb,var(--now) 16%,transparent)}
 .sal-card details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
 .sal-card ul{margin:0;padding-left:18px}
 @media (prefers-reduced-motion:reduce){.sal-esc canvas{animation:none}}`;
@@ -63,7 +71,8 @@ ${f.neutra ? `<p class="sal-nota">Figura neutra: falta ${esc(f.faltan.join(', ')
 <li>Agua: ${av.agua == null ? zonas[0][1].t : Math.round(av.agua * 100) + '% de tu meta'}</li>
 <li>Comida: ${av.comida == null ? zonas[1][1].t : Math.round(av.comida * 100) + '% de tus kcal'}</li>
 <li>Entreno: ${av.entreno ? av.entreno.sesiones + ' de ' + av.entreno.dias + ' esta semana' : zonas[2][1].t}</li>
-<li>Mente y sueño: por conectar (necesitan el reloj)</li></ul></details></div>`;
+<li>Mente y sueño: por conectar (necesitan el reloj)</li></ul></details></div>
+${saludPerfilHtml(e)}${saludMenteHtml(e)}`;
 }
 
 async function saludCarga(forzar) {
@@ -80,3 +89,41 @@ async function saludCarga(forzar) {
 }
 // Se llama después de pintar la pestaña: reusa lo ya leído y lo refresca si pasó más de un minuto.
 function saludPostRender() { if (saludEst) saludPinta(); saludCarga(false); }
+
+// ---- 5.2 · Perfil físico y Mente ----
+// Perfil físico: peso más reciente con su origen y fecha, edad y estatura. Sin etiquetas médicas ni IMC.
+function saludPerfilHtml(e) {
+  const f = e.figura, fe = d => { if (!d) return ''; const p = d.split('-'); return p[2] + '/' + p[1]; };
+  const tend = { sube: 'sube', baja: 'baja', estable: 'estable' }[f.tendencia];
+  const c = (t, v, s) => `<div class="sal-pf"><span>${t}</span><b>${v}</b><span>${s || '&nbsp;'}</span></div>`;
+  return `<div class="sal-card"><h3 class="sal-h">Perfil físico</h3><div class="sal-perfil">${c('Peso', f.kg ? f.kg + ' kg' : '—', f.kg ? esc(f.pesoOrigen + (f.pesoFecha ? ' · ' + fe(f.pesoFecha) : '') + (tend ? ' · ' + tend : '')) : 'sin dato')}${c('Edad', f.edad ? f.edad : '—', f.edad ? 'años' : 'sin dato')}${c('Estatura', f.cm ? f.cm + ' cm' : '—', f.cm ? '' : 'sin dato')}</div></div>`;
+}
+// Mente: citas con la psicóloga (Calendar + botón). Estrés y sueño: por conectar hasta que exista el reloj. Sin diagnósticos ni consejos.
+function saludLineaSvg(e) {
+  const L = SaludDatos.lineaCitas(e.fechasCitas, e.hoy), X = h => 20 + (90 - h) / 90 * 290;
+  let s = '<svg viewBox="0 0 330 96" width="100%" role="img" aria-label="' + esc(L.length ? 'Línea de tiempo con tus citas de los últimos 90 días' : 'Aún no hay citas en los últimos 90 días') + '"><line x1="20" y1="44" x2="310" y2="44" stroke="#424a46"/>';
+  let ult = 999;
+  L.slice().reverse().forEach(c => { const x = X(c.hace); s += '<circle cx="' + x + '" cy="44" r="7" fill="#000" stroke="#1de9b6" stroke-width="1.8"/>'; if (ult - x > 46) { s += '<text x="' + x + '" y="72" text-anchor="middle" font-size="12" fill="#8a8a92">' + (c.hace === 0 ? 'hoy' : 'hace ' + c.hace + ' d') + '</text>'; ult = x; } });
+  if (!L.length) s += '<text x="168" y="72" text-anchor="middle" font-size="12" fill="#8a8a92">Aún no hay citas en 90 días</text>';
+  s += '<text x="168" y="22" text-anchor="middle" font-size="12" fill="#8a8a92">Estrés entre citas: por conectar</text></svg>';
+  return s;
+}
+function saludMenteHtml(e) {
+  const c = e.citas, hoyCal = (e.calCitas || []).includes(e.hoy), hoyMan = (e.manual || []).includes(e.hoy);
+  const ult = c.ultima ? (c.diasDesdeUltima === 0 ? 'hoy' : 'hace ' + c.diasDesdeUltima + (c.diasDesdeUltima === 1 ? ' día' : ' días')) : 'sin citas registradas';
+  const btn = hoyMan ? '<button class="sal-btn on" data-a="salDeshacer">Cita de hoy registrada · Deshacer</button>' : hoyCal ? '<span class="sal-nota">Hoy: detectada en tu Calendar.</span>' : '<button class="sal-btn" data-a="salCita">Fui a mi cita</button>';
+  return `<div class="sal-card"><h3 class="sal-h">Mente</h3><p class="sal-nota" style="margin:0 0 6px">Tus citas con la psicóloga. El estrés y el sueño llegarán con el reloj.</p>${saludLineaSvg(e)}</div>
+<div class="sal-card"><h3 class="sal-h">Antes de tu próxima cita</h3>
+<p class="sal-fila">Citas en 30 días: <b>${c.total30}</b></p><p class="sal-fila">Última cita: <b>${esc(ult)}</b></p>
+<p class="sal-fila">Sueño promedio desde la última: <b>por conectar</b></p><p class="sal-fila">Días de estrés alto: <b>por conectar</b></p>
+<div class="sal-acc">${btn}<span class="sal-nota">o se detecta desde tu Calendar</span></div></div>`;
+}
+// "Fui a mi cita": guarda solo la fecha de hoy; Deshacer la borra. Sin internet avisa y no cambia nada.
+async function saludCita(poner) {
+  const e = saludEst; if (!e) return;
+  try { if (poner) await SaludDatos.marcarCita(e.hoy); else await SaludDatos.deshacerCita(e.hoy); }
+  catch (x) { toast('No se pudo guardar. Inténtalo con internet.'); return; }
+  e.manual = poner ? [...new Set([...(e.manual || []), e.hoy])] : (e.manual || []).filter(d => d !== e.hoy);
+  e.fechasCitas = SaludDatos.unirCitas(e.calCitas, e.manual); e.citas = SaludDatos.resumenCitas(e.fechasCitas, e.hoy);
+  saludUlt = 0; saludPinta(); toast(poner ? 'Cita de hoy registrada' : 'Listo, la quité');
+}

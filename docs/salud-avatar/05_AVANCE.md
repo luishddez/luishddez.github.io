@@ -14,7 +14,13 @@ Fase 4 aprobada por Luis el 2026-11-30 ("APRUEBO fase 4"). **Nada publicado.**
 - 33 pruebas de la capa de datos y 16 de Notas siguen pasando.
 - **No verificado:** lectura contra tus datos reales de Supabase, ni en tu iPhone.
 
+## 5.2 · Mente y perfil físico (HECHO, sin publicar)
+- **Perfil físico:** peso más reciente con su origen y fecha (y tendencia si Temple la manda), edad y estatura. Sin IMC ni etiquetas.
+- **Mente:** línea de tiempo con tus citas de los últimos 90 días (Calendar con "psicóloga" + botón). "Estrés entre citas" dice "por conectar".
+- **Antes de tu próxima cita:** citas en 30 días, última cita, y sueño y estrés "por conectar".
+- **"Fui a mi cita":** guarda solo `salud/citas/<fecha de hoy>` ({id, fecha}); "Deshacer" la borra. Sin internet avisa y no cambia nada. Si el Calendar ya detectó la cita de hoy, el botón se oculta.
+- Revisado en el panel con datos y escritura simulados (no se tocó Supabase): el botón guardó solo la fecha y Deshacer borró ese documento; escritorio y celular 375 px; 35 pruebas de datos pasan.
+
 ## Falta
-- **5.2** panel Mente (citas con Calendar + botón "Fui a mi cita", línea entre citas, "Antes de tu próxima cita") y tarjeta de perfil físico (peso con origen y fecha, edad, estatura).
 - **5.3** pulido de estados (dato viejo / sin internet) y zonas apagadas.
 - Publicar: **Hungry primero** (lleva `meta_agua_ml` y la ventana de entreno); sin eso el agua sale "sin meta".

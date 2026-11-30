@@ -22,6 +22,9 @@ const rc = S.resumenCitas(['2026-10-15', '2026-11-10', '2026-11-25'], hoy);
 eq('citas 30 días', rc, { total30: 2, ultima: '2026-11-25', diasDesdeUltima: 5 });
 eq('sin citas', S.resumenCitas([], hoy), { total30: 0, ultima: null, diasDesdeUltima: null });
 eq('límite 30 días (día 29 cuenta, día 30 no)', S.resumenCitas(['2026-11-01', '2026-10-31'], hoy).total30, 1);
+// línea de citas
+eq('línea: solo 90 días, con días atrás', S.lineaCitas(['2026-08-01','2026-10-15','2026-11-25','2026-12-02'], hoy), [{fecha:'2026-10-15',hace:46},{fecha:'2026-11-25',hace:5}]);
+eq('línea vacía', S.lineaCitas(null, hoy), []);
 // frescura
 eq('hoy', S.frescura(hoy, hoy), 'hoy'); eq('ayer', S.frescura('2026-11-29', hoy), 'ayer'); eq('viejo', S.frescura('2026-11-20', hoy), 'viejo'); eq('sin', S.frescura(null, hoy), 'sin');
 eq('cambio de mes', S.frescura('2026-10-31', '2026-11-01'), 'ayer');

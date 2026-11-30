@@ -36,6 +36,9 @@
     return { total30: pas.filter(f => dias(f, hoy) <= 29).length, ultima: ult, diasDesdeUltima: ult ? dias(ult, hoy) : null };
   }
 
+  // Línea de tiempo: citas de los últimos 90 días como {fecha, hace} (días atrás), de la más vieja a la más nueva.
+  function lineaCitas(fechas, hoy) { return (fechas || []).filter(f => f <= hoy && dias(f, hoy) <= 90).sort().map(f => ({ fecha: f, hace: dias(f, hoy) })); }
+
   // Frescura de un resumen: 'hoy' | 'ayer' | 'viejo' | 'sin'. Un dato que no es de hoy NO decide el estado de la figura.
   function frescura(fecha, hoy) {
     if (!fecha) return 'sin';
@@ -108,12 +111,12 @@
       r.sinInternet = true;
     }
     const fechas = unirCitas(citasCalendario(calendario, hoy, hhmm), r.manual);
-    return { hoy, sinInternet: !!r.sinInternet, guardado: r.guardado, figura: perfilFigura(r.perfil, r.temple), avance: avance(r.hungry, r.temple, hoy), lectura: lectura(r.hungry, r.temple, hoy), citas: resumenCitas(fechas, hoy), fechasCitas: fechas, raw: r };
+    return { hoy, sinInternet: !!r.sinInternet, guardado: r.guardado, figura: perfilFigura(r.perfil, r.temple), avance: avance(r.hungry, r.temple, hoy), lectura: lectura(r.hungry, r.temple, hoy), citas: resumenCitas(fechas, hoy), fechasCitas: fechas, manual: r.manual || [], calCitas: citasCalendario(calendario, hoy, hhmm), raw: r };
   }
   // "Fui a mi cita": guarda SOLO la fecha. Deshacer la borra.
   const marcarCita = fecha => SB.guardar('salud/citas/' + fecha, { id: fecha, fecha });
   const deshacerCita = fecha => SB.borrar('salud/citas/' + fecha);
 
-  const API = { CLAVE, esCita, citasCalendario, unirCitas, resumenCitas, frescura, pesoReciente, perfilFigura, avance, lectura, leerSalud, marcarCita, deshacerCita, fechaK };
+  const API = { CLAVE, esCita, citasCalendario, unirCitas, resumenCitas, lineaCitas, frescura, pesoReciente, perfilFigura, avance, lectura, leerSalud, marcarCita, deshacerCita, fechaK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.SaludDatos = API;
 })(typeof window !== 'undefined' ? window : globalThis);
