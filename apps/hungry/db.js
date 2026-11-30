@@ -75,6 +75,8 @@
       const filas = await res.json();
       const nuevo = {};
       filas.forEach(f => { nuevo[f.path] = f.data; });
+      // Resumen que publica Temple (solo lectura). Si falla o no existe, se conserva el último que se tenía.
+      try { const r2 = await rest('docs?path=eq.' + encodeURIComponent('resumen/temple') + '&select=data&limit=1', {}); const a2 = await r2.json(); if (a2 && a2[0] && a2[0].data) nuevo['resumen/temple'] = a2[0].data; else if (cache['resumen/temple']) nuevo['resumen/temple'] = cache['resumen/temple']; } catch (e) { if (cache['resumen/temple']) nuevo['resumen/temple'] = cache['resumen/temple']; }
       cola.forEach(o => { if (o.op === 'set') nuevo[o.path] = o.data; else delete nuevo[o.path]; });
       cache = nuevo; ultimoOk = Date.now(); estado = cola.length ? 'error' : 'listo'; guarda(CK, cache); aviso(); return true;
     } catch (e) { estado = e.code === 'nosesion' ? 'sinsesion' : 'sininternet'; aviso(); return false; }

@@ -7,6 +7,17 @@
   const FACT = { sedentaria: 1.2, ligera: 1.375, moderada: 1.55, alta: 1.725 };
   const getP = () => ({ sexo: 'h', edad: '', estatura: '', peso: '', actividad: 'moderada', dias_gym: 4, hora_gym: '19:00', objetivo: 'musculo', ritmo: 'normal', alergias: [], condiciones: '', medicamentos: '', comidas: 4, cocina: 'si', presupuesto: 'medio', despertar: '08:30', ...perfil() });
   const guardaP = p => HDB.set('comida/perfil/datos', { ...p, id: 'datos', ts: Date.now() });
+  // Peso de Temple (resumen/temple, solo lectura): se ofrece con Usar / Ahora no. Nunca cambia tu perfil solo.
+  const pesoTemple = () => {
+    const R = HDB.get('resumen/temple'), w = R && R.peso; if (!w || !(Number(w.kg) > 0) || !w.fecha) return '';
+    const p = perfil(); if (Number(p.peso) === Number(w.kg)) return '';
+    let no = ''; try { no = localStorage.getItem('hungry.peso.no') || ''; } catch (e) { }
+    if (no === w.fecha + '|' + w.kg) return '';
+    const f = new Date(w.fecha + 'T23:59:59'); if (p.ts && Number(p.ts) > f.getTime()) return '';   // el del perfil es más reciente
+    return '<div class="card"><b>Tu último peso en Temple: ' + esc(w.kg) + ' kg</b> <span class="mut">· ' + esc(w.fecha) + '</span><div class="row" style="margin-top:8px"><button class="pri" data-a="pesoUsar">Usar</button><button class="ghost" data-a="pesoNo">Ahora no</button></div></div>';
+  };
+  HG.acc.pesoUsar = () => { const R = HDB.get('resumen/temple'), w = R && R.peso; if (!w) return; guardaP({ ...getP(), peso: Number(w.kg), peso_origen: 'Temple', peso_fecha: w.fecha }); HG.render(); };
+  HG.acc.pesoNo = () => { const R = HDB.get('resumen/temple'), w = R && R.peso; if (w) { try { localStorage.setItem('hungry.peso.no', w.fecha + '|' + w.kg); } catch (e) { } } HG.render(); };
   const sec = () => HG.sub.dsec;
   const go = s => { HG.sub.dsec = s; HG.render(); window.scrollTo(0, 0); };
   HG.acc.dsec = b => go(b.dataset.s || null);
@@ -47,6 +58,7 @@
   HG.dsecs.datos = function () {
     const p = getP(), o = (v, t, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`;
     return `${volver}<h1>Datos y objetivo</h1>
+    ${pesoTemple()}
     <div class="row"><div class="sp"><label>Sexo</label><select id="d-sexo">${o('h', 'Hombre', p.sexo)}${o('m', 'Mujer', p.sexo)}</select></div><div class="sp"><label>Edad</label><input id="d-edad" type="number" inputmode="numeric" value="${esc(p.edad)}"></div></div>
     <div class="row"><div class="sp"><label>Estatura (cm)</label><input id="d-est" type="number" inputmode="decimal" value="${esc(p.estatura)}"></div><div class="sp"><label>Peso (kg)</label><input id="d-peso" type="number" inputmode="decimal" value="${esc(p.peso)}"></div></div>
     <label>¿Qué tan activo eres en tu día (sin contar el gym)?</label><select id="d-act">${o('sedentaria', 'Sedentario (escritorio, casi no camino)', p.actividad)}${o('ligera', 'Ligero (camino un poco)', p.actividad)}${o('moderada', 'Moderado (camino y entreno 3-5 días)', p.actividad)}${o('alta', 'Alto (trabajo físico o entreno diario)', p.actividad)}</select>
