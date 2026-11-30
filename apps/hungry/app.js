@@ -89,7 +89,7 @@
   const fichaGym = () => {
     const T = tplHoy(); if (!T) return '';
     if (T.viejo) return '<div class="mut" style="margin:6px 0">Temple · dato de ayer</div>';
-    if (T.toca) return '<div style="margin:8px 0"><span class="e-chip">Hoy toca gym' + (T.rutina ? ' · ' + esc(T.rutina) : '') + (T.hora ? ' · ' + esc(T.hora) : '') + '</span> <span class="mut">' + T.semana + ' de ' + T.dias + ' esta semana · de Temple</span></div>';
+    if (T.toca) return '<div style="margin:8px 0"><span class="e-chip">Hoy toca gym' + (T.rutina ? ' · ' + esc(T.rutina) : '') + ' · ventana 18:00 a 21:00</span> <span class="mut">' + T.semana + ' de ' + T.dias + ' esta semana · de Temple</span></div>';
     if (T.ya) return '<div style="margin:8px 0"><span class="e-chip">Hoy ya entrenaste' + (T.rutina ? '' : '') + '</span> <span class="mut">de Temple</span></div>';
     return '<div class="mut" style="margin:6px 0">Día de descanso · de Temple</div>';
   };
