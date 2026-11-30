@@ -1552,6 +1552,23 @@ async function pubResumen(force){
   }catch(e){}
 }
 /*RESUMEN-FIN*/
+/*RESH-INI*/
+// Línea de comida de hoy (Fase 5.3): lee resumen/hungry (solo lectura). Sin internet usa el último que guardó, y si es de ayer lo dice.
+let RESH=null;
+try{RESH=JSON.parse(localStorage.getItem('temple.resh')||'null')}catch(e){}
+async function loadResH(db,id){
+  try{
+    const sn=await T(db.doc('data/users/'+id+'/resumen/hungry').get());
+    if(sn.exists){RESH=clone(sn.data());try{localStorage.setItem('temple.resh',JSON.stringify(RESH))}catch(e){}if(typeof render==='function')render()}
+  }catch(e){}
+}
+function lineaHungry(){
+  const r=RESH;if(!r||!(Number(r.actualizado)>0))return '';
+  if(dstr(Number(r.actualizado))!==todayStr())return '<div class="small muted" style="margin:6px 16px">Comida · dato de ayer</div>';
+  const k=Number(r.kcal_hoy)||0,mk=Number(r.meta_kcal)||0,p=Number(r.prot_hoy)||0,mp=Number(r.meta_prot)||0;
+  return '<div class="small muted" style="margin:6px 16px">Hoy: '+k.toLocaleString('es-MX')+(mk?' de '+mk.toLocaleString('es-MX'):'')+' kcal'+(mp?' · '+p+' de '+mp+' g de proteína':(p?' · '+p+' g de proteína':''))+' · de Hungry</div>';
+}
+/*RESH-FIN*/
 async function flush(){
   clearTimeout(mainTimer);
   if(flushing||!DB)return;
@@ -1615,7 +1632,7 @@ async function initRemote(){
       S.config=Object.assign(fresh().config,clone(remote.config));
       S.body=clone(remote.body||{w:[],m:[]});S.active=remote.active?clone(remote.active):null;S.pend.main=0;
     }else S.pend.main=1;
-    DB=db;DOC=doc;cloud=true;NET.fail=false;NET.n=0;saveLocal();setTimeout(function(){pubResumen(true)},1500);
+    DB=db;DOC=doc;cloud=true;NET.fail=false;NET.n=0;saveLocal();setTimeout(function(){pubResumen(true)},1500);loadResH(db,id);
     if(!GYM){initLeague(db,user,id);await loadInvites();watchInvites()}else if(hasData()&&U.ob&&!S.active)U.ob=null;render();flush();
   }catch(e){NET.fail=true;syncUI()}
 }
@@ -1969,6 +1986,7 @@ function vHome(){
   const nm=S.config.profile&&S.config.profile.name,g=bw()?globalRank():null;
   const its=S.config.routine[nd]||[],nsets=its.reduce((a,it)=>a+it.s,0),mins=its.length?estMin(its):0;
   let h=`<div class="topbar"><span class="wordmark">${logoSvg()}<span>Temple<span class="wmdot">.</span></span></span><span class="small muted">${nm?'Hola, '+esc(nm):cloud?'Guardado en tu cuenta':'Guardado en este dispositivo'}</span></div>
+  ${lineaHungry()}
   <section class="hblock" style="--c:${DAYS[nd].c};--t:${dayT(nd)}"><span class="bigl" aria-hidden="true">${dayIcon(nd)}</span>
   <div class="eyebrow">Hoy toca · ${DAYS[nd].fx?'día fijo':'día opcional'}${S.config.deload?' · descarga':''}</div>
   <h2>${esc(DAYS[nd].n)}.</h2>
