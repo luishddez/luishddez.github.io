@@ -76,3 +76,18 @@ Prototipo: página privada en claude.ai (Artifact "Avatar de salud"); el código
 - **Fichas de estado** con **palabra y color** ("Agua · sed", "Mente · alto"): el color nunca es lo único que informa.
 
 **Accesibilidad:** con "reducir movimiento" la figura se queda quieta con sus colores de estado; la lectura y las fichas dan el mismo dato en texto.
+
+## CAMBIO del 2026-11-30 (2): la figura se adapta a cada persona
+Luis aprobó la silueta y pidió: (1) que la figura se **asemeje a su peso y estatura** para que los cambios se reflejen, **sin pedir medidas exactas**, con una plantilla; (2) un **módulo de hombre y mujer**; (3) que esto sirva para **otras personas**, cada una conectando su propia información.
+
+**Cómo funciona (diseño):**
+- **Plantillas de silueta:** dos (hombre y mujer), tomadas del **sexo del perfil** de cada persona. La de mujer tiene hombros más angostos, cintura marcada, caderas más anchas, pecho sutil y cabello que enmarca el rostro. La de hombre tiene hombros más anchos y forma en V.
+- **Estatura y peso del perfil** ajustan la figura con una escala suave: la estatura cambia el alto y el peso (frente a lo esperable para esa estatura) cambia el ancho. **No se muestran medidas, ni IMC, ni etiquetas** ("delgado", "con sobrepeso", etc.). Un cambio de peso se nota como un ajuste gradual de la figura.
+- **Sin medidas del cuerpo:** nadie escribe cinturas, caderas ni brazos. Solo sexo, estatura y peso, que ya existen en el perfil.
+- **Cada persona, su información:** la figura y el panel leen los datos de **su** cuenta (su perfil, su comida, su agua, su entrenamiento). Nadie ve los datos de otra persona.
+- **Prototipo:** actualizado en el mismo Artifact, con interruptor Hombre/Mujer y controles de estatura y peso de ejemplo.
+
+**Pendientes que esto abre (para las fases siguientes):**
+- Si el perfil no tiene sexo, estatura o peso: se usa una figura neutra (plantilla de hombre sin ajustes) y se invita a completarlos.
+- **Uso por otras personas:** el diseño no asume que sea solo Luis, pero hoy **Mi día y Hungry no tienen invitaciones** (solo Temple las tiene). Abrirlos a otras personas (alta, invitación, límites del plan gratuito, aviso de privacidad) es un proyecto aparte y se decide después.
+- Más opciones de cuerpo (por ejemplo una plantilla neutra) se pueden agregar después.
