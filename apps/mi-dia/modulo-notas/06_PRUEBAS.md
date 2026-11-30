@@ -1,6 +1,6 @@
 # 06 · Notas inteligentes · Pruebas (Fase 6, 2026-11-30)
 
-Estado: Fase 5 (5.1, 5.2, 5.3) publicada. Esta fase verifica contra las 5 pruebas de éxito de `02_PLANOS.md`. **Lo único probado por mí es el analizador (node). Nada se probó aún en iPhone ni en navegador con sesión.**
+Estado: **FASE 6 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 6")**. Fase 5 (5.1, 5.2, 5.3) publicada. Esta fase verifica contra las 5 pruebas de éxito de `02_PLANOS.md`. **Lo único probado por mí es el analizador (node). Nada se probó aún en iPhone ni en navegador con sesión.**
 
 ## Hecho (verificado por Claude)
 - Analizador: `node apps/mi-dia/modulo-notas/pruebas-notas.js` → 16 de 16 casos pasan (fecha, hora, duración, prioridad, tipo, "mensual" no es fecha, hora ambigua pregunta, fecha pasada pregunta, texto vacío no crea nada).
