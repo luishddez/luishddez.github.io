@@ -1,6 +1,6 @@
 # Estado de salud con avatar · Fase 3 · Diseño pantalla por pantalla (v2, borrador del 2026-11-30)
 
-Estado: Fase 2 APROBADA por Luis el 2026-11-30. **La v1 de este diseño NO fue aprobada** ("muy simple, la figura escueta"). Esta v2 cambia la figura a **figura de energía** y agrega el apartado de **Mente**. Espera "APRUEBO fase 3". Maqueta: `maqueta-avatar-v2.svg` (misma carpeta); todos los números son **datos de ejemplo**.
+Estado: **FASE 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3", sobre la v4 del prototipo con colores de estado y figura adaptada a sexo, estatura y peso).** La v1 de este diseño NO fue aprobada ("muy simple, la figura escueta"); esta versión usa **figura de energía** y el apartado de **Mente**. Maqueta: `maqueta-avatar-v2.svg` (misma carpeta); todos los números son **datos de ejemplo**.
 
 ## Decisiones de Luis (2026-11-30, sobre la v1)
 1. Le gusta que sea dinámico (agua, comida…), pero la figura de la v1 era demasiado básica.
