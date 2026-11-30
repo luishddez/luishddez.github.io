@@ -45,7 +45,7 @@ function vistaSalud() {
 // Zonas con palabra y color (el color nunca es lo único que informa). n: 0 bien, 1 atención, 2 alto/bajo, -1 sin dato
 function saludZonas(e) {
   const av = e.avance, z = [];
-  const fr = f => f === 'ayer' ? 'de ayer' : 'sin dato de hoy';
+  const fr = f => f === 'ayer' ? 'de ayer' : f === 'viejo' ? 'dato viejo' : 'sin dato de hoy';
   z.push(['Agua', av.agua == null ? { n: -1, t: av.frescuraHungry === 'hoy' ? 'sin meta' : fr(av.frescuraHungry) } : av.agua < .3 ? { n: 2, t: 'sed' } : av.agua < .5 ? { n: 1, t: 'baja' } : av.agua > .85 ? { n: 0, t: 'llena' } : { n: 0, t: 'bien' }]);
   z.push(['Comida', av.comida == null ? { n: -1, t: fr(av.frescuraHungry) } : av.comida < .2 ? { n: 2, t: 'hambre' } : av.comida < .4 ? { n: 1, t: 'poca' } : av.comida > .88 ? { n: 0, t: 'llena' } : { n: 0, t: 'bien' }]);
   const en = av.entreno;
@@ -63,11 +63,13 @@ function saludPinta() {
   saludFig.f.set({ sexo: f.neutra && !f.sexo ? 'h' : f.sexo, cm: f.cm, kg: f.kg, agua: av.agua, com: av.comida, ent, hoy: av.entreno && av.entreno.hoy });
   const lin = e.lectura;
   const zonas = saludZonas(e);
+  const detAbierto = !!col.querySelector('details[open]');
+  cv.setAttribute('aria-label', 'Figura de energía. ' + lin.join(' ') + ' ' + zonas.map(([n, s]) => n + ': ' + s.t + '.').join(' '));
   col.innerHTML = `<div class="sal-card"><p class="sal-lect">${esc(lin[0])}${lin[1] ? `<small>${esc(lin[1])}</small>` : ''}</p>
 <div class="sal-chips" aria-label="Estado de cada zona">${zonas.map(([n, s]) => `<span class="sal-chip" style="--c:${SAL_COL[s.n]}"><i></i>${esc(n)} · ${esc(s.t)}</span>`).join('')}</div>
-${e.sinInternet ? `<p class="sal-nota">Sin internet: es lo último que guardé.</p>` : ''}
+${e.sinInternet ? `<p class="sal-nota">Sin internet: es lo último que guardé${e.guardado ? ' (' + esc(new Date(e.guardado).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ')' : ''}.</p>` : ''}${(av.frescuraHungry === 'ayer' || av.frescuraHungry === 'viejo' || av.frescuraTemple === 'ayer' || av.frescuraTemple === 'viejo') ? `<p class="sal-nota">Lo que no es de hoy no mueve la figura: queda en calma hasta que abras Hungry o Temple.</p>` : ''}
 ${f.neutra ? `<p class="sal-nota">Figura neutra: falta ${esc(f.faltan.join(', '))} en tu perfil de Hungry.</p>` : ''}</div>
-<div class="sal-card"><details><summary>Ver detalle</summary><ul>
+<div class="sal-card"><details${detAbierto ? ' open' : ''}><summary>Ver detalle</summary><ul>
 <li>Agua: ${av.agua == null ? zonas[0][1].t : Math.round(av.agua * 100) + '% de tu meta'}</li>
 <li>Comida: ${av.comida == null ? zonas[1][1].t : Math.round(av.comida * 100) + '% de tus kcal'}</li>
 <li>Entreno: ${av.entreno ? av.entreno.sesiones + ' de ' + av.entreno.dias + ' esta semana' : zonas[2][1].t}</li>
@@ -127,3 +129,6 @@ async function saludCita(poner) {
   e.fechasCitas = SaludDatos.unirCitas(e.calCitas, e.manual); e.citas = SaludDatos.resumenCitas(e.fechasCitas, e.hoy);
   saludUlt = 0; saludPinta(); toast(poner ? 'Cita de hoy registrada' : 'Listo, la quité');
 }
+
+// Mientras la pestaña está abierta y visible, se actualiza sola cada 2 minutos (si hay internet; sin internet se queda lo último).
+setInterval(() => { if (typeof vistaSel !== 'undefined' && vistaSel === 'sal' && !document.hidden) saludCarga(false); }, 120000);

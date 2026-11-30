@@ -21,6 +21,15 @@ Fase 4 aprobada por Luis el 2026-11-30 ("APRUEBO fase 4"). **Nada publicado.**
 - **"Fui a mi cita":** guarda solo `salud/citas/<fecha de hoy>` ({id, fecha}); "Deshacer" la borra. Sin internet avisa y no cambia nada. Si el Calendar ya detectó la cita de hoy, el botón se oculta.
 - Revisado en el panel con datos y escritura simulados (no se tocó Supabase): el botón guardó solo la fecha y Deshacer borró ese documento; escritorio y celular 375 px; 35 pruebas de datos pasan.
 
+## 5.3 · Estados pulidos (HECHO, sin publicar)
+- **Dato de ayer o viejo:** la zona queda en calma y la ficha dice "de ayer" o "dato viejo"; una nota aclara que no mueve la figura.
+- **Sin internet:** muestra lo último guardado con su día y hora.
+- **Sin dato de hoy:** "sin dato de hoy"; sin meta de agua: "sin meta".
+- **Zonas apagadas:** Mente y Sueño "por conectar" (grises, punteadas) hasta que exista el reloj.
+- **Accesibilidad:** la etiqueta del dibujo se actualiza con la lectura y el estado de cada zona.
+- **Refresco:** la pestaña se actualiza sola cada 2 minutos mientras está visible, y "Ver detalle" no se cierra al refrescar.
+- Revisado en el panel con datos inventados: normal, sin internet (fallo simulado), datos de hace 4 días y sin nada; sin errores en consola.
+
 ## Falta
-- **5.3** pulido de estados (dato viejo / sin internet) y zonas apagadas.
-- Publicar: **Hungry primero** (lleva `meta_agua_ml` y la ventana de entreno); sin eso el agua sale "sin meta".
+- **Fase 6** (pruebas con tus datos reales y tu iPhone: las pruebas de éxito de 01_ONE_PAGER / 02_PLANOS) y **Fase 7**.
+- Publicar: **Hungry primero** (meta_agua_ml + ventana de entreno), luego Mi día. Nada publicado todavía.
