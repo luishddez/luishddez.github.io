@@ -39,7 +39,7 @@
     h += `<div class="card"><div class="row"><b class="sp">Cuenta</b><span class="mut">${esc(HDB.email())}</span></div><div class="row" style="margin-top:6px"><a class="btn" href="../tablero-de-arranque/">← Mi día</a><button class="ghost" data-a="salir">Salir</button></div></div>`;
     return h;
   };
-  HG.acc.salir = () => { if (confirm('¿Salir de tu cuenta en este teléfono? (Mi día también se cierra)')) { HDB.salir(); HG.render(); } };
+  HG.acc.salir = async () => { if (await HGdlg('¿Salir de tu cuenta en este teléfono? (Mi día también se cierra)', { si: 'Salir' })) { HDB.salir(); HG.render(); } };
   HG.dsecs = {};
   const volver = `<button class="ghost" data-a="dsec" data-s="">‹ Volver</button>`;
 
@@ -156,8 +156,8 @@
     HDB.hijos('comida/plan_propuesto').forEach(x => x && x.id && HDB.del('comida/plan_propuesto/' + x.id));
     l.forEach(x => { delete x.id_str; HDB.set('comida/plan_propuesto/' + x.id, x); }); HG.render();
   };
-  HG.acc.usarreg = () => {
-    if (HDB.hijos('comida/regimen').length && !confirm('Esto reemplaza tu régimen actual (guardo una copia). ¿Continuar?')) return;
+  HG.acc.usarreg = async () => {
+    if (HDB.hijos('comida/regimen').length && !(await HGdlg('Esto reemplaza tu régimen actual (guardo una copia). ¿Continuar?'))) return;
     const act = HDB.hijos('comida/regimen').filter(x => x && x.id), nuevo = HDB.hijos('comida/plan_propuesto').filter(x => x && x.id);
     HDB.hijos('comida/regimen_respaldo').forEach(x => x && x.id && HDB.del('comida/regimen_respaldo/' + x.id));
     act.forEach(x => HDB.set('comida/regimen_respaldo/' + x.id, x));
@@ -166,8 +166,8 @@
     nuevo.forEach(x => HDB.del('comida/plan_propuesto/' + x.id));   // ya es el régimen activo: no se deja una copia igual
     toast('Régimen activo. Mi día lo verá en menos de 1 minuto.'); HG.render();
   };
-  HG.acc.volverreg = () => {
-    if (!confirm('¿Regresar al plan anterior?')) return;
+  HG.acc.volverreg = async () => {
+    if (!(await HGdlg('¿Regresar al plan anterior?'))) return;
     HDB.hijos('comida/regimen').forEach(x => x && x.id && HDB.del('comida/regimen/' + x.id));
     HDB.hijos('comida/regimen_respaldo').forEach(x => x && x.id && HDB.set('comida/regimen/' + x.id, x)); toast('Plan anterior restaurado'); HG.render();
   };
