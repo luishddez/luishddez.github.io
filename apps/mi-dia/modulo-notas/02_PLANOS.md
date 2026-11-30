@@ -1,4 +1,6 @@
-# 02 · Notas inteligentes · Planos (Fase 2, borrador del 2026-11-30)
+# 02 · Notas inteligentes · Planos (Fase 2, 2026-11-30)
+
+**FASE 2 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 2").**
 
 Los 7 datos del encargo, armados con lo que Luis decidió en las Fases 0 y 1. Nada de esto está construido.
 
