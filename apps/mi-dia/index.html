@@ -526,7 +526,7 @@ header{flex:none;display:flex;justify-content:space-between;align-items:center;p
 #alerta.n3{--c:var(--rec);background:color-mix(in srgb,var(--c) 16%,var(--card));border-color:color-mix(in srgb,var(--c) 60%,transparent);color:var(--ink);animation:alerta2 2.4s ease-in-out infinite}
 @keyframes alerta2{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent)}}
 @media (prefers-reduced-motion:reduce){#alerta.n3{animation:none}}
-#alerta .at{flex:1;font-weight:600;line-height:1.25;font-size:14.5px}
+#alerta .at{min-height:var(--e-touch,44px);display:flex;flex-direction:column;justify-content:center;flex:1;font-weight:600;line-height:1.25;font-size:14.5px}
 #alerta .as{font-weight:400;font-size:13px;color:var(--mute)}
 #alerta.n1 button,#alerta.n2 button,#alerta.n3 button,#alerta button{flex:none;min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 70%,transparent);border-radius:var(--r-pill);box-shadow:none;font-weight:600;font-size:14px}
 #alerta.n1 button:hover,#alerta.n2 button:hover,#alerta.n3 button:hover{background:color-mix(in srgb,var(--c) 20%,transparent)}
