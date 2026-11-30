@@ -1,6 +1,6 @@
 # Estado de salud con avatar (Mi día) · Fase 0 · Chispa
 
-Fecha: 2026-11-30 · Estado: borrador, espera "APRUEBO fase 0". Antecedente: Ecosistema conectado (resúmenes de Temple y Hungry ya publicados).
+Fecha: 2026-11-30 · Estado: FASE 0 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 0"). Antecedente: Ecosistema conectado (resúmenes de Temple y Hungry ya publicados).
 
 ## Idea en una frase
 Un apartado de Mi día con un **avatar de forma humana, estilo personaje de RPG** (la forma, no las estadísticas), que muestre de un vistazo tu estado de salud con los datos que ya existen en el ecosistema, y que pueda crecer cuando haya sueño y reloj inteligente.
