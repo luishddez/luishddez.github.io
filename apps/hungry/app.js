@@ -515,8 +515,8 @@
   function pubResumen() {
     try {
       if (!HDB.sesion()) return;
-      const S = suma(regHoy()), doc = { id: 'hungry', actualizado: Date.now(), fecha: hoyK(), kcal_hoy: Math.round(S.k), meta_kcal: Math.round(metaKcal() || 0), prot_hoy: Math.round(S.pr), meta_prot: Math.round(metaProt() || 0), agua_ml: Number(aguaDoc().ml) || 0 };
-      const sig = [doc.fecha, doc.kcal_hoy, doc.prot_hoy, doc.agua_ml, doc.meta_kcal, doc.meta_prot].join('|');
+      const S = suma(regHoy()), doc = { id: 'hungry', actualizado: Date.now(), fecha: hoyK(), kcal_hoy: Math.round(S.k), meta_kcal: Math.round(metaKcal() || 0), prot_hoy: Math.round(S.pr), meta_prot: Math.round(metaProt() || 0), agua_ml: Number(aguaDoc().ml) || 0, meta_agua_ml: aguaMeta(gymHoy()) };
+      const sig = [doc.fecha, doc.kcal_hoy, doc.prot_hoy, doc.agua_ml, doc.meta_kcal, doc.meta_prot, doc.meta_agua_ml].join('|');
       let ult = null; try { ult = JSON.parse(localStorage.getItem('hungry.res.pub') || 'null'); } catch (e) { }
       if (ult && ult.sig === sig) return;
       if (ult && ult.fecha === doc.fecha && Date.now() - ult.t < 600000) return;
