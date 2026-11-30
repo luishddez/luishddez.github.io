@@ -13,7 +13,7 @@ const R=(o)=>({id:'temple',actualizado:H(2026,11,30,9),semana_inicio:'2026-11-30
 let ok=0,mal=0; const t=(n,c)=>{ if(c){ok++;console.log('ok  ',n)} else {mal++;console.log('MAL ',n)} };
 let x=mk({'resumen/temple':R()});
 t('toca gym: previa y cena aparecen', x.aplicaGym({id:'previa'})&&x.aplicaGym({id:'cena'})&&x.gymHoy());
-t('ficha dice rutina y hora', /Hoy toca gym · Espalda · 19:00/.test(x.fichaGym())&&/1 de 3/.test(x.fichaGym()));
+t('ficha dice rutina y hora', /Hoy toca gym · Espalda · ventana 18:00 a 21:00/.test(x.fichaGym())&&/1 de 3/.test(x.fichaGym()));
 x=mk({'resumen/temple':R({hoy_entrenaste:true})});
 t('ya entrenaste: previa oculta, cena sigue', !x.aplicaGym({id:'previa'})&&x.aplicaGym({id:'cena'}));
 x=mk({'resumen/temple':R({sesiones_semana:3})});
