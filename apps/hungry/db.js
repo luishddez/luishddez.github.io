@@ -93,3 +93,20 @@
   };
   window.addEventListener('online', () => cargar());
 })();
+
+// Diálogo propio (reemplaza alert/confirm/prompt nativos): HGdlg('texto', {si, no, input}) → true/false, o el texto si hay input (null si cancela)
+window.HGdlg = function (msg, o) {
+  o = o || {};
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return new Promise(res => {
+    const prev = document.activeElement, m = document.createElement('div');
+    m.className = 'dlg'; m.setAttribute('role', 'alertdialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', msg);
+    m.innerHTML = '<div class="dlg-c"><p>' + e(msg) + '</p>' + (o.input != null ? '<input class="dlg-i" aria-label="' + e(msg) + '" value="' + e(o.input) + '">' : '') + '<div class="dlg-b"><button type="button" data-r="0">' + e(o.no || 'Cancelar') + '</button><button type="button" class="dlg-ok" data-r="1">' + e(o.si || 'Continuar') + '</button></div></div>';
+    const fin = v => { m.remove(); document.removeEventListener('keydown', tecla, true); try { prev && prev.focus && prev.focus(); } catch (_) { } res(o.input != null ? (v ? (m.querySelector('.dlg-i') || {}).value : null) : !!v); };
+    function tecla(ev) { if (ev.key === 'Escape') { ev.preventDefault(); fin(0); } else if (ev.key === 'Enter' && o.input != null) { ev.preventDefault(); fin(1); } }
+    m.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (b) fin(b.dataset.r === '1'); else if (ev.target === m) fin(0); });
+    document.addEventListener('keydown', tecla, true);
+    document.body.appendChild(m);
+    const f = m.querySelector('.dlg-i') || m.querySelector('.dlg-ok'); if (f) { f.focus(); if (f.select) f.select(); }
+  });
+};

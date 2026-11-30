@@ -268,8 +268,8 @@
   HG.acc.alfil = b => { HG.sub.alf = b.dataset.v; HG.render(); };
   HG.acc.nivel = b => { const x = HDB.get('comida/alacena/' + b.dataset.id); guardarAlacena({ ...x, nivel: { tengo: 'poco', poco: 'no', no: 'tengo' }[x.nivel || 'tengo'] }); };
   HG.acc.mas = b => { const x = HDB.get('comida/alacena/' + b.dataset.id), st = UNIDADES[x.unidad] || 1; guardarAlacena({ ...x, cantidad: Math.max(0, r1((Number(x.cantidad) || 0) + st * Number(b.dataset.d))) }); };
-  HG.acc.importar = () => {
-    if (!confirm('Voy a copiar a Hungry el plan y la lista que tenías en Mi día. ¿Continuar?')) return;
+  HG.acc.importar = async () => {
+    if (!(await HGdlg('Voy a copiar a Hungry el plan y la lista que tenías en Mi día. ¿Continuar?'))) return;
     HDB.hijos('comida/plan').filter(p => p && p.id).forEach(p => HDB.set('comida/regimen/' + p.id, { ...p, origen: 'Importado de Mi día' }));
     const mapa = { 'leche-lala-100': ['leche-entera', 'l'], 'proteina-simi': [null, 'paquete'], 'avena-hojuelas': ['avena', 'paquete'], 'avena-polvo': ['avena', 'paquete'], platano: ['platano', 'pza'], 'crema-cacahuate': ['crema-cacahuate', 'pza'], espinacas: ['espinaca', 'paquete'], huevo: ['huevo', 'pza'], tortillas: ['tortilla-maiz', 'kg'], frijoles: ['frijol-pinto', 'kg'], pollo: ['pollo-pechuga', 'g'], 'carne-magra': ['res-bistec', 'g'], 'atun-agua': ['atun-agua', 'latas'], arroz: ['arroz-crudo', 'paquete'], papa: ['papa', 'pza'], pasta: ['pasta-cocida', 'paquete'], verduras: [null, 'paquete'], 'aguacate-aceite': ['aguacate', 'pza'] };
     HDB.hijos('comida/compras').filter(c => c && c.id).forEach(c => {
@@ -312,7 +312,7 @@
     abrir(`<h2>Mis categorías</h2><div class="nota">Úsalas para agrupar tu alacena y tu lista de compras como tú quieras.</div>${l.map(c => `<div class="it"><div class="sp"><b>${esc(c.nombre)}</b></div><button class="sm" data-a="catren" data-id="${esc(c.id)}">Renombrar</button><button class="sm bad" data-a="catdel" data-id="${esc(c.id)}">Borrar</button></div>`).join('')}<div class="row" style="margin-top:10px"><input class="sp" id="cn" placeholder="Nueva categoría (ej. Para el gym)"><button class="pri" data-a="catadd">Crear</button></div><div style="margin-top:12px"><button data-a="cerrar">Listo</button></div>`);
   };
   HG.acc.catadd = () => { const n = ($('#cn').value || '').trim(); if (!n) return; const id = slug(n); HDB.set('comida/categorias/' + id, { id, nombre: n }); HG.acc.cats(); };
-  HG.acc.catren = b => { const c = HDB.get('comida/categorias/' + b.dataset.id), n = prompt('Nuevo nombre', c.nombre); if (n && n.trim()) { HDB.set('comida/categorias/' + c.id, { ...c, nombre: n.trim() }); HG.acc.cats(); } };
+  HG.acc.catren = async b => { const c = HDB.get('comida/categorias/' + b.dataset.id), n = await HGdlg('Nuevo nombre', { input: c.nombre, si: 'Guardar' }); if (n && n.trim()) { HDB.set('comida/categorias/' + c.id, { ...c, nombre: n.trim() }); HG.acc.cats(); } };
   HG.acc.catdel = b => { const id = b.dataset.id; alacena().filter(x => x.categoria === id).forEach(x => HDB.set('comida/alacena/' + x.id, { ...x, categoria: '' })); HDB.del('comida/categorias/' + id); HG.acc.cats(); };
 
   // ---------- Compras ----------
