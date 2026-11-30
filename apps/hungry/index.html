@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hungry</title>
 <meta name="theme-color" content="#2f5d3a">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/componentes.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -131,14 +133,16 @@ input[type=checkbox],input[type=radio]{min-height:0;width:22px;height:22px;accen
 .hero .bar{background:rgba(255,255,255,.18)}.hero .bar.mp i{background:#9be7a8}.hero .bar.mc i{background:#f4c76b;opacity:1}.hero .bar.mg i{background:#8cc3f0;opacity:1}
 .hero .hch{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}.hero .hch span{background:rgba(255,255,255,.14);border-radius:99px;padding:6px 12px;font-size:13px;color:#f2fbf4}
 h1{letter-spacing:-.4px}
+:root{--e-bg:var(--bg);--e-surface:var(--card);--e-ink:var(--tx);--e-muted:var(--mut);--e-line:var(--br);--e-accent:var(--ac);--e-on-accent:#fff;--e-danger:var(--bad)}
+@media(prefers-color-scheme:dark){:root{--e-on-accent:var(--bg)}}
 .dlg{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-.dlg-c{background:var(--card);color:var(--tx);border:1px solid var(--br);border-radius:16px;max-width:420px;width:100%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.dlg-c{background:var(--e-surface,var(--card));color:var(--e-ink,var(--tx));border:1px solid var(--e-line,var(--br));border-radius:var(--e-radius-l,16px);max-width:420px;width:100%;padding:var(--e-space-4,16px);box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .dlg-c p{margin:0 0 14px;font-size:16px;line-height:1.4}
-.dlg-i{width:100%;min-height:44px;margin-bottom:14px;padding:0 12px;border:1px solid var(--br);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit}
+.dlg-i{width:100%;min-height:var(--e-touch,44px);margin-bottom:14px;padding:0 var(--e-space-3,12px);border:1px solid var(--e-line,var(--br));border-radius:var(--e-radius-m,12px);background:var(--bg);color:var(--tx);font:inherit}
 .dlg-b{display:flex;gap:10px;justify-content:flex-end}
-.dlg-b button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--br);background:transparent;color:var(--tx);font:inherit;font-weight:600}
-.dlg-b .dlg-ok{background:var(--ac);border-color:var(--ac);color:var(--bg)}
-.dlg-b button:focus-visible,.dlg-i:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.dlg-b button{min-height:var(--e-touch,44px);padding:0 var(--e-space-5,24px);border-radius:var(--e-radius-pill,999px);border:1px solid var(--e-line,var(--br));background:transparent;color:var(--tx);font:inherit;font-weight:600}
+.dlg-b .dlg-ok{background:var(--e-accent,var(--ac));border-color:var(--e-accent,var(--ac));color:var(--e-on-accent,var(--bg))}
+.dlg-b button:focus-visible,.dlg-i:focus-visible{outline:var(--e-focus-w,2px) solid var(--e-accent,var(--ac));outline-offset:var(--e-focus-offset,2px)}
 </style>
 </head>
 <body>

@@ -1,6 +1,8 @@
-const V = 'hungry-v6';
+const V = 'hungry-v7';
 const FILES = ['./', 'index.html', 'app.js', 'db.js', 'alimentos.js', 'platillos.js', 'dieta.js', 'entrevista.js', 'manifest.json', 'icon-192.png', 'icon-180.png', 'icon.svg'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
+// Los archivos comunes (../shared) se guardan aparte y sin romper la instalación si faltan: la app trae valores de respaldo.
+const COMUNES = ['../shared/tokens.css', '../shared/componentes.css'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES).then(() => Promise.all(COMUNES.map(f => c.add(f).catch(() => { })))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x))))); self.clients.claim(); });
 // Red primero (una versión nueva se ve sola); sin internet usa lo guardado.
 self.addEventListener('fetch', e => {
