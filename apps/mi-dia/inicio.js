@@ -53,8 +53,35 @@ function iniAccion(a, v) {
     case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) { iniNuevo.area = v; iniNuevo.otra = false; } return true;
     case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
     case 'iniNuevoCrear': return iniCrear();
+    case 'bcF': case 'bcH': case 'bcM': case 'bcOk': { const [id, x] = String(v).split('|'); bcAccion(a, id, x); return true; }
   }
   return false;
+}
+
+// ---------- Notas inteligentes: bandeja "Por completar" (Inicio) ----------
+// Las notas que quedaron sin fecha u hora salen aquí, con botones, hasta que Luis decide cuándo (o "Sin fecha" / "Sin hora"). No bloquea nada.
+const bcPend = () => (est.notasTarea || []).filter(n => !n.completa && !((n.fecha || n.sinFecha) && (n.hora || n.sinHora)));
+function bcAccion(a, id, x) {
+  const n = (est.notasTarea || []).find(y => y.id === id); if (!n) return;
+  if (a === 'bcF') { if (x === 'sin') { n.fecha = ''; n.sinFecha = true; } else { n.fecha = x === 'hoy' ? hoyKey() : x === 'man' ? fechaMas(hoyKey(), 1) : x; n.sinFecha = false; } }
+  else if (a === 'bcH') { if (x === 'sin') { n.hora = ''; n.sinHora = true; } else { n.hora = x; n.sinHora = false; } }
+  else if (a === 'bcM') n.min = Number(x) || 30;
+  else if (a === 'bcOk') { n.completa = true; toast('Listo, la dejé así'); }
+  n.lectura = 'entendida'; n.enviada = false;
+  const parche = t => { if (t && t.id === id) { t.fecha = n.fecha || ''; t.hora = n.hora || ''; t.min = n.min || 30; t.minutos = n.min || 30; } };
+  (datos.tareas || []).forEach(parche); (datos.tareasLista || []).forEach(parche);
+  safe.set('tablero-datos', datos); guardar();
+  enviarNotasTarea();
+}
+function bcHtml() {
+  const l = bcPend(); if (!l.length) return '';
+  const hoy = hoyKey(), man = fechaMas(hoy, 1);
+  const ch = (a, id, v, txt, on) => `<button type="button" class="pfil${on ? ' on' : ''}" data-a="${a}" data-v="${id}|${v}" aria-pressed="${on}">${txt}</button>`;
+  const una = n => `<div class="bc-n"><div class="bc-t">${esc(n.titulo)}</div>
+    <div class="bc-r"><span class="bc-l">Cuándo</span>${ch('bcF', n.id, 'hoy', 'Hoy', n.fecha === hoy)}${ch('bcF', n.id, 'man', 'Mañana', n.fecha === man)}<input type="date" class="bc-i" data-a="bcFin" data-id="${n.id}" value="${esc(n.fecha || '')}" aria-label="Otro día">${ch('bcF', n.id, 'sin', 'Sin fecha', !!n.sinFecha)}</div>
+    <div class="bc-r"><span class="bc-l">Hora</span>${[['09:00', 'Mañana'], ['12:00', 'Mediodía'], ['16:00', 'Tarde'], ['20:00', 'Noche']].map(([v, t]) => ch('bcH', n.id, v, t, n.hora === v)).join('')}<input type="time" class="bc-i" data-a="bcHin" data-id="${n.id}" value="${esc(n.hora || '')}" aria-label="Hora exacta">${ch('bcH', n.id, 'sin', 'Sin hora', !!n.sinHora)}</div>
+    <div class="bc-r"><span class="bc-l">Cuánto</span>${[15, 30, 60, 90].map(m => ch('bcM', n.id, m, m + ' min', (n.min || 30) === m)).join('')}<button type="button" class="pfil bc-ok" data-a="bcOk" data-v="${n.id}|1">Dejar así</button></div></div>`;
+  return `<section class="bcard" aria-label="Notas por completar"><div class="bc-h"><b>📝 Por completar</b> <span class="nota">${l.length} nota${l.length > 1 ? 's' : ''} sin fecha u hora. Dime cuándo y la acomodo.</span></div>${l.slice(0, 3).map(una).join('')}${l.length > 3 ? `<div class="nota">+ ${l.length - 3} más al terminar estas</div>` : ''}</section>`;
 }
 
 // ---------- Orden de las columnas (lo mueve Luis; Trabajo va primero por defecto). Se guarda en inicio/orden, campo "columnas" ----------
@@ -285,6 +312,7 @@ function vistaInicio() {
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b>${iniUndo ? ` <button class="ideshacer" data-a="iniDeshacer">↶ Deshacer el último movimiento</button>` : ''}<button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
+  if (!iniFoco) h += bcHtml();
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
