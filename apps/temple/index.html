@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Temple"><meta name="apple-mobile-web-app-status-bar-style" content="black"></head><body><script>/* Temple · copia del iPhone: conecta la app con tu cuenta en Supabase.
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.dlg{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.dlg-c{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:420px;width:100%;padding:18px}.dlg-c p{margin:0 0 14px;font-size:16px;line-height:1.4}.dlg-b{display:flex;gap:10px;justify-content:flex-end}.dlg-b button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600}.dlg-b .dlg-ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.dlg-b button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Temple"><meta name="apple-mobile-web-app-status-bar-style" content="black"></head><body><script>/* Temple · copia del iPhone: conecta la app con tu cuenta en Supabase.
    Imita la base de datos que usa la app (doc/collection) para no tocar el resto del código. */
 (function(){
 var URL_='https://tkuiwssnwljjxgcixhtr.supabase.co',KEY='sb_publishable_OGOh4KwojGkr4r2zUI6pGQ_hgSfFFgo',SK='temple.auth.v1';
@@ -96,8 +96,19 @@ async function invAdd(){
   try{await rt('POST','allowed_emails',{email:e,note:n||null},{'Prefer':'return=minimal'});invMsg='Listo. Toca Compartir en '+e+' para mandarle la invitación'}
   catch(x){invMsg=x.code==='dup'?'Ese correo ya está en la lista':'No se pudo agregar. Intenta de nuevo'}
   await invLoad();invBusy=false;invDraw()}
+// Diálogo propio (reemplaza confirm nativo): tdlg('texto', 'Texto del botón') → Promise<boolean>
+function tdlg(msg,si){return new Promise(function(res){
+  var prev=document.activeElement,m=document.createElement('div');m.className='dlg';m.setAttribute('role','alertdialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',msg);
+  var p=document.createElement('p');p.textContent=msg;var c=document.createElement('div');c.className='dlg-c';c.appendChild(p);
+  var b=document.createElement('div');b.className='dlg-b';var no=document.createElement('button');no.type='button';no.textContent='Cancelar';var ok=document.createElement('button');ok.type='button';ok.className='dlg-ok';ok.textContent=si||'Continuar';
+  b.appendChild(no);b.appendChild(ok);c.appendChild(b);m.appendChild(c);
+  function fin(v){m.remove();document.removeEventListener('keydown',tecla,true);try{prev&&prev.focus&&prev.focus()}catch(_){}res(v)}
+  function tecla(ev){if(ev.key==='Escape'){ev.preventDefault();fin(false)}}
+  no.onclick=function(){fin(false)};ok.onclick=function(){fin(true)};m.onclick=function(ev){if(ev.target===m)fin(false)};
+  document.addEventListener('keydown',tecla,true);document.body.appendChild(m);ok.focus();
+})}
 async function invDel(email){
-  if(!confirm('¿Quitar '+email+' de la lista? Si ya creó su cuenta, la cuenta sigue funcionando.'))return;
+  if(!(await tdlg('¿Quitar '+email+' de la lista? Si ya creó su cuenta, la cuenta sigue funcionando.','Quitar')))return;
   try{await rt('DELETE','allowed_emails?email=eq.'+encodeURIComponent(email));invMsg='Quitado: '+email}catch(x){invMsg='No se pudo quitar'}
   await invLoad();invDraw()}
 async function invShare(email){
@@ -108,7 +119,7 @@ async function invShare(email){
   invOpen:invOpen,signedIn:function(){return !!ses},email:function(){return ses&&ses.email||''},
   open:function(m){mode=m||'in';msg='';busy=false;modal()},
   close:function(){var m=el('acctmodal');if(m)m.style.display='none'},
-  out:function(){if(!confirm('¿Cerrar sesión? Tus datos se quedan en este teléfono y en tu cuenta.'))return;ses=null;keep();ui()},
+  out:async function(){if(!(await tdlg('¿Cerrar sesión? Tus datos se quedan en este teléfono y en tu cuenta.','Cerrar sesión')))return;ses=null;keep();ui()},
   card:function(){return ses?'<div class="sec"><h3>Tu cuenta</h3><p class="small muted">Conectado como <b>'+esc(ses.email||'')+'</b>. Tus entrenamientos se guardan en la nube y se sincronizan solos cuando hay internet.</p><button class="btn sm ghost" onclick="TA.out()">Cerrar sesión</button></div>'+(adm?'<div class="sec"><h3>Invitar amigos</h3><p class="small muted">Solo los correos de tu lista pueden crear cuenta en Temple.</p><button class="btn sm primary" onclick="TA.invOpen()">Invitar amigos</button></div>':''):'<div class="sec"><h3>Tu cuenta</h3><p class="small muted">Inicia sesión para guardar tus datos en la nube y verlos también en tu computadora. Sin cuenta, todo se queda solo en este teléfono.</p><div class="row wrap"><button class="btn sm primary" onclick="TA.open(\'in\')">Iniciar sesión</button><button class="btn sm" onclick="TA.open(\'up\')">Crear cuenta</button></div></div>'}
 };
 document.addEventListener('DOMContentLoaded',bar);window.addEventListener('online',chkAdmin);setTimeout(chkAdmin,2000);
