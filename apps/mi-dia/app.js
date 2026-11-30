@@ -301,6 +301,8 @@ function construirDia(m, fecha, esHoy, extras) {
 
 // ---------- vistas ----------
 const hecho = i => !!est.hechos[i.id];
+// Botones de una tarea que no cabe en el día (no tiene hora): marcarla hecha y editarla
+const btnsTarea = t => `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(t.id)}">✓ Listo</button>${String(t.id).startsWith('x') ? '' : `<button data-a="editarT" data-v="${esc(t.id)}">✎ Editar</button>`}</div>`;
 const PRIO = { cal: 0, base: 1, tarea: 3 };
 
 let fraseAbierta = false;
@@ -359,7 +361,7 @@ function vistaHoy() {
   if (n) {
     rail += `<details${capAncho() ? ' open' : ''}><summary>Ver el resto del día · ${n}</summary>`;
     if (mas.length) rail += `<div class="mini">Más tarde</div>` + mas.map(i => fila(i, esencialListo)).join('');
-    if (dia.sinHora.length) rail += `<div class="mini">No caben hoy · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div></div>`).join('');
+    if (dia.sinHora.length) rail += `<div class="mini">No caben hoy · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
     if (pasados.length) rail += `<div class="mini">Hecho</div>` + pasados.map(i => `<div class="it opc k-${cat(i)}"><div class="t ${hecho(i) ? 'hecho' : ''}"><span class="h">${i.ini ? fmt(i.ini) : ''}</span>${esc(i.titulo)}</div></div>`).join('');
     rail += `</details>`;
   }
@@ -448,7 +450,7 @@ function vistaDia(fecha) {
   let rail = `<div class="dia2-res">${tira(its, esHoy)}<div class="dia2-cifras"><div><b>${nCal}</b><span>📅 en Calendar</span></div><div><b>${nTar}</b><span>🎯 tareas</span></div><div><b>${dur(carga)}</b><span>⏱ de tareas</span></div></div><button class="ghost" data-a="planDia" data-v="${fecha}">🗓 Replantear o agregar</button></div>`;
   if (dia.todoDia.length) rail += `<div class="nota dia2-nota">📅 Todo el día: ${dia.todoDia.map(esc).join(' · ')}</div>`;
   if (!nCal && !dia.todoDia.length) rail += `<div class="nota dia2-nota">No hay nada agendado en Calendar para este día.</div>`;
-  if (dia.sinHora.length) rail += `<div class="mini">No caben · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div></div>`).join('');
+  if (dia.sinHora.length) rail += `<div class="mini">No caben · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
   if (!esHoy && sinFecha) rail += `<div class="nota dia2-nota">Hay ${sinFecha} pendiente(s) sin fecha: entran al día cuando les toca.</div>`;
   const main = (its.length ? `<div class="mini dia2-h">Agenda · ${its.length}</div>` : '') + its.map(i => fila(i, false)).join('') || '<div class="empty">Nada en la agenda de este día.</div>';
   return `<div class="dia2"><div class="dia2-top">${top}</div><div class="dia2-rail">${rail}</div><div class="dia2-main">${main}</div></div>`;
