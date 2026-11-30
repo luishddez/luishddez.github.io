@@ -45,7 +45,8 @@
   var host = document.createElement('div'), root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
   var tipo = 'bug';
   var CSS = ':host{all:initial}*{box-sizing:border-box;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif}' +
-    '.fab{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + ' + BOT + 'px);width:46px;height:46px;border-radius:50%;border:0;background:#2f5d3a;color:#fff;font-size:21px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:2147483000;cursor:pointer;opacity:.9}' +
+    '.fab{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + ' + BOT + 'px);width:46px;height:46px;border-radius:50%;border:0;background:#2f5d3a;color:#fff;font-size:21px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:2147483000;cursor:pointer;opacity:.9;transition:transform .2s,opacity .2s}' +
+    '.fab.oc{transform:translateX(90px);opacity:0;pointer-events:none}' +
     '.fab:active{transform:scale(.94)}.fab .n{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#b45309;font-size:11px;line-height:18px;padding:0 4px}' +
     '.m{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483001;display:flex;align-items:flex-end;justify-content:center}' +
     '.h{background:#f6f4ef;color:#1c1c1a;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 22px)}' +
@@ -58,6 +59,8 @@
     '.o{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1c1c1a;color:#fff;padding:9px 15px;border-radius:99px;font-size:14px;z-index:2147483002}';
   var st = document.createElement('style'); st.textContent = CSS; root.appendChild(st);
   var fab = document.createElement('button'); fab.className = 'fab'; fab.setAttribute('aria-label', 'Enviar comentario o reportar un problema'); fab.innerHTML = '💬'; root.appendChild(fab);
+  // se aparta mientras se desplaza la pantalla (no tapa contenido) y vuelve a los 0.9 s
+  var tOc = null; window.addEventListener('scroll', function () { fab.classList.add('oc'); clearTimeout(tOc); tOc = setTimeout(function () { fab.classList.remove('oc'); }, 900); }, true);
   function pinta() { var n = cola.length; var b = fab.querySelector('.n'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'n'; fab.appendChild(b); } b.textContent = n; } else if (b) b.remove(); }
   function aviso(t) { var o = document.createElement('div'); o.className = 'o'; o.textContent = t; root.appendChild(o); setTimeout(function () { o.remove(); }, 2600); }
   var ETI = { nuevo: 'Enviado', visto: 'Claude lo vio', resuelto: 'Resuelto ✓' };

@@ -74,10 +74,12 @@ function bcAccion(a, id, x) {
   enviarNotasTarea();
 }
 // Tareas pendientes que no caben hoy (sin hora): siempre a la vista arriba de las columnas, con ✓ Listo y ✎ Editar. Nada queda sin poder marcarse.
-function sinHoraHtml(dia) {
+function sinHoraHtml(dia, plegado) {
   const l = (dia.sinHora || []).concat(dia.pospuestas || []).filter(t => !est.hechos[t.id]); if (!l.length) return '';
   const una = t => `<div class="bc-n sh"><div class="bc-t">${esc(t.titulo)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r"><button type="button" class="icd-ok" data-a="ok" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>${String(t.id).startsWith('x') ? '' : `<button type="button" class="pfil" data-a="editarT" data-v="${esc(t.id)}">✎ Editar</button>`}</div></div>`;
-  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}</section>`;
+  const cuerpo = `${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}`;
+  if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
+  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
 }
 function bcHtml() {
   const l = bcPend(); if (!l.length) return '';
@@ -320,7 +322,7 @@ function vistaInicio() {
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b>${iniUndo ? ` <button class="ideshacer" data-a="iniDeshacer">↶ Deshacer el último movimiento</button>` : ''}<button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
-  if (!iniFoco) h += bcHtml() + sinHoraHtml(dia);
+  if (!iniFoco) { const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás

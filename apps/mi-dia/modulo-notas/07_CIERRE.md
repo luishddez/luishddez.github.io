@@ -1,6 +1,6 @@
 # 07 · Notas inteligentes · Cierre y entrega (Fase 7, borrador del 2026-11-30)
 
-Estado: Fase 6 APROBADA por Luis el 2026-11-30. Este cierre espera "APRUEBO fase 7". En vivo: commit dd84434 (punto/mi-dia/2026-11-30-1253).
+Estado: **MÓDULO CERRADO. FASE 7 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 7").** Fase 6 aprobada el mismo día. En vivo: commit 5151eb2 (punto/mi-dia/2026-11-30-1308). Las 5 pruebas de éxito siguen sin marcarse como cumplidas hasta que Luis las pruebe en el iPhone.
 
 ## Qué quedó construido
 - **Analizador de reglas** (`notas-parse.js`, sin IA ni internet): fecha, hora, duración, prioridad y tipo. 16 de 16 casos de `pruebas-notas.js` pasan.
