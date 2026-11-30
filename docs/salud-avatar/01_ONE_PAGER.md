@@ -1,6 +1,6 @@
 # Estado de salud con avatar · Fase 1 · Investigación en 4 cajas (2026-11-30)
 
-**FASE 0 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 0"), con la pestaña nueva "Salud" en Mi día.**
+**FASE 1 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 1").** Fase 0 aprobada con la pestaña nueva "Salud" en Mi día.
 
 Etiquetas: **verificado** (visto en el código o en tus datos), **por confirmar** (fuente de terceros o sin probar).
 
