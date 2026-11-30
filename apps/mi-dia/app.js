@@ -632,6 +632,7 @@ function render() {
 function accion(a, v, el, ev) {
   switch (a) {
     case 'entDeshacer': entDeshacer(v); return;
+    case 'entResp': entResp(v); return;
     case 'frase': fraseAbierta = !fraseAbierta; break;
     case 'comi': est.hechos.comida = true; comidoAviso('comida', true); celebrar('🍽️ Buen provecho. Anotado.', false); break;
     case 'compro': {
@@ -726,36 +727,84 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.a === 'horaExacta' && sel && t.value) fijar(sel, toMin(t.value));
+  if (t.dataset.a === 'bcFin' && t.value) { bcAccion('bcF', t.dataset.id, t.value); render(); }
+  if (t.dataset.a === 'bcHin' && t.value) { bcAccion('bcH', t.dataset.id, t.value); render(); }
   if (t.dataset.a === 'sueno') { est.sueno = t.value || '00:00'; render(); }
   if (t.dataset.a === 'desayuno') { est.desayuno = t.checked; render(); }
   if (t.dataset.a === 'compro' && t.checked) accion('compro', t.dataset.v, t, e);
 });
 $('#capIn').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
+let _duda = null, _ultimoReg = null;   // _duda: nota esperando respuesta en pantalla
 function anotar() {
   const v = $('#capIn').value.trim(); if (!v) return;
+  if (_duda) registrar(_duda.v, _duda.r);   // si quedó una pregunta sin contestar, esa nota se guarda como estaba (por revisar)
+  _duda = null; let r = null; try { r = window.NotasParse ? NotasParse.analizar(v, new Date(), (typeof PROY_AREAS !== 'undefined') ? PROY_AREAS : []) : null; } catch (e) { r = null; }
+  $('#capIn').value = ''; $('#compH').textContent = ''; actualizaBoton();
+  if (r && r.dudas.length) { _duda = { v, r }; preguntaEntendi(); return; }
+  registrar(v, r);
+}
+function registrar(v, r) {
+  _duda = null;
   // La nota entra al día AL INSTANTE como tarea (id propio 'n…'), se guarda en el aparato y se escribe en tareas/<id> de Supabase cuando hay internet y sesión.
   // El buzón recibe la misma nota marcada "ya creada" para que Claude no cree otra tarea (solo complete: Calendar, prioridad, etc.).
   const id = 'n' + Date.now().toString(36);
   // Notas inteligentes (5.1): reglas fijas entienden fecha, hora, duración y prioridad. Si algo falla, queda como antes (valores por defecto).
-  let r = null; try { r = window.NotasParse ? NotasParse.analizar(v, new Date(), (typeof PROY_AREAS !== 'undefined') ? PROY_AREAS : []) : null; } catch (e) { r = null; }
   const nota = { id, titulo: (r && r.titulo ? r.titulo : v).slice(0, 200), original: v.slice(0, 400), ts: Date.now(), enviada: false };
-  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: r.dudas.length ? 'por_revisar' : 'entendida' });
-  est.notasTarea = est.notasTarea || []; est.notasTarea.push(nota);
-  est.inbox.push({ t: v, ya: id, ts: new Date().toISOString(), enviada: false });
-  $('#capIn').value = ''; $('#compH').textContent = ''; actualizaBoton(); estadoSync = 'Anotado. Ya está en tu día; se envía sola.'; render();
-  if (r) tarjetaEntendi(nota, r);
+  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: (r.dudas.length || r._despues) ? 'por_revisar' : 'entendida' });
+  const comoProy = r && (r.tipo === 'proyecto' || r.tipo === 'idea') && typeof proyGuardaDoc === 'function' && typeof iniSlug === 'function';
+  if (comoProy) {
+    const usados = new Set(proyLista().map(p => p.id)); let pid = iniSlug(nota.titulo), k = 2; const base = pid; while (usados.has(pid)) pid = base + '-' + (k++);
+    const idea = r.tipo === 'idea';
+    proyGuardaDoc({ id: pid, nombre: nota.titulo.slice(0, 80), area: PROY_AREAS.includes(r.area) ? r.area : 'Yo', tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: false, siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'nota app ' + hoyKey() });
+    _ultimoReg = { id: nota.id, kind: 'proyecto', pid, original: v };
+    est.inbox.push({ t: v, ya: pid, yaTipo: 'proyectos', ts: new Date().toISOString(), enviada: false });
+  } else {
+    _ultimoReg = { id: nota.id, kind: 'tarea', original: v };
+    est.notasTarea = est.notasTarea || []; est.notasTarea.push(nota);
+    est.inbox.push({ t: v, ya: id, ts: new Date().toISOString(), enviada: false });
+  }
+  estadoSync = 'Anotado. Ya está en tu día; se envía sola.'; render();
+  if (r) tarjetaEntendi(nota, r, comoProy);
   enviarNotasTarea().then(() => enviarPendientes());
 }
 // Tarjeta "Entendí": 8 segundos sobre la barra, con las fichas de lo entendido y Deshacer. Lo apagado quedó por defecto.
 let _entT = null;
-function tarjetaEntendi(nota, r) {
+function tarjetaEntendi(nota, r, comoProy) {
   let el = $('#entendi'); if (!el) { el = document.createElement('div'); el.id = 'entendi'; el.setAttribute('role', 'status'); $('#cap').appendChild(el); }
   const ch = NotasParse.fichas(r, new Date()).map(f => `<span class="ent-f${f.firme ? '' : ' def'}">${f.ico ? f.ico + ' ' : ''}${esc(f.txt)}</span>`).join('');
-  el.innerHTML = `<div class="ent-t">${esc(nota.titulo)}</div><div class="ent-fs">${ch}</div><div class="ent-p"><span>Listo. Ya está en tu día.</span><button type="button" class="ent-b" data-a="entDeshacer" data-v="${nota.id}">Deshacer</button></div>${r.posible_evento ? '<div class="ent-n">Suena a cita: la dejé como tarea con hora; Claude la reconfirma en Calendar.</div>' : ''}`;
+  el.innerHTML = `<div class="ent-t">${esc(nota.titulo)}</div><div class="ent-fs">${ch}</div><div class="ent-p"><span>Listo. Ya está en tu día.</span><button type="button" class="ent-b" data-a="entDeshacer" data-v="${nota.id}">Deshacer</button></div>${comoProy ? '<div class="ent-n">La creé en tu mapa de Proyectos; completa su siguiente paso con ✎ Editar.</div>' : (r.posible_evento ? '<div class="ent-n">Suena a cita: la dejé como tarea con hora; Claude la reconfirma en Calendar.</div>' : (r.tipo === 'trabajo' ? '<div class="ent-n">Es de trabajo: la dejé como tarea.</div>' : ''))}`;
   el.classList.add('on'); clearTimeout(_entT); _entT = setTimeout(() => el.classList.remove('on'), 8000);
+}
+// Pregunta en pantalla (una a la vez, con botones). "Después" guarda la nota como estaba, marcada por revisar.
+function preguntaEntendi() {
+  const d = _duda && _duda.r.dudas[0]; if (!d) return;
+  let el = $('#entendi'); if (!el) { el = document.createElement('div'); el.id = 'entendi'; el.setAttribute('role', 'status'); $('#cap').appendChild(el); }
+  clearTimeout(_entT);
+  const total = _duda.r.dudas.length, bt = d.op.map((o, i) => `<button type="button" class="ent-b" data-a="entResp" data-v="${i}">${esc(o.t)}</button>`).join('');
+  el.innerHTML = `<div class="ent-t">${esc(d.q)}</div><div class="ent-fs">${esc(_duda.v)}</div><div class="ent-op">${bt}<button type="button" class="ent-b ent-no" data-a="entResp" data-v="-1">Después</button></div>${total > 1 ? '<div class="ent-n">Quedan ' + total + ' preguntas</div>' : ''}`;
+  el.classList.add('on');
+}
+function entResp(i) {
+  if (!_duda) return; i = Number(i);
+  const r = _duda.r, d = r.dudas[0];
+  if (i < 0 || !d.op[i]) { const v = _duda.v; r.dudas = []; r._despues = true; registrar(v, r); return; }   // Después
+  const o = d.op[i];
+  if (d.campo === 'hora') { r.hora = o.v; r.entendio.hora = true; }
+  else if (d.campo === 'fecha') { r.fecha = o.v; r.entendio.fecha = !!o.v; }
+  else if (d.campo === 'tipo') { r.tipo = o.v; r.entendio.tipo = true; }
+  r.dudas.shift(); r.posible_evento = !!(r.hora && r.fecha);
+  if (r.dudas.length) { preguntaEntendi(); return; }
+  const v = _duda.v; _duda = null; registrar(v, r);
 }
 // Deshacer: devuelve el texto a la barra y quita la tarea (y su copia en Supabase si ya había subido). Autorizado por Luis (2026-11-30).
 async function entDeshacer(id) {
+  if (_ultimoReg && _ultimoReg.id === id && _ultimoReg.kind === 'proyecto') {
+    const u = _ultimoReg; clearTimeout(_entT); const el = $('#entendi'); if (el) el.classList.remove('on');
+    proySetPend(proyPend().filter(x => x.id !== u.pid)); datos.proyectos = (datos.proyectos || []).filter(p => p.id !== u.pid); safe.set('tablero-datos', datos);
+    est.inbox = (est.inbox || []).filter(x => x.ya !== u.pid);
+    if (window.SB && SB.conSesion()) { try { await SB.borrar('proyectos/' + u.pid); } catch (e) { } }
+    $('#capIn').value = u.original; actualizaBoton(); render(); guardar(); toast('Deshecho'); return;
+  }
   const n = (est.notasTarea || []).find(x => x.id === id); if (!n) return;
   clearTimeout(_entT); const el = $('#entendi'); if (el) el.classList.remove('on');
   est.notasTarea = est.notasTarea.filter(x => x.id !== id);
@@ -897,7 +946,7 @@ async function enviarPendientes() {
   let ok = 0;
   for (const n of cola) {
     try {
-      const body = new URLSearchParams(); body.append(F.entry, n.ya ? `🆕 Ya creada como tarea (tareas/${n.ya}): ${n.t}` : n.t);
+      const body = new URLSearchParams(); body.append(F.entry, n.ya ? `🆕 Ya creada como ${n.yaTipo === 'proyectos' ? 'proyecto o idea (proyectos/' : 'tarea (tareas/'}${n.ya}): ${n.t}` : n.t);
       await fetch(F.url, { method: 'POST', mode: 'no-cors', body });
       n.enviada = true; ok++;
     } catch (e) { break; }   // sin internet: se queda en cola
