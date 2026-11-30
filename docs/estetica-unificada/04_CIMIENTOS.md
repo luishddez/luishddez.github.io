@@ -10,6 +10,8 @@ Estado: Fase 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"); los detalles 
 - Los nombres de variables de color son propios de cada app (Mi día `--bg --card --ink --now`; Hungry `--bg --card --tx --ac`; Temple `--bg --surface --ink --accent --gain`): el mapa `--e-*` apunta a ellos sin renombrarlos.
 
 ## Lista de autorizaciones (sí o no)
+
+**RESPUESTA DE LUIS el 2026-11-30: "Sí a todo" (todas las autorizaciones de esta lista). Falta su "APRUEBO fase 4" para pasar a la Fase 5.**
 1. **Crear `shared/tokens.css` y `shared/componentes.css`** (archivos nuevos; no cambian nada hasta que una app los use).
 2. **Que cada app agregue su `<link>` y su bloque `--e-*`** (el mapa de color apunta a sus variables; no cambia ningún valor).
 3. **Agregar los dos archivos a la caché inicial** de cada app (sube la versión de caché de cada una).

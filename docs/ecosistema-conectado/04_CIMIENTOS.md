@@ -20,6 +20,8 @@ Estado: Fase 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"); los 4 detalle
 - `actualizado`: milisegundos al escribir. Dato viejo: más de 36 horas.
 
 ## Lista de autorizaciones (sí o no)
+
+**RESPUESTA DE LUIS el 2026-11-30: "Sí a todo" (todas las autorizaciones de esta lista). Falta su "APRUEBO fase 4" para pasar a la Fase 5.**
 1. **Crear la ruta `resumen/temple`** (documento nuevo; nada existente se toca).
 2. **Que Temple la escriba** con tu sesión: al abrir y al terminar una sesión, máximo una vez cada 10 minutos, con cola si no hay internet.
 3. **Crear `resumen/hungry`** y que Hungry la escriba al registrar comida o agua, con el mismo tope.
