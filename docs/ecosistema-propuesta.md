@@ -20,7 +20,7 @@ Una sola bodega de datos (Supabase) con un solo login. Tres apps que entran a es
 - Mi día → Hungry: compras y registro de comida. Sí.
 - Claude ↔ bodega y buzón: sí.
 ## Qué NO se comparte todavía (verificado)
-- Temple → Mi día: **no.** Mi día no lee las sesiones de Temple. El gym que muestra es una suposición fija (lunes a miércoles).
+- Temple → Mi día: construido el 2026-11-30 (solo lectura): "toca gym" sale de tus sesiones reales de Temple y de sus días por semana (en tu cuenta: 3). Falta publicar y probar.
 - Temple ↔ Hungry: **no.** Hungry pide a mano si hoy es día de gym.
 - Muse ↔ bodega: **no.** Solo conversa con Claude por una hoja y por ti.
 - "Cloud": interpreté que es Claude. Si te referías a la nube, es Supabase.

@@ -44,6 +44,16 @@
     const n = prefijo.split('/').length + 1;
     return (filas || []).filter(f => f.path.split('/').length === n).map(f => f.data);
   }
+  // Lee UN documento de tu cuenta por su ruta exacta (ej. 'app' = la configuración de Temple). Solo lectura. null si no existe.
+  async function documento(path) {
+    const url = C.url + '/rest/v1/docs?path=eq.' + encodeURIComponent(path) + '&select=data&limit=1';
+    const pedir = async () => fetch(url, { headers: { apikey: C.key, Authorization: 'Bearer ' + await token() } });
+    let res = await pedir();
+    if (res.status === 401) { if (ses) ses.exp = 0; res = await pedir(); }
+    if (!res.ok) throw err(res.status === 401 ? 'nosesion' : 'http', 'HTTP ' + res.status);
+    const filas = await res.json();
+    return filas && filas[0] ? filas[0].data : null;
+  }
   // Escribe un documento de TU cuenta (solo lo usa "Comprado": Mi día avisa a Hungry qué ya se compró)
   async function guardar(path, data) {
     let u = null; try { u = JSON.parse(atob(ses.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { }
@@ -101,5 +111,5 @@
     $('sb-p').onkeydown = ev => { if (ev.key === 'Enter') ir(); };
     $('sb-x').onclick = ev => { ev.preventDefault(); cerrarLogin(); };
   }
-  window.SB = { activo, conSesion: () => !!ses, email: () => (ses && ses.email) || '', coleccion, guardar, borrar, login, salir, pedirLogin };
+  window.SB = { activo, conSesion: () => !!ses, email: () => (ses && ses.email) || '', coleccion, documento, guardar, borrar, login, salir, pedirLogin };
 })();
