@@ -1,0 +1,17 @@
+const fs=require('fs'); const src=fs.readFileSync(require('path').join(__dirname,'..','..','apps','mi-dia','app.js'),'utf8');
+const fn=src.slice(src.indexOf('function gymTemple'), src.indexOf('function construirDia'));
+const fechaObj = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+let HOY='2026-11-30'; const hoyKey=()=>HOY;
+const mk=(datos)=>new Function('datos','hoyKey','fechaObj', fn+';return gymTemple;')(datos,hoyKey,fechaObj);
+const H=(y,m,d,h)=>new Date(y,m-1,d,h).getTime();
+let ok=0,mal=0; const t=(n,c)=>{ if(c){ok++;console.log('ok  ',n)} else {mal++;console.log('MAL ',n)} };
+const R=(o)=>Object.assign({id:'temple',actualizado:H(2026,11,30,9),semana_inicio:'2026-11-30',dias_semana:3,sesiones_semana:1,hoy_entrenaste:false,rutina_hoy:{clave:'B',nombre:'Espalda'}},o||{});
+let g=mk({temple:{dias:3,ses:[],activa:0,res:R()}})('2026-11-30');
+t('resumen de hoy manda: 1 de 3, rutina Espalda, faltan 2', g&&g.fuente==='resumen'&&g.semana===1&&g.faltan===2&&g.rutina==='Espalda');
+g=mk({temple:{dias:3,ses:[],activa:0,res:R({actualizado:H(2026,11,29,20)})}})('2026-11-30'); t('resumen de ayer NO se usa: cae a sesiones', g&&g.fuente==='sesiones'&&g.semana===0);
+g=mk({temple:{dias:3,ses:[],activa:0,res:R({semana_inicio:'2026-11-23'})}})('2026-11-30'); t('resumen de otra semana NO se usa', g&&g.fuente==='sesiones');
+g=mk({temple:{dias:3,ses:[],activa:0,res:R({hoy_entrenaste:true})}})('2026-11-30'); t('hoy entrenaste: hecho', g&&g.hecho===true);
+g=mk({temple:{dias:3,ses:[],activa:0,res:R({dias_semana:0})}})('2026-11-30'); t('resumen sin dias_semana: usa sesiones', g&&g.fuente==='sesiones');
+g=mk({temple:null})('2026-11-30'); t('sin Temple: null (gym fijo de antes)', g===null);
+g=mk({temple:{dias:3,ses:[],activa:0,res:R()}})('2026-12-01'); t('otro dia (no hoy): no usa el resumen', g&&g.fuente==='sesiones');
+console.log(mal?'\n'+mal+' fallaron':'\nTodas pasaron ('+ok+')'); process.exit(mal?1:0);
