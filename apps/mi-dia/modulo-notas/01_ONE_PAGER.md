@@ -1,5 +1,7 @@
 # 01 · Notas inteligentes · Investigación en 4 cajas (Fase 1, 2026-11-30)
 
+**FASE 1 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 1"), incluida la ruta `notas-log/*` en Supabase.**
+
 Etiquetas: **verificado** (visto en el código o los datos de Luis), **por confirmar** (fuente de terceros o sin probar).
 
 ## Caja 1 · Competencia: ¿ya existe algo?
