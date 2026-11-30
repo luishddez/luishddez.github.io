@@ -47,10 +47,11 @@ function iniAccion(a, v) {
     case 'iniArch': iniArchAb = !iniArchAb; if (iniArchAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniParAb = false; } return true;
     case 'iniPar': iniParAb = !iniParAb; if (iniParAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; } return true;
     case 'iniMantener': iniMantener(v); return true;
-    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', trabajo: false }; return true;
+    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
-    case 'nfTipo': if (iniNuevo) iniNuevo.tipo = v === 'idea' ? 'idea' : 'proyecto'; return true;
-    case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) iniNuevo.area = v; return true;
+    case 'nfTipo': if (iniNuevo) iniNuevo.tipo = ['idea', 'trabajo'].includes(v) ? v : 'proyecto'; return true;
+    case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) { iniNuevo.area = v; iniNuevo.otra = false; } return true;
+    case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
     case 'iniNuevoCrear': return iniCrear();
   }
   return false;
@@ -69,7 +70,14 @@ function iniCrear() {
   if (!nombre) { toast('Ponle un nombre primero'); return true; }
   const usados = new Set(proyLista().map(p => p.id)); let id = iniSlug(nombre), k = 2; const base = id; while (usados.has(id)) id = base + '-' + (k++);
   const idea = n.tipo === 'idea';
-  proyGuardaDoc({ id, nombre, area: PROY_AREAS.includes(n.area) ? n.area : 'Yo', tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: !!n.trabajo, siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'app ' + hoyKey() });
+  let area = PROY_AREAS.includes(n.area) ? n.area : 'Yo';
+  if (n.otra) {   // área nueva escrita a mano: si ya existe (sin importar mayúsculas) se usa esa
+    const txt = String(n.areaNueva || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    if (!txt) { toast('Escribe el nombre del área o elige una'); return true; }
+    if (txt.toLowerCase() === 'todas') { toast('“Todas” ya es el filtro; ponle otro nombre'); return true; }
+    area = PROY_AREAS.find(a => a.toLowerCase() === txt.toLowerCase()) || txt;
+  }
+  proyGuardaDoc({ id, nombre, area, tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: n.tipo === 'trabajo', siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'app ' + hoyKey() });
   iniNuevo = null; proySel = id; toast(idea ? 'Idea creada. Complétala con ✎ Editar' : 'Proyecto creado. Escribe su siguiente paso con ✎ Editar');
   return true;
 }
@@ -79,9 +87,9 @@ function iniNuevoHtml() {
   const n = iniNuevo, chip = (a, v, txt, on) => `<button type="button" class="pfil${on ? ' on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${txt}</button>`;
   return `<aside class="ipanel" aria-label="Nuevo"><section class="pcard pform"><div class="ptop"><div><b class="pt">＋ Nuevo</b><div class="nota">Lo demás lo llenas después con ✎ Editar. Nada de esto se borra.</div></div><button class="pcls2" data-a="iniNuevoCancel" aria-label="Cerrar">✕</button></div>
   <label class="pl" for="nf-n">Nombre</label><input id="nf-n" type="text" data-nf="nombre" maxlength="80" autocomplete="off" placeholder="Cómo lo llamas" value="${esc(n.nombre)}">
-  <div class="pl">Qué es</div><div class="pfils">${chip('nfTipo', 'proyecto', '🚀 Proyecto', n.tipo === 'proyecto')}${chip('nfTipo', 'idea', '💡 Idea', n.tipo === 'idea')}</div>
-  <div class="pl">Área</div><div class="pfils">${PROY_AREAS.map(a => chip('nfArea', a, esc(a), n.area === a)).join('')}</div>
-  <label class="pchk"><input type="checkbox" class="sw-in" role="switch" data-nf="trabajo"${n.trabajo ? ' checked' : ''}> Es de trabajo (MegaGen)</label>
+  <div class="pl">Qué es</div><div class="pfils">${chip('nfTipo', 'proyecto', '🚀 Proyecto', n.tipo === 'proyecto')}${chip('nfTipo', 'idea', '💡 Idea', n.tipo === 'idea')}${chip('nfTipo', 'trabajo', '💼 Trabajo', n.tipo === 'trabajo')}</div>
+  <div class="pl">Área</div><div class="pfils">${PROY_AREAS.map(a => chip('nfArea', a, esc(a), !n.otra && n.area === a)).join('')}${chip('nfAreaOtra', 'otra', '＋ Otra', !!n.otra)}</div>
+  ${n.otra ? `<label class="pl" for="nf-a">Nombre del área nueva</label><input id="nf-a" type="text" data-nf="areaNueva" maxlength="24" autocomplete="off" placeholder="Ej. Familia" value="${esc(n.areaNueva)}">` : ''}
   <div class="acc" style="margin-top:12px"><button class="pri" data-a="iniNuevoCrear">Crear</button><button data-a="iniNuevoCancel">Cancelar</button></div></section></aside>`;
 }
 // Revisión de parados (2026-11-27): proyectos que llevan mucho sin tocarse. Umbrales: idea 30 días, activo 14, investigación 21.

@@ -7,7 +7,8 @@ let proySel = null;                 // id del proyecto abierto (en variable, no 
 let proyArea = 'todas';             // 'todas' | 'Yo' | 'Profesional' | 'Conocimiento'
 let proyIdeas = false;              // las ideas semilla están ocultas al arrancar
 const proyPos = { x: 0, y: 0, listo: false };   // dónde quedó el mapa al arrastrarlo con el dedo
-const PROY_AREAS = ['Yo', 'Profesional', 'Conocimiento'];
+const PROY_AREAS_BASE = ['Yo', 'Profesional', 'Conocimiento'];
+const PROY_AREAS = PROY_AREAS_BASE.slice();   // las 3 base + las que Luis crea a mano (salen de las áreas que ya usan sus proyectos; se actualiza en proyLista)
 const proyCache = { clave: '', pos: null };
 
 // ---------- Cola de cambios por enviar ----------
@@ -22,6 +23,8 @@ function proyLista() {
   if (proyMemo.base === base && proyMemo.firma === firma) return proyMemo.v;
   const m = new Map(); base.forEach(p => { if (p && p.id) m.set(p.id, p); }); pend.filter(proyEsDeProyecto).forEach(x => m.set(x.id, x.data));
   proyMemo = { base, firma, v: Array.from(m.values()).filter(p => p && p.id && p.nombre) };
+  const extras = Array.from(new Set(proyMemo.v.map(p => String(p.area || '').trim()).filter(a => a && !PROY_AREAS_BASE.includes(a)))).sort((a, b) => a.localeCompare(b));
+  PROY_AREAS.length = 0; PROY_AREAS.push(...PROY_AREAS_BASE, ...extras);
   return proyMemo.v;
 }
 const proyPorId = id => proyLista().find(p => p.id === id);
@@ -102,7 +105,7 @@ function proyAcomoda(vis, aristas, W, H) {
   const P = {}, cx = W / 2, cy = H / 2, m = Math.min(W, H);
   vis.forEach(n => {
     const s = Math.max(0, PROY_AREAS.indexOf(n.area)), mis = vis.filter(x => x.area === n.area), k = mis.indexOf(n);
-    const ang = (s + (k + 0.5) / mis.length) / 3 * 2 * Math.PI - Math.PI / 2, r = m * (0.26 + (k % 3) * 0.08);
+    const ang = (s + (k + 0.5) / mis.length) / Math.max(3, PROY_AREAS.length) * 2 * Math.PI - Math.PI / 2, r = m * (0.26 + (k % 3) * 0.08);
     P[n.id] = { x: cx + Math.cos(ang) * r * 1.25, y: cy + Math.sin(ang) * r, w: proyAncho(n), h: 44 };
   });
   for (let it = 0; it < 320; it++) {
@@ -336,7 +339,7 @@ function proyAccion(a, v) {
       if (p) proyGuardaDoc({ ...p, ultimo_paso_hecho: p.siguiente_paso || '', ultimo_paso_fecha: hoyKey(), siguiente_paso: '', ultima_vez: hoyKey() });
       celebrar('¡Listo! Ese paso ya cuenta. Anota el siguiente cuando quieras, en Proyectos.', false); return true;
     }
-    case 'proyNuevo': vistaSel = 'ini'; proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', trabajo: false }; return true;   // el formulario Nuevo vive en el Inicio
+    case 'proyNuevo': vistaSel = 'ini'; proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '' }; return true;   // el formulario Nuevo vive en el Inicio
     case 'proyArchivar': {   // archivar NUNCA borra: guarda el estado de antes para poder recuperarlo
       const p = proyPorId(v); if (!p || p.estado === 'archivado') return true;
       proyGuardaDoc({ ...p, estado: 'archivado', estado_antes: p.estado, archivado_fecha: hoyKey() });
