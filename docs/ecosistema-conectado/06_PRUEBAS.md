@@ -1,6 +1,6 @@
 # Ecosistema conectado · Fase 6 · Pruebas (2026-11-30)
 
-Estado: Fases 0 a 4 aprobadas por Luis el 2026-11-30. Fase 5 (checkpoints 5.1, 5.2 y 5.3) publicada. En vivo: commit a26124f (punto `…-1407` de las tres apps). **Ninguna de las 5 pruebas de éxito se marca cumplida hasta que Luis las pruebe en su iPhone.**
+Estado: FASE 6 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 6"). Fases 0 a 4 aprobadas el mismo día. Fase 5 (checkpoints 5.1, 5.2 y 5.3) publicada. En vivo: commit a26124f (punto `…-1407` de las tres apps). **Ninguna de las 5 pruebas de éxito se marca cumplida hasta que Luis las pruebe en su iPhone.**
 
 ## Verificado por Claude
 - **53 pruebas en node con datos inventados, todas pasan:**

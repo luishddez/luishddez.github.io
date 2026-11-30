@@ -1,6 +1,6 @@
 # Estética unificada · Fase 6 · Pruebas (2026-11-30)
 
-Estado: Fases 0 a 4 aprobadas por Luis el 2026-11-30. Fase 5 (checkpoints 5.1, 5.2 y 5.3 parciales) publicada, commit a26124f. **Ninguna de las 5 pruebas de éxito se marca cumplida sin la revisión visual de Luis en su iPhone.**
+Estado: FASE 6 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 6"). Fases 0 a 4 aprobadas el mismo día. Fase 5 (checkpoints 5.1, 5.2 y 5.3 parciales) publicada, commit a26124f. **Ninguna de las 5 pruebas de éxito se marca cumplida sin la revisión visual de Luis en su iPhone.**
 
 ## Verificado por Claude
 - **Criterio de aceptación (ninguna variable existente renombrada o eliminada):** comparé las variables de cada app contra el punto anterior al módulo (`…-1308`): Mi día 57 a 65, Hungry 14 a 22, Temple 57 a 67. **Variables quitadas: 0.** Las nuevas son solo las `--e-*`. Cambios en líneas de colores de Hungry y Temple: 0.
