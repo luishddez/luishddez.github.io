@@ -1,6 +1,6 @@
 # Ecosistema conectado (Temple, Hungry, Mi día) · Fase 0 · Chispa
 
-Fecha: 2026-11-30 · Estado: borrador, espera "APRUEBO fase 0". Hecho antes: Mi día ya lee Temple (publicado ef680a2, solo lectura).
+Fecha: 2026-11-30 · Estado: FASE 0 APROBADA por Luis el 2026-11-30. Hecho antes: Mi día ya lee Temple (publicado ef680a2, solo lectura).
 
 ## Idea en una frase
 Que cada app pueda saber lo que otra sabe, sin preguntarte a mano: Hungry sabe si hoy toca gym y qué entrenas; Temple y Mi día saben qué comiste; todo funciona sin internet y sin romperse entre apps.

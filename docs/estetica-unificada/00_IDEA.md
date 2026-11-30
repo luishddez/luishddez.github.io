@@ -1,6 +1,6 @@
 # Estética unificada (Temple, Hungry, Mi día) · Fase 0 · Chispa
 
-Fecha: 2026-11-30 · Estado: borrador, espera "APRUEBO fase 0". Antecedente: auditoría UX/UI (apps/mi-dia/auditorias/2026-11-30_ux-ui.md); diálogos propios ya en Hungry y Temple.
+Fecha: 2026-11-30 · Estado: FASE 0 APROBADA por Luis el 2026-11-30. Antecedente: auditoría UX/UI (apps/mi-dia/auditorias/2026-11-30_ux-ui.md); diálogos propios ya en Hungry y Temple.
 
 ## Idea en una frase
 Una sola estructura visual para las tres apps (espacios, tamaños de letra, botones, tarjetas, diálogos, avisos, enfoque de teclado, zonas de toque) donde cada app conserva sus colores y su carácter; Temple mantiene su esencia.
