@@ -1,6 +1,8 @@
-const V = 'tablero-v28';
+const V = 'tablero-v29';
 const FILES = ['./', 'index.html', 'app.js', 'notas-parse.js', 'proyectos.js', 'inicio.js', 'config.js', 'supabase.js', 'manifest.json', 'icon.svg', 'icon-192.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
+// Los archivos comunes (../shared) se guardan aparte y sin romper la instalación si faltan: la app trae valores de respaldo.
+const COMUNES = ['../shared/tokens.css', '../shared/componentes.css'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES).then(() => Promise.all(COMUNES.map(f => c.add(f).catch(() => { })))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x))))); self.clients.claim(); });
 // Siempre intenta la red primero (para que una versión nueva se vea sola); sin internet usa lo guardado.
 self.addEventListener('fetch', e => {
