@@ -1,6 +1,6 @@
 # Ecosistema conectado · Fase 3 · Diseño (borrador del 2026-11-30)
 
-Estado: Fase 2 APROBADA por Luis el 2026-11-30. Este diseño espera "APRUEBO fase 3". Es especificación; no hay maqueta propia (los componentes salen de `docs/estetica-unificada/maqueta-componentes.html`).
+Estado: FASE 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"). Es especificación; no hay maqueta propia (los componentes salen de `docs/estetica-unificada/maqueta-componentes.html`).
 
 ## Principio
 Lo conectado se ve como una línea tranquila, nunca como una alarma. Siempre dice de dónde viene y de cuándo es el dato. Sin culpa y sin rojo.

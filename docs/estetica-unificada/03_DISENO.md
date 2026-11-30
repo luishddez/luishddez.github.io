@@ -1,6 +1,6 @@
 # Estética unificada · Fase 3 · Diseño (borrador del 2026-11-30)
 
-Estado: Fase 2 APROBADA por Luis el 2026-11-30. Este diseño espera "APRUEBO fase 3". La maqueta está en `maqueta-componentes.html` (misma carpeta): los mismos componentes pintados con los colores de cada app. Los colores de la maqueta son los reales de hoy; el acento de Temple en la maqueta es su lima (`--gain`).
+Estado: FASE 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"). La maqueta está en `maqueta-componentes.html` (misma carpeta): los mismos componentes pintados con los colores de cada app. Los colores de la maqueta son los reales de hoy; el acento de Temple en la maqueta es su lima (`--gain`).
 
 ## Principio
 Misma forma, distinto color. Lo que se iguala es la estructura; lo que no se toca es el carácter de cada app.
