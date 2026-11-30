@@ -1,0 +1,14 @@
+/* Tokens estructurales compartidos (Estética unificada, Fase 5.1).
+   SOLO estructura: espacios, esquinas, letra, toque, enfoque y movimiento. Prefijo --e- para no pisar nada.
+   Los COLORES y la fuente de cada app no están aquí: cada app los mapea en su propio archivo
+   (--e-bg, --e-surface, --e-ink, --e-muted, --e-line, --e-accent, --e-on-accent, --e-danger, --e-font-display, --e-font-text)
+   apuntando a sus variables actuales. Este archivo no cambia nada hasta que una app lo use. */
+:root{
+  --e-space-1:4px;--e-space-2:8px;--e-space-3:12px;--e-space-4:16px;--e-space-5:24px;--e-space-6:32px;
+  --e-radius-s:8px;--e-radius-m:12px;--e-radius-l:16px;--e-radius-pill:999px;
+  --e-text-xs:12px;--e-text-s:13px;--e-text-m:15px;--e-text-l:17px;--e-text-xl:22px;
+  --e-touch:44px;
+  --e-focus-w:2px;--e-focus-offset:2px;
+  --e-dur:160ms;
+}
+@media (prefers-reduced-motion:reduce){:root{--e-dur:0ms}}

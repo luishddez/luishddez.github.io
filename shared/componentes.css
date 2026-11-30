@@ -1,0 +1,14 @@
+/* Componentes comunes (Estética unificada, Fase 5.1): botón, tarjeta, campo, ficha, aviso, diálogo.
+   Solo usan variables --e-* (con respaldo). Cada app los pinta con sus colores mapeados en --e-*.
+   No cambian nada hasta que una app use estas clases (.e-btn, .e-card, ...). */
+.e-btn{min-height:var(--e-touch,44px);padding:0 var(--e-space-5,24px);border-radius:var(--e-radius-pill,999px);border:1px solid var(--e-accent,currentColor);background:transparent;color:var(--e-ink,inherit);font:inherit;font-size:var(--e-text-m,15px);font-weight:600;cursor:pointer}
+.e-btn.p{background:var(--e-accent,currentColor);color:var(--e-on-accent,#fff)}
+.e-card{background:var(--e-surface,transparent);border:1px solid var(--e-line,currentColor);border-radius:var(--e-radius-l,16px);padding:var(--e-space-4,16px)}
+.e-field{display:block;width:100%;box-sizing:border-box;min-height:var(--e-touch,44px);padding:0 var(--e-space-3,12px);border-radius:var(--e-radius-m,12px);border:1px solid var(--e-line,currentColor);background:transparent;color:var(--e-ink,inherit);font:inherit;font-size:var(--e-text-m,15px)}
+.e-chip{display:inline-block;padding:var(--e-space-1,4px) var(--e-space-3,12px);border-radius:var(--e-radius-pill,999px);background:var(--e-accent,currentColor);color:var(--e-on-accent,#fff);font-size:var(--e-text-s,13px);font-weight:600}
+.e-toast{display:inline-block;padding:var(--e-space-2,8px) var(--e-space-4,16px);border-radius:var(--e-radius-pill,999px);background:var(--e-ink,#000);color:var(--e-bg,#fff);font-size:var(--e-text-s,13px)}
+.e-dialog-fondo{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:var(--e-space-4,16px)}
+.e-dialog{background:var(--e-surface,#fff);color:var(--e-ink,#000);border:1px solid var(--e-line,currentColor);border-radius:var(--e-radius-l,16px);max-width:420px;width:100%;padding:var(--e-space-4,16px)}
+.e-dialog p{margin:0 0 var(--e-space-3,12px);font-size:var(--e-text-m,15px);line-height:1.4}
+.e-dialog .e-acciones{display:flex;gap:var(--e-space-2,8px);justify-content:flex-end}
+.e-btn:focus-visible,.e-field:focus-visible{outline:var(--e-focus-w,2px) solid var(--e-accent,currentColor);outline-offset:var(--e-focus-offset,2px)}
