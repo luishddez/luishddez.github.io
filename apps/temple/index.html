@@ -1522,11 +1522,41 @@ function save(touch){if(touch!==false)S.config.updatedAt=Date.now();S.pend.main=
 function queueMain(){clearTimeout(mainTimer);mainTimer=setTimeout(flush,1200)}
 function pushMain(){S.pend.main=1;saveLocal();queueMain();syncUI()}
 function pushSession(s){S.pend.ses[s.id]=1;saveLocal();queueMain();syncUI()}
+/*RESUMEN-INI*/
+// Resumen para el ecosistema (Fase 5.1): un documento resumen/temple que las otras apps leen. Solo Temple lo escribe. Derivado de lo que ya guarda; no cambia nada de Temple.
+let lastResumenAt=0;
+function calcResumen(now){
+  now=now||Date.now();
+  const ws=weekStart(now),h0=new Date(now);h0.setHours(0,0,0,0);const d0=h0.getTime();
+  const fin=sessList().filter(x=>x&&x.start);
+  const semana=fin.filter(x=>x.start>=ws&&x.start<ws+7*DAY).length;
+  const enCurso=!!(S.active&&S.active.start>=d0&&S.active.start<d0+DAY);
+  const hoy=enCurso||fin.some(x=>x.start>=d0&&x.start<d0+DAY);
+  const nd=nextDay();
+  const dias=Number(S.config.profile&&S.config.profile.days)||fixedDays().length;
+  const hs=fin.slice(-5).map(x=>{const d=new Date(x.start);return d.getHours()*60+d.getMinutes()}).sort((a,b)=>a-b);
+  let hora='';
+  if(hs.length>=3){const r=Math.round(hs[Math.floor(hs.length/2)]/30)*30;hora=pad(Math.floor(r/60)%24)+':'+pad(r%60)}
+  const w=((S.body&&S.body.w)||[]).filter(x=>x&&Number(x.kg)>0&&x.d).slice().sort((a,b)=>String(a.d)<String(b.d)?-1:1);
+  const avg=a=>a.reduce((t,x)=>t+Number(x.kg),0)/a.length;
+  let tend='';
+  if(w.length>=3){const rec=avg(w.slice(-3)),prev=w.length>=6?avg(w.slice(-6,-3)):Number(w[0].kg),df=rec-prev;tend=Math.abs(df)<0.3?'estable':(df>0?'sube':'baja')}
+  const ult=w[w.length-1];
+  return{id:'temple',actualizado:now,semana_inicio:dstr(ws),dias_semana:dias,sesiones_semana:semana,hoy_entrenaste:hoy,rutina_hoy:{clave:nd||'',nombre:(DAYS[nd]&&DAYS[nd].n)||''},hora_gym:hora,peso:ult?{kg:Number(ult.kg),fecha:String(ult.d)}:null,tendencia_peso:tend};
+}
+async function pubResumen(force){
+  try{
+    if(!DB||!DOC||(!force&&Date.now()-lastResumenAt<600000))return;
+    await T(DB.doc(DOC.replace(/app$/,'resumen/temple')).set(clone(calcResumen())));
+    lastResumenAt=Date.now();
+  }catch(e){}
+}
+/*RESUMEN-FIN*/
 async function flush(){
   clearTimeout(mainTimer);
   if(flushing||!DB)return;
   if(!pendN())return;
-  flushing=true;let ok=true;
+  flushing=true;let ok=true;const huboSes=Object.keys(S.pend.ses).length>0;
   try{
     for(const id of Object.keys(S.pend.ses)){
       const s=S.sessions[id];
@@ -1539,6 +1569,7 @@ async function flush(){
       try{pushLeague()}catch(e){}
     }
     NET.fail=false;NET.n=0;
+    pubResumen(huboSes);
   }catch(e){ok=false;NET.fail=true;NET.n=Math.min(60000,(NET.n||2500)*2);clearTimeout(retryT);retryT=setTimeout(retryRemote,NET.n)}
   flushing=false;saveLocal();syncUI();
   if(ok&&pendN())queueMain();
@@ -1584,7 +1615,7 @@ async function initRemote(){
       S.config=Object.assign(fresh().config,clone(remote.config));
       S.body=clone(remote.body||{w:[],m:[]});S.active=remote.active?clone(remote.active):null;S.pend.main=0;
     }else S.pend.main=1;
-    DB=db;DOC=doc;cloud=true;NET.fail=false;NET.n=0;saveLocal();
+    DB=db;DOC=doc;cloud=true;NET.fail=false;NET.n=0;saveLocal();setTimeout(function(){pubResumen(true)},1500);
     if(!GYM){initLeague(db,user,id);await loadInvites();watchInvites()}else if(hasData()&&U.ob&&!S.active)U.ob=null;render();flush();
   }catch(e){NET.fail=true;syncUI()}
 }
