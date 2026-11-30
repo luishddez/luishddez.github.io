@@ -562,7 +562,7 @@ function vistaPlan() {
   if (editT && editT.id === sel) h += editHtml();
   else if (sel) {
     const it = its.find(i => i.id === sel);
-    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta"><button data-a="cancelSel" class="pri">Listo</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Quitar de este día'}</button></div></div></div>`;
+    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Quitar de este día'}</button></div></div></div>`;
   }
   return h;
 }
