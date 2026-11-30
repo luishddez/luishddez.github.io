@@ -128,7 +128,7 @@ function tocaSol() {
 }
 // Pequeña celebración (se apaga si el sistema pide menos movimiento)
 function celebrar(mensaje, grande) {
-  const t = $('#toast'); t.textContent = mensaje; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), grande ? 3200 : 1800);
+  const t = $('#toast'); t.textContent = mensaje; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), grande ? 5500 : 4000);
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const colores = ['#17603f', '#e0a100', '#1d4a9c', '#d1542b', '#7a3fb0'];
   const n = grande ? 46 : 18;
@@ -511,7 +511,7 @@ function horasSueno() {
 const PPM = 1.6, T0 = 6 * 60, T1 = 24 * 60, SNAP = 15;   // 1.6 px por minuto; de 6:00 a 24:00; ajusta de 15 en 15 min
 let planAbierto = false, sel = null, drag = null, planIts = [], planDur = {}, planFecha = hoyKey(), agregando = false;
 const S = () => planFecha === hoyKey() ? est : PS(planFecha);   // los cambios hechos a mano del día que se está viendo
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1800); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 4000); }
 // Al mover un bloque, los demás se quedan donde están (lo que Luis ve es lo que queda). "Volver todo a automático" los suelta.
 function congelar() {
   const s = S(); if (s.congelado) return;
