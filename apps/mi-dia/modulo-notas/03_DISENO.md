@@ -1,6 +1,6 @@
 # 03 · Notas inteligentes · Diseño pantalla por pantalla (Fase 3, borrador del 2026-11-30)
 
-Estado: Fase 2 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 2"). Este diseño espera "APRUEBO fase 3". Son especificaciones; no hay maqueta guardada ni nada construido.
+Estado: FASE 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"); los 2 detalles abiertos quedan con la propuesta. Son especificaciones; no hay maqueta guardada ni nada construido.
 
 Principios (los de Luis en el diseño de Mi día): un solo foco a la vez, sin rojo ni culpa, color siempre con nombre o icono, zonas de toque de 44 px o más, escritorio y celular (corte 900 px), estilo oscuro con los tokens que ya usa la app, funciona sin internet.
 
