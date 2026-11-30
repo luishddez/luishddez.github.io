@@ -193,6 +193,15 @@ const nombreDia = key => { const s = fechaObj(key).toLocaleDateString('es-MX', {
 const PS = f => { est.dias = est.dias || {}; return est.dias[f] = est.dias[f] || { mov: {}, oculto: {}, tocado: {}, congelado: false }; };
 
 // fecha: el día que se arma (hoy por omisión). Para otros días no hay tareas hechas; extras = tareas que vienen arrastradas de hoy.
+// Gym según Temple (Luis, 2026-11-30: "toca gym si me faltan sesiones"): cuenta las sesiones terminadas de esta semana (lunes a domingo) contra los días por semana de Temple.
+// Devuelve null si no hay datos de Temple (entonces se usa el gym fijo de antes). Mi día solo LEE; nunca escribe en Temple.
+function gymTemple(fecha) {
+  const t = datos.temple; if (!t || !t.dias) return null;
+  const f = fechaObj(fecha), hoy0 = new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime(), lun = hoy0 - ((f.getDay() + 6) % 7) * 864e5;
+  const semana = (t.ses || []).filter(x => x.s >= lun && x.s < lun + 7 * 864e5).length;
+  const hecho = (t.ses || []).some(x => x.s >= hoy0 && x.s < hoy0 + 864e5) || (t.activa >= hoy0 && t.activa < hoy0 + 864e5);
+  return { dias: t.dias, semana, hecho, faltan: Math.max(0, t.dias - semana) };
+}
 function construirDia(m, fecha, esHoy, extras) {
   fecha = fecha || hoyKey(); if (esHoy === undefined) esHoy = fecha === hoyKey();
   const E = esHoy ? est : Object.assign({ hechos: {} }, PS(fecha));
@@ -224,13 +233,16 @@ function construirDia(m, fecha, esHoy, extras) {
     items.push({ ini: ci, fin: ci + 60, titulo: 'Comida (flexible 13:00–15:00)', tipo: 'base', id: 'comida', planFac: planFacDe(planDe('comida')) });
     ocupados.push([ci, ci + 60]);
     items.push({ ini: toMin('18:00'), fin: toMin('18:00'), titulo: 'Salida del trabajo', tipo: 'ctx', id: 'salidaTrab' });
-    if ([1, 2, 3].includes(dow)) items.push({ ini: toMin('18:30'), fin: toMin('20:00'), titulo: 'Gym (Temple) · ventana 18:00–21:00', tipo: 'base', id: 'gym' });
+    const gT = esHoy ? gymTemple(fecha) : null;
+    if (gT) { if (!gT.hecho && gT.faltan > 0) items.push({ ini: toMin('18:30'), fin: toMin('20:00'), titulo: `Gym (Temple) · ${gT.semana} de ${gT.dias} esta semana`, tipo: 'base', id: 'gym' }); }
+    else if ([1, 2, 3].includes(dow)) items.push({ ini: toMin('18:30'), fin: toMin('20:00'), titulo: 'Gym (Temple) · ventana 18:00–21:00', tipo: 'base', id: 'gym' });
     else if ([4, 5].includes(dow)) items.push({ ini: toMin('18:30'), fin: toMin('20:00'), titulo: 'Gym opcional (Temple)', tipo: 'base', id: 'gym', opcional: true });
     ventana = [toMin('09:00'), toMin('18:00')];
   } else if (modo === 'finde') {
     const q = Math.max(levantarse, toMin('09:00'));
     items.push({ ini: q, fin: q + 20, titulo: '¿Qué quieres que tenga este día?', tipo: 'base', id: 'pregunta' });
     if (dow === 6) items.push({ ini: toMin('11:00'), fin: toMin('12:00'), titulo: 'Lavar ropa', tipo: 'base', id: 'ropa' });
+    { const gF = esHoy ? gymTemple(fecha) : null; if (gF && !gF.hecho && gF.faltan > 0) items.push({ ini: toMin('18:30'), fin: toMin('20:00'), titulo: `Gym (Temple) · ${gF.semana} de ${gF.dias} esta semana`, tipo: 'base', id: 'gym' }); }
     ocupados.push([toMin('14:00'), toMin('15:00')]);
     items.push({ ini: toMin('14:00'), fin: toMin('15:00'), titulo: 'Comida', tipo: 'base', id: 'comida', planFac: planFacDe(planDe('comida')) });
     // Domingo: el súper es una actividad del día (Hoy = ejecutar); al tocarla sale la lista para marcar "Comprado". La ordenas en Inicio, en Personal y rutina.
@@ -1095,6 +1107,13 @@ async function desdeSupabase() {
   try { calC = await SB.coleccion('dia/calendario'); } catch (e) { if (e && e.code === 'nosesion') throw e; }
   const latido = (diaD.find(x => x && x.id === 'calendario_estado') || {}).ultima;
   const fresco = !!latido && (Date.now() - Date.parse(latido)) < 3 * 3600 * 1000;
+  // Temple (solo lectura): sesiones terminadas de las últimas 3 semanas y los días por semana que tienes configurados allá. Si falla, Mi día usa el gym fijo de antes.
+  let tpl = null;
+  try {
+    const [sesT, cfgT] = await Promise.all([SB.coleccion('app/sessions'), SB.documento('app')]);
+    const dT = Number(cfgT && cfgT.config && cfgT.config.profile && cfgT.config.profile.days) || 0, desde = Date.now() - 21 * 864e5;
+    tpl = { dias: dT, activa: Number(cfgT && cfgT.active && cfgT.active.start) || 0, ses: (sesT || []).filter(x => x && Number(x.end) > 0 && Number(x.start) > desde).map(x => ({ s: Number(x.start), e: Number(x.end), d: x.day || '' })) };
+  } catch (e) { if (e && e.code === 'nosesion') throw e; }
   let cal = null;
   if (calC.length && fresco) cal = calC;
   else { try { cal = await csv(g.calendario); } catch (e) { cal = calC.length ? calC : null; } }
@@ -1153,7 +1172,7 @@ function armar(tar, cal, plan, compras, calListo) {
     else if (['pendiente', 'bloqueada', 'luego'].includes(e) && t.titulo) (pendientes[t.bloque || 'Sin grupo'] = pendientes[t.bloque || 'Sin grupo'] || []).push(t.titulo);
   });
   return {
-    generado: new Date().toISOString(), levantarse: '08:30',
+    generado: new Date().toISOString(), levantarse: '08:30', temple: tpl,
     calendario: calListo || cal.filter(e => normFecha(e.fecha) && e.titulo).map(e => ({ fecha: normFecha(e.fecha), inicio: e.inicio || '', fin: e.fin || '', titulo: e.titulo, todoDia: !(e.inicio && e.fin) })),
     tareas: tar.filter(t => (t.estado || 'pendiente') === 'pendiente').map(t => ({ id: t.id, titulo: t.titulo, min: Number(t.minutos) || 30, prioridad: Number(t.prioridad) || 3, esencial: /^(s[ií]|true|1)$/i.test(t.esencial), bloque: t.bloque, facilitador: t.facilitador || '', fecha: normFecha(t.fecha), hora: normHora(t.hora) })),
     plan: plan.filter(p => p.id && p.comida).map(p => ({ id: p.id, comida: p.comida, hora: normHora(p.hora), dias: (p.dias || 'todos').toLowerCase(), que_lleva: p.que_lleva || '', minimo: p.minimo || '', kcal: p.kcal || '', proteina: p.proteina_g || '', minutos: Number(p.minutos) || 15 })),
