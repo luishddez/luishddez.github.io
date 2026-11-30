@@ -150,7 +150,7 @@ let datos = { levantarse: '08:30', calendario: [], tareas: [], pendientes: {}, o
 let est = safe.get('tablero-estado', null);
 if (!est || est.fecha !== hoyKey()) {
   const prev = est || {};
-  est = { fecha: hoyKey(), hechos: {}, inicios: {}, pasoManana: 0, pasoCierre: 0, forzar: null, modo: null, inbox: prev.inbox || [], totales: prev.totales || { poemas: 0, llegadas_9: 0 }, sueno: prev.sueno || '00:00', desayuno: prev.desayuno || false, extra: prev.extra || [], dias: prev.dias || {}, cerradas: prev.cerradas || {}, comprasPend: prev.comprasPend || [], registrosPend: prev.registrosPend || [] };
+  est = { fecha: hoyKey(), hechos: {}, inicios: {}, pasoManana: 0, pasoCierre: 0, forzar: null, modo: null, inbox: prev.inbox || [], totales: prev.totales || { poemas: 0, llegadas_9: 0 }, sueno: prev.sueno || '00:00', desayuno: prev.desayuno || false, extra: prev.extra || [], dias: prev.dias || {}, cerradas: prev.cerradas || {}, comprasPend: prev.comprasPend || [], registrosPend: prev.registrosPend || [], notasTarea: prev.notasTarea || [] };
 }
 est.inicios = est.inicios || {}; est.pasoCierre = est.pasoCierre || 0; est.mov = est.mov || {}; est.oculto = est.oculto || {}; est.tocado = est.tocado || {}; est.extra = est.extra || []; est.dias = est.dias || {}; est.cerradas = est.cerradas || {};
 let tema = safe.get('tablero-tema', 'oscuro');   // 3b-1: oscuro por defecto; si ya elegiste un fondo en este aparato, se respeta
@@ -261,7 +261,7 @@ function construirDia(m, fecha, esHoy, extras) {
 
   // Tareas: solo las pendientes se acomodan, empezando desde ahora (los bloques se mueven sin que todo se caiga)
   // Hoy: las tareas sin fecha (o con fecha de hoy o vencida). Otro día: solo las que tienen esa fecha, más las arrastradas de hoy.
-  let todas = (datos.tareas || []).filter(t => !(est.cerradas[t.id] && est.cerradas[t.id] < fecha))   // lo que ya cerraste en un día anterior no vuelve a salir
+  let todas = tareasConLocales().filter(t => !(est.cerradas[t.id] && est.cerradas[t.id] < fecha))   // lo que ya cerraste en un día anterior no vuelve a salir
     .filter(t => esHoy ? (!t.fecha || t.fecha <= fecha) : t.fecha === fecha).concat(esHoy ? [] : (extras || []))
     .sort((a, b) => (b.esencial - a.esencial) || (a.prioridad - b.prioridad));
   // si ya existe como evento de Calendar ese día (mismo título), la tarea no se repite
@@ -664,7 +664,7 @@ function accion(a, v, el, ev) {
     case 'cancelSel': sel = null; break;
     case 'auto': { const s = S(); delete s.mov[v]; delete s.tocado[v]; toast('Vuelve al horario automático'); break; }
     case 'quitar': {
-      const dia = diaDe(planFecha); const it = dia.items.find(i => i.id === v) || (datos.tareas || []).find(t => t.id === v);
+      const dia = diaDe(planFecha); const it = dia.items.find(i => i.id === v) || tareasConLocales().find(t => t.id === v);
       congelar(); const s = S();
       if (String(v).startsWith('x')) { est.extra = est.extra.filter(x => x.id !== v); delete s.mov[v]; delete s.tocado[v]; sel = null; toast('Eliminada'); break; }   // lo agregado a mano se elimina
       s.oculto[v] = it ? it.titulo : v; delete s.mov[v]; delete s.tocado[v]; sel = null; toast('Quitada de este día'); break;
@@ -732,9 +732,30 @@ document.addEventListener('change', e => {
 $('#capIn').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
 function anotar() {
   const v = $('#capIn').value.trim(); if (!v) return;
-  est.inbox.push({ t: v, ts: new Date().toISOString(), enviada: false });
-  $('#capIn').value = ''; $('#compH').textContent = ''; actualizaBoton(); estadoSync = 'Anotado. Enviando…'; render();
-  enviarPendientes();
+  // La nota entra al día AL INSTANTE como tarea (id propio 'n…'), se guarda en el aparato y se escribe en tareas/<id> de Supabase cuando hay internet y sesión.
+  // El buzón recibe la misma nota marcada "ya creada" para que Claude no cree otra tarea (solo complete: Calendar, prioridad, etc.).
+  const id = 'n' + Date.now().toString(36);
+  est.notasTarea = est.notasTarea || []; est.notasTarea.push({ id, titulo: v.slice(0, 200), ts: Date.now(), enviada: false });
+  est.inbox.push({ t: v, ya: id, ts: new Date().toISOString(), enviada: false });
+  $('#capIn').value = ''; $('#compH').textContent = ''; actualizaBoton(); estadoSync = 'Anotado. Ya está en tu día; se envía sola.'; render();
+  enviarNotasTarea().then(() => enviarPendientes());
+}
+// Tareas nuevas anotadas en la app: se ven ya, con o sin internet. Cuando el servidor ya las trae (datos.tareasLista tiene su id) dejan de añadirse aquí.
+function tareasConLocales() {
+  const base = datos.tareas || [], hay = new Set(base.map(t => t.id)), srv = new Set((datos.tareasLista || []).map(t => t.id));
+  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: 30, prioridad: 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: '', hora: '' }));
+  return loc.length ? base.concat(loc) : base;
+}
+async function enviarNotasTarea() {
+  est.notasTarea = (est.notasTarea || []).filter(n => !(n.enviada && Date.now() - n.ts > 7 * 864e5));   // limpia lo viejo ya enviado
+  if (!(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
+  for (const n of est.notasTarea.filter(x => !x.enviada)) {
+    try {
+      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: 30, prioridad: 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: '', hora: '', proyecto: '', origen: 'nota app ' + hoyKey() });
+      n.enviada = true;
+    } catch (e) { break; }   // sin internet o sin sesión: queda en cola
+  }
+  guardar();
 }
 // ---------- anotar: un botón redondo. 🎤 dicta a texto · ➤ guarda cuando ya hay texto · ⏹ detiene ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -852,7 +873,7 @@ async function enviarPendientes() {
   let ok = 0;
   for (const n of cola) {
     try {
-      const body = new URLSearchParams(); body.append(F.entry, n.t);
+      const body = new URLSearchParams(); body.append(F.entry, n.ya ? `🆕 Ya creada como tarea (tareas/${n.ya}): ${n.t}` : n.t);
       await fetch(F.url, { method: 'POST', mode: 'no-cors', body });
       n.enviada = true; ok++;
     } catch (e) { break; }   // sin internet: se queda en cola
@@ -991,7 +1012,7 @@ async function actualizar(manual) {
   try {
     if (window.SB && SB.activo()) {
       if (!SB.conSesion()) { SB.pedirLogin(); const e = new Error('sin sesión'); e.code = 'nosesion'; throw e; }
-      await enviarCompras(); await enviarRegistros(); await proyEnviar();   // primero se manda lo pendiente, luego se lee
+      await enviarCompras(); await enviarRegistros(); await enviarNotasTarea(); await proyEnviar();   // primero se manda lo pendiente, luego se lee
       datos = await desdeSupabase(); safe.set('tablero-datos', datos); aplicaComido();
       estadoSync = 'Actualizado de tu cuenta a las ' + new Date().toTimeString().slice(0, 5) + '.';
     } else if (window.TABLERO && window.TABLERO.pub) {
@@ -1102,7 +1123,7 @@ setInterval(pintaSol, 60000);   // el sol se mueve aunque haya algo abierto
 setInterval(async () => {
   if (document.hidden || planAbierto || menuAbierto || !(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
   if (document.querySelector('details[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
-  try { await enviarCompras(); await enviarRegistros(); datos = await desdeSupabase(); safe.set('tablero-datos', datos); aplicaComido(); render(); } catch (e) { }
+  try { await enviarCompras(); await enviarRegistros(); await enviarNotasTarea(); datos = await desdeSupabase(); safe.set('tablero-datos', datos); aplicaComido(); render(); } catch (e) { }
 }, 45000);
 datos = safe.get('tablero-datos', datos);
 render();
