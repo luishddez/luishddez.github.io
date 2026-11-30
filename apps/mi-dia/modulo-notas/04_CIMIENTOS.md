@@ -26,8 +26,8 @@ Estado: Fase 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"). Esta fase sol
 ## Lista de autorizaciones (sí o no)
 1. Crear la colección `notas-log/*` (documentos nuevos; nada existente se toca). **Ya autorizada en Fase 1.**
 2. Que la app escriba `tareas/*` y `proyectos/*` con los campos entendidos (ya lo hace; cambia solo el contenido). Se considera cubierta por Fase 0 ("todo menos Calendar").
-3. Que Claude marque `revisada_por_claude` en la bitácora al leerla. **Por confirmar con Luis.**
-4. Que Deshacer pueda borrar la tarea o bitácora de esa nota. **Por confirmar con Luis.**
+3. Que Claude marque `revisada_por_claude` en la bitácora al leerla. **AUTORIZADA por Luis el 2026-11-30 ("Sí a las dos").**
+4. Que Deshacer pueda borrar la tarea o bitácora de esa nota. **AUTORIZADA por Luis el 2026-11-30 ("Sí a las dos").**
 5. Sin siembra: no hay datos previos que cargar. Si algo sale mal se quitan las filas `notas-log/` por su ruta.
 
 ## Frases de prueba para el checkpoint 5.1 (genéricas, sin datos personales)
@@ -44,5 +44,5 @@ Estado: Fase 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3"). Esta fase sol
 Los casos reales de Luis se agregan al probar; esos textos no se guardan en este repositorio público.
 
 ## Pendientes
-- Confirmar 3 y 4 de la lista con Luis.
+- Falta solo "APRUEBO fase 4" de Luis para pasar a la Fase 5.
 - Aún no probado en el iPhone real: las notas con y sin internet publicadas el 2026-11-30 (commit 8334051).
