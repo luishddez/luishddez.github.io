@@ -288,6 +288,8 @@ function vistaInicio() {
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const per = rut.filter(i => !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
     .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
+  // Las que no caben hoy (sin hora) también se ven aquí, con ✓ Listo y ✎: así nada queda sin poder marcarse
+  (dia.sinHora || []).concat(dia.pospuestas || []).filter(t => !est.hechos[t.id]).forEach(t => per.push(`<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(t.id)}">${esc(t.titulo)} ✎</button><span class="icd-p">sin hueco hoy</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button></div>`));
   // Compras: una sola tarjeta (no la lista); abre el panel con todo. Resaltada el día del súper (domingo).
   const nC = comprasTotal(), toca = new Date().getDay() === 0;
   per.unshift(`<button class="icd compras${toca ? ' top' : ''}" data-a="iniCompras"><span class="icd-x">🛒 Compras · ${nC ? `${nC} por comprar` : 'nada por comprar'}</span><span class="icd-p">${toca ? 'Hoy toca el súper' : 'Súper: domingo'}</span></button>`);
