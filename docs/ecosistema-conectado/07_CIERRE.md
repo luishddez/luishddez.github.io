@@ -1,6 +1,6 @@
 # Ecosistema conectado · Fase 7 · Cierre y entrega (borrador del 2026-11-30)
 
-Estado: Fase 6 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 6"). Este cierre espera "APRUEBO fase 7". En vivo: commit a26124f (punto `…-1407` de las tres apps). **Las 5 pruebas de éxito no se marcan cumplidas hasta que Luis las pruebe en su iPhone.**
+Estado: **MÓDULO CERRADO. FASE 7 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 7").** Fase 6 aprobada el mismo día. En vivo: commit a26124f (punto `…-1407` de las tres apps). **Las 5 pruebas de éxito no se marcan cumplidas hasta que Luis las pruebe en su iPhone.**
 
 ## Qué quedó construido
 - **`resumen/temple`**: Temple publica días por semana, sesiones de la semana, si hoy entrenaste, la rutina que toca, la hora habitual y tu peso con su tendencia (al abrir y al terminar una sesión, máximo cada 10 minutos).

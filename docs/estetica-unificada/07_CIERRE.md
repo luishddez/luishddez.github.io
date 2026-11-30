@@ -1,6 +1,6 @@
 # Estética unificada · Fase 7 · Cierre y entrega (borrador del 2026-11-30)
 
-Estado: Fase 6 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 6"). Este cierre espera "APRUEBO fase 7". En vivo: commit a26124f (punto `…-1407`). **Las 5 pruebas de éxito no se marcan cumplidas sin la revisión visual de Luis en su iPhone.** El módulo cierra su primera entrega; Temple queda por partes.
+Estado: **MÓDULO CERRADO. FASE 7 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 7").** Fase 6 aprobada el mismo día. En vivo: commit a26124f (punto `…-1407`). **Las 5 pruebas de éxito no se marcan cumplidas sin la revisión visual de Luis en su iPhone.** El módulo cierra su primera entrega; Temple queda por partes.
 
 ## Qué quedó construido
 - **`shared/tokens.css`** (espacios, esquinas, letra con piso de 12 px, 44 px de toque, enfoque, movimiento) y **`shared/componentes.css`** (botón, tarjeta, campo, ficha, aviso, diálogo). Solo estructura, prefijo `--e-`, sin colores.
