@@ -73,6 +73,12 @@ function bcAccion(a, id, x) {
   safe.set('tablero-datos', datos); guardar();
   enviarNotasTarea();
 }
+// Tareas pendientes que no caben hoy (sin hora): siempre a la vista arriba de las columnas, con ✓ Listo y ✎ Editar. Nada queda sin poder marcarse.
+function sinHoraHtml(dia) {
+  const l = (dia.sinHora || []).concat(dia.pospuestas || []).filter(t => !est.hechos[t.id]); if (!l.length) return '';
+  const una = t => `<div class="bc-n sh"><div class="bc-t">${esc(t.titulo)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r"><button type="button" class="icd-ok" data-a="ok" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>${String(t.id).startsWith('x') ? '' : `<button type="button" class="pfil" data-a="editarT" data-v="${esc(t.id)}">✎ Editar</button>`}</div></div>`;
+  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}</section>`;
+}
 function bcHtml() {
   const l = bcPend(); if (!l.length) return '';
   const hoy = hoyKey(), man = fechaMas(hoy, 1);
@@ -288,8 +294,6 @@ function vistaInicio() {
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const per = rut.filter(i => !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
     .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
-  // Las que no caben hoy (sin hora) también se ven aquí, con ✓ Listo y ✎: así nada queda sin poder marcarse
-  (dia.sinHora || []).concat(dia.pospuestas || []).filter(t => !est.hechos[t.id]).forEach(t => per.push(`<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(t.id)}">${esc(t.titulo)} ✎</button><span class="icd-p">sin hueco hoy</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button></div>`));
   // Compras: una sola tarjeta (no la lista); abre el panel con todo. Resaltada el día del súper (domingo).
   const nC = comprasTotal(), toca = new Date().getDay() === 0;
   per.unshift(`<button class="icd compras${toca ? ' top' : ''}" data-a="iniCompras"><span class="icd-x">🛒 Compras · ${nC ? `${nC} por comprar` : 'nada por comprar'}</span><span class="icd-p">${toca ? 'Hoy toca el súper' : 'Súper: domingo'}</span></button>`);
@@ -314,7 +318,7 @@ function vistaInicio() {
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b>${iniUndo ? ` <button class="ideshacer" data-a="iniDeshacer">↶ Deshacer el último movimiento</button>` : ''}<button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
-  if (!iniFoco) h += bcHtml();
+  if (!iniFoco) h += bcHtml() + sinHoraHtml(dia);
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
