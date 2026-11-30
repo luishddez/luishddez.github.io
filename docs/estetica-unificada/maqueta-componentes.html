@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta de componentes comunes (Fase 3)</title>
+<style>
+:root{--e-space-1:4px;--e-space-2:8px;--e-space-3:12px;--e-space-4:16px;--e-space-5:24px;--e-radius-m:12px;--e-radius-l:16px;--e-radius-pill:999px;--e-touch:44px;--e-text-xs:12px;--e-text-s:13px;--e-text-m:15px;--e-text-l:17px}
+body{margin:0;padding:var(--e-space-4);font:var(--e-text-m)/1.4 system-ui,sans-serif;background:#888;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--e-space-4)}
+.app{border-radius:var(--e-radius-l);padding:var(--e-space-4);background:var(--e-bg);color:var(--e-ink);border:1px solid var(--e-line)}
+.app h2{margin:0 0 var(--e-space-3);font:var(--e-title);font-size:var(--e-text-l)}
+.e-card{background:var(--e-surface);border:1px solid var(--e-line);border-radius:var(--e-radius-l);padding:var(--e-space-4);margin-bottom:var(--e-space-3)}
+.e-card small{color:var(--e-muted);font-size:var(--e-text-xs)}
+.e-chip{display:inline-block;padding:var(--e-space-1) var(--e-space-3);border-radius:var(--e-radius-pill);background:var(--e-accent);color:var(--e-on-accent);font-size:var(--e-text-s);font-weight:600;margin-top:var(--e-space-2)}
+.e-btn{min-height:var(--e-touch);padding:0 var(--e-space-5);border-radius:var(--e-radius-pill);border:1px solid var(--e-accent);background:transparent;color:var(--e-ink);font:inherit;font-weight:600;margin:var(--e-space-1) var(--e-space-2) var(--e-space-1) 0}
+.e-btn.p{background:var(--e-accent);color:var(--e-on-accent)}
+.e-field{display:block;width:100%;box-sizing:border-box;min-height:var(--e-touch);padding:0 var(--e-space-3);border-radius:var(--e-radius-m);border:1px solid var(--e-line);background:transparent;color:var(--e-ink);font:inherit;margin:var(--e-space-2) 0}
+.e-toast{display:inline-block;margin-top:var(--e-space-2);padding:var(--e-space-2) var(--e-space-4);border-radius:var(--e-radius-pill);background:var(--e-ink);color:var(--e-bg);font-size:var(--e-text-s)}
+.e-dialog{margin-top:var(--e-space-3);border:1px solid var(--e-line);border-radius:var(--e-radius-l);padding:var(--e-space-4);background:var(--e-surface)}
+.e-btn:focus-visible,.e-field:focus-visible{outline:2px solid var(--e-accent);outline-offset:2px}
+.miDia{--e-bg:#000;--e-surface:#0b0b0d;--e-ink:#f2f2f2;--e-muted:#8a8a92;--e-line:#2c2c30;--e-accent:#0df2a6;--e-on-accent:#06130e;--e-title:600 17px system-ui,sans-serif}
+.hungry{--e-bg:#f6f4ef;--e-surface:#fff;--e-ink:#1c1c1a;--e-muted:#6b6b64;--e-line:#e3e0d6;--e-accent:#2f5d3a;--e-on-accent:#fff;--e-title:600 17px system-ui,sans-serif}
+.temple{--e-bg:#000;--e-surface:#111113;--e-ink:#f5f5f2;--e-muted:#9a9ea6;--e-line:#2b2c30;--e-accent:#d4ff3a;--e-on-accent:#0b0b0c;--e-title:600 20px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.02em}
+</style></head><body>
+<div class="app miDia"><h2>Mi día</h2><div class="e-card"><div>Comprar libreta</div><small>12:45 a 13:15</small><br><span class="e-chip">Hoy toca gym · Pierna A</span></div><input class="e-field" aria-label="Campo de ejemplo" placeholder="Anota o dicta"><button class="e-btn p">Listo</button><button class="e-btn">Editar</button><br><span class="e-toast">Guardado</span><div class="e-dialog">Quitar esta nota<br><button class="e-btn">Cancelar</button><button class="e-btn p">Quitar</button></div></div>
+<div class="app hungry"><h2>Hungry</h2><div class="e-card"><div>Comida previa al gym</div><small>1 h antes</small><br><span class="e-chip">Hoy toca gym · Pierna A</span></div><input class="e-field" aria-label="Campo de ejemplo" placeholder="Buscar en la alacena"><button class="e-btn p">Registrar</button><button class="e-btn">Editar</button><br><span class="e-toast">Guardado</span><div class="e-dialog">Regresar al plan anterior<br><button class="e-btn">Cancelar</button><button class="e-btn p">Continuar</button></div></div>
+<div class="app temple"><h2>TEMPLE</h2><div class="e-card"><div>Pierna A</div><small>Última sesión hace 2 días</small><br><span class="e-chip">1,650 de 2,400 kcal</span></div><input class="e-field" aria-label="Campo de ejemplo" placeholder="Peso de hoy"><button class="e-btn p">Empezar</button><button class="e-btn">Editar</button><br><span class="e-toast">Guardado</span><div class="e-dialog">Cerrar sesión<br><button class="e-btn">Cancelar</button><button class="e-btn p">Cerrar sesión</button></div></div>
+</body></html>

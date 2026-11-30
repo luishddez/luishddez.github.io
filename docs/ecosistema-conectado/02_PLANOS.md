@@ -1,6 +1,6 @@
 # Ecosistema conectado · Fase 2 · Planos (borrador del 2026-11-30)
 
-Estado: Fase 1 APROBADA por Luis el 2026-11-30 (3 funciones y regla del peso: "el registro más reciente manda"). Nada de esto está construido.
+Estado: FASE 2 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 2"). Fase 1 aprobada el mismo día (3 funciones y regla del peso: "el registro más reciente manda"). Nada de esto está construido.
 
 ## 1. Qué quiere lograr
 Que Hungry sepa, sin que se lo digas, si hoy toca gym y qué rutina; que Temple y Mi día sepan qué comiste; y que ninguna app se rompa si otra cambia por dentro.

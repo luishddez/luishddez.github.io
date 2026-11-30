@@ -1,6 +1,6 @@
 # Estética unificada · Fase 2 · Planos (borrador del 2026-11-30)
 
-Estado: Fase 1 APROBADA por Luis el 2026-11-30 (3 funciones y prefijo `--e-`). Nada de esto está construido.
+Estado: FASE 2 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 2"). Fase 1 aprobada el mismo día (3 funciones y prefijo `--e-`). Nada de esto está construido.
 
 ## 1. Qué quiere lograr
 Que las tres apps se sientan de la misma familia (mismos espacios, letra, botones, tarjetas, diálogos y avisos) sin que ninguna pierda sus colores ni su carácter. Temple conserva su esencia.
