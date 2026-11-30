@@ -60,3 +60,14 @@ Criterios de aceptación (checkpoint 5.2): Mi día no escribe ningún dato de sa
 - **5.1** Pestaña Salud con la figura y las zonas de agua, comida y entrenamiento (con la meta de agua publicada por Hungry).
 - **5.2** Perfil físico y lectura corta del día.
 - **5.3** Estados de dato viejo y sin internet, y zonas apagadas de sueño y reloj.
+
+## ADENDA del 2026-11-30: Salud mental (pedida por Luis tras ver la v1 del diseño)
+Luis pidió agregar un módulo de salud mental dentro de Salud, medido con **frecuencia de citas con la psicóloga**, **estrés del reloj** y **sueño**; en cada cita se ve cómo estuvo el estrés desde la anterior. Cambia estas partes de los planos (el resto queda igual):
+
+- **Datos nuevos que se LEEN:** eventos del Calendar (`dia/calendario`, ya existe) cuyo título lleve la palabra clave (propuesta: "psicóloga"); y, cuando exista el reloj, `resumen/reloj` con el estrés por día y `resumen/sueno` con las horas de sueño. Hoy no existen: esas zonas dicen "Por conectar".
+- **Un dato nuevo que Mi día ESCRIBE (rompe la regla de "solo lectura"; necesita tu autorización en la Fase 4):** al tocar **"Fui a mi cita"**, Mi día guarda `salud/citas/<fecha>` con **solo la fecha** (sin notas ni títulos). Sirve para corregir lo que no detecte el Calendar.
+- **Se calcula en pantalla:** citas en 30 días, días desde la última, estrés promedio y días de estrés alto por tramo entre citas, y sueño promedio desde la última cita.
+- **Reglas:** sin diagnósticos ni etiquetas clínicas; lo "alto" lo define la escala del propio reloj; nada baja ni se pone en rojo; solo tus filas; ningún valor tuyo en el repositorio público.
+- **Qué NO incluye:** notas de las sesiones, contenido de lo que hablas con tu psicóloga, recordatorios o alertas, y cualquier consejo terapéutico.
+- **Pruebas de éxito añadidas:** (6) Veo cuántas citas llevo en 30 días y cuánto hace de la última, solo con el Calendar y mi botón, sin reloj. (7) El botón "Fui a mi cita" guarda solo la fecha y se puede deshacer. (8) Cuando exista el reloj, veo el estrés de cada tramo entre citas sin rojo ni juicio.
+- **Checkpoints:** 5.1 figura de energía con agua, comida y entreno; 5.2 panel Mente con citas (Calendar y botón) y perfil físico; 5.3 estados de dato viejo y sin internet, y zonas de sueño, estrés y reloj apagadas.

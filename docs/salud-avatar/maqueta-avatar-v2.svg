@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 680 560" role="img"><title>Maqueta v2 del avatar de salud: figura de energía y salud mental (datos de ejemplo)</title><desc>Una figura de energía hecha de líneas y partículas. El agua sube como flujos azules, la comida es un núcleo menta con rayos, el entrenamiento son arcos violeta en brazos y hombros, y la mente es una constelación en la cabeza que se calma o se aviva. A la derecha, el panel Mente con tres estados de la constelación, una línea entre citas con el estrés de cada tramo y un resumen antes de la próxima cita. Todo con datos de ejemplo.</desc>
+<rect x="20" y="16" width="310" height="528" rx="16" fill="#000" stroke="#2c2c30"/>
+<rect x="350" y="16" width="310" height="528" rx="16" fill="#000" stroke="#2c2c30"/>
+<text class="t" x="40" y="44" style="fill:#f2f2f2;font-weight:500">Salud · por la noche</text>
+<text class="ts" x="40" y="62" style="fill:#8a8a92">Datos de ejemplo</text>
+<g transform="translate(175,84)">
+<g fill="none" stroke-linecap="round" stroke="#7aa2ff">
+<path d="M-46,76 Q-72,120 -62,176" stroke-width="22" opacity="0.10"/><path d="M46,76 Q72,120 62,176" stroke-width="22" opacity="0.10"/>
+<path d="M-16,192 Q-22,262 -18,330" stroke-width="24" opacity="0.10"/><path d="M16,192 Q22,262 18,330" stroke-width="24" opacity="0.10"/>
+<path d="M-44,70 Q-50,110 -32,150 Q-38,175 -34,192 L34,192 Q38,175 32,150 Q50,110 44,70 Q0,54 -44,70 Z" stroke-width="26" opacity="0.07"/>
+<circle cx="0" cy="30" r="20" stroke-width="10" opacity="0.10"/>
+</g>
+<g fill="none" stroke="#c9d6ff" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+<circle cx="0" cy="30" r="20" stroke-width="1.5"/><path d="M0,50 L0,62" stroke-width="1.5"/>
+<path d="M-44,70 Q-50,110 -32,150 Q-38,175 -34,192 L34,192 Q38,175 32,150 Q50,110 44,70 Q0,54 -44,70 Z" stroke-width="1.5"/>
+<path d="M-46,76 Q-72,120 -62,176" stroke-width="1.5"/><path d="M46,76 Q72,120 62,176" stroke-width="1.5"/>
+<path d="M-16,192 Q-22,262 -18,330" stroke-width="1.5"/><path d="M16,192 Q22,262 18,330" stroke-width="1.5"/>
+</g>
+<g fill="none" stroke="#6ea8fe" stroke-linecap="round">
+<path d="M-24,192 Q-19,150 -24,120 Q-28,100 -24,88" stroke-width="2" opacity="0.8"/><path d="M-12,192 Q-7,150 -12,120 Q-16,100 -12,88" stroke-width="2" opacity="0.9"/><path d="M0,192 Q5,150 0,120 Q-4,100 0,88" stroke-width="2" opacity="0.9"/><path d="M12,192 Q17,150 12,120 Q8,100 12,88" stroke-width="2" opacity="0.9"/><path d="M24,192 Q29,150 24,120 Q20,100 24,88" stroke-width="2" opacity="0.8"/>
+<path d="M-18,330 Q-14,290 -19,250 Q-23,220 -18,194" stroke-width="2.4" opacity="0.85"/><path d="M-12,330 Q-9,290 -13,250 Q-16,220 -12,194" stroke-width="1.5" opacity="0.6"/>
+<path d="M18,330 Q14,290 19,250 Q23,220 18,194" stroke-width="2.4" opacity="0.85"/><path d="M12,330 Q9,290 13,250 Q16,220 12,194" stroke-width="1.5" opacity="0.6"/>
+<path d="M-36,86 Q-18,78 0,86 T36,86" stroke-width="2.4" opacity="1"/>
+</g>
+<g fill="none" stroke="#b79cff" stroke-linecap="round">
+<path d="M-46,76 Q-72,120 -62,176" stroke-width="6" opacity="0.8"/><path d="M46,76 Q72,120 62,176" stroke-width="6" opacity="0.8"/>
+<path d="M-52,84 Q-30,70 -8,80" stroke-width="2" opacity="0.9"/><path d="M52,84 Q30,70 8,80" stroke-width="2" opacity="0.9"/>
+<path d="M-30,96 L0,108 L30,96" stroke-width="3" opacity="0.85"/>
+</g>
+<g><circle cx="-66" cy="130" r="2.4" fill="#b79cff"/><circle cx="-72" cy="150" r="1.6" fill="#b79cff" opacity="0.7"/><circle cx="68" cy="136" r="2.4" fill="#b79cff"/><circle cx="74" cy="118" r="1.6" fill="#b79cff" opacity="0.7"/></g>
+<g stroke="#0df2a6" stroke-linecap="round"><path d="M0,128 L0,142 M0,94 L0,80 M-17,111 L-31,111 M17,111 L31,111 M-12,123 L-22,133 M12,123 L22,133 M-12,99 L-22,89 M12,99 L22,89" stroke-width="1.6" opacity="0.8"/></g>
+<circle cx="0" cy="111" r="28" fill="#0df2a6" opacity="0.10"/><circle cx="0" cy="111" r="20" fill="#0df2a6" opacity="0.18"/><circle cx="0" cy="111" r="12" fill="#0df2a6" opacity="0.40"/><circle cx="0" cy="111" r="5" fill="#eafff7"/>
+<ellipse cx="0" cy="111" rx="36" ry="12" fill="none" stroke="#0df2a6" stroke-width="1" stroke-dasharray="3 5" opacity="0.7"/>
+<g stroke="#ffe9a8" stroke-width="1" opacity="0.9"><path d="M-9,22 L0,15 L10,22 L12,34 L2,41 L-10,36 Z"/><path d="M0,15 L0,28 L12,34 M0,28 L-9,22 M0,28 L-10,36" opacity="0.7"/></g>
+<g fill="#ffe9a8"><circle cx="-9" cy="22" r="2"/><circle cx="0" cy="15" r="2.4"/><circle cx="10" cy="22" r="2"/><circle cx="12" cy="34" r="2"/><circle cx="2" cy="41" r="2"/><circle cx="-10" cy="36" r="2"/><circle cx="0" cy="28" r="2.4"/></g>
+<path d="M-26,2 Q0,-26 26,2" fill="none" stroke="#8a8a92" stroke-width="1.2" stroke-dasharray="3 4"/>
+<circle cx="-62" cy="178" r="9" fill="none" stroke="#8a8a92" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="#6ea8fe"><circle cx="-88" cy="250" r="2" opacity="0.7"/><circle cx="84" cy="230" r="1.6" opacity="0.6"/><circle cx="-76" cy="300" r="1.6" opacity="0.5"/><circle cx="78" cy="296" r="2" opacity="0.7"/><circle cx="-40" cy="346" r="1.6" opacity="0.5"/><circle cx="40" cy="342" r="1.6" opacity="0.5"/></g>
+<g fill="#0df2a6"><circle cx="-54" cy="60" r="1.8" opacity="0.7"/><circle cx="56" cy="64" r="1.8" opacity="0.7"/><circle cx="-30" cy="148" r="1.4" opacity="0.6"/><circle cx="32" cy="152" r="1.4" opacity="0.6"/></g>
+</g>
+<text class="ts" x="175" y="454" text-anchor="middle" style="fill:#f2f2f2">Llevas 2,150 de 2,400 kcal y 2.3 L de agua.</text>
+<text class="ts" x="175" y="474" text-anchor="middle" style="fill:#8a8a92">Hoy ya entrenaste · 3 de 3 esta semana</text>
+<circle cx="40" cy="512" r="5" fill="#6ea8fe"/><text class="ts" x="50" y="516" style="fill:#f2f2f2">Agua</text>
+<circle cx="96" cy="512" r="5" fill="#0df2a6"/><text class="ts" x="106" y="516" style="fill:#f2f2f2">Comida</text>
+<circle cx="164" cy="512" r="5" fill="#b79cff"/><text class="ts" x="174" y="516" style="fill:#f2f2f2">Entreno</text>
+<circle cx="236" cy="512" r="5" fill="#ffe9a8"/><text class="ts" x="246" y="516" style="fill:#f2f2f2">Mente</text>
+<text class="t" x="370" y="44" style="fill:#f2f2f2;font-weight:500">Mente</text>
+<text class="ts" x="370" y="62" style="fill:#8a8a92">Ejemplo con reloj conectado</text>
+<g transform="translate(415,118)"><circle r="24" fill="none" stroke="#c9d6ff" stroke-width="1.2" opacity="0.8"/><g stroke="#ffe9a8" stroke-width="1" opacity="0.8"><path d="M-10,-6 L0,-14 L11,-6 L13,6 L2,13 L-11,8 Z"/><path d="M0,-14 L0,0 L13,6 M0,0 L-10,-6 M0,0 L-11,8" opacity="0.7"/></g><g fill="#ffe9a8"><circle cx="-10" cy="-6" r="2"/><circle cx="0" cy="-14" r="2.4"/><circle cx="11" cy="-6" r="2"/><circle cx="13" cy="6" r="2"/><circle cx="2" cy="13" r="2"/><circle cx="-11" cy="8" r="2"/><circle cx="0" cy="0" r="2.4"/></g></g>
+<text class="ts" x="415" y="166" text-anchor="middle" style="fill:#f2f2f2">En calma</text>
+<g transform="translate(505,118)"><circle r="24" fill="#ffe9a8" opacity="0.10"/><circle r="24" fill="none" stroke="#c9d6ff" stroke-width="1.2" opacity="0.8"/><g stroke="#ffe9a8" stroke-width="1" stroke-dasharray="2 3" opacity="0.8"><path d="M-14,-9 L-2,-17 L14,-4 L9,10 L-5,16 L-15,6"/></g><g fill="#ffe9a8"><circle cx="-14" cy="-9" r="2.4"/><circle cx="-2" cy="-17" r="2"/><circle cx="14" cy="-4" r="2.6"/><circle cx="9" cy="10" r="2"/><circle cx="-5" cy="16" r="2.4"/><circle cx="-15" cy="6" r="2"/></g></g>
+<text class="ts" x="505" y="166" text-anchor="middle" style="fill:#f2f2f2">Activa</text>
+<g transform="translate(595,118)"><circle r="24" fill="none" stroke="#8a8a92" stroke-width="1.2" stroke-dasharray="3 4"/><g fill="#8a8a92" opacity="0.6"><circle cx="-8" cy="-4" r="1.6"/><circle cx="4" cy="-9" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="-2" cy="8" r="1.6"/></g></g>
+<text class="ts" x="595" y="166" text-anchor="middle" style="fill:#8a8a92">Por conectar</text>
+<text class="ts" x="370" y="206" style="fill:#f2f2f2">Estrés entre tus citas</text>
+<line x1="370" y1="262" x2="644" y2="262" stroke="#3a3a42" stroke-width="1"/>
+<g fill="#7aa2ff"><rect x="388" y="236" width="7" height="26" opacity="0.55"/><rect x="399" y="228" width="7" height="34" opacity="0.55"/><rect x="410" y="240" width="7" height="22" opacity="0.55"/><rect x="421" y="224" width="7" height="38" opacity="0.55"/><rect x="432" y="232" width="7" height="30" opacity="0.55"/><rect x="443" y="238" width="7" height="24" opacity="0.55"/><rect x="454" y="230" width="7" height="32" opacity="0.55"/><rect x="465" y="236" width="7" height="26" opacity="0.55"/><rect x="476" y="240" width="7" height="22" opacity="0.55"/>
+<rect x="506" y="246" width="7" height="16" opacity="0.85"/><rect x="517" y="242" width="7" height="20" opacity="0.85"/><rect x="528" y="250" width="7" height="12" opacity="0.85"/><rect x="539" y="238" width="7" height="24" opacity="0.85"/><rect x="550" y="248" width="7" height="14" opacity="0.85"/><rect x="561" y="244" width="7" height="18" opacity="0.85"/><rect x="572" y="250" width="7" height="12" opacity="0.85"/><rect x="583" y="246" width="7" height="16" opacity="0.85"/><rect x="594" y="252" width="7" height="10" opacity="0.85"/></g>
+<g fill="#000" stroke="#0df2a6" stroke-width="1.6"><circle cx="378" cy="262" r="7"/><circle cx="498" cy="262" r="7"/><circle cx="612" cy="262" r="7"/></g>
+<text class="ts" x="378" y="288" text-anchor="middle" style="fill:#8a8a92">hace 24 d</text><text class="ts" x="498" y="288" text-anchor="middle" style="fill:#8a8a92">hace 12 d</text><text class="ts" x="612" y="288" text-anchor="middle" style="fill:#8a8a92">hoy</text>
+<text class="ts" x="370" y="312" style="fill:#f2f2f2">Tu estrés estuvo más tranquilo en este tramo.</text>
+<rect x="366" y="332" width="278" height="150" rx="12" fill="#0b0b0d" stroke="#2c2c30"/>
+<text class="t" x="380" y="356" style="fill:#f2f2f2;font-weight:500">Antes de tu próxima cita</text>
+<text class="ts" x="380" y="378" style="fill:#f2f2f2">Citas en 30 días: 3</text>
+<text class="ts" x="380" y="398" style="fill:#f2f2f2">Sueño promedio desde la última: 6.8 h</text>
+<text class="ts" x="380" y="418" style="fill:#f2f2f2">Días de estrés alto: 2 de 12</text>
+<rect x="380" y="432" width="116" height="36" rx="18" fill="none" stroke="#0df2a6" stroke-width="1.5"/><text class="ts" x="438" y="454" text-anchor="middle" style="fill:#0df2a6;font-weight:500">Fui a mi cita</text>
+<text class="ts" x="508" y="454" style="fill:#8a8a92">o desde tu Calendar</text>
+</svg>

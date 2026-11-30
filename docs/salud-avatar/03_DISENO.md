@@ -1,46 +1,53 @@
-# Estado de salud con avatar · Fase 3 · Diseño pantalla por pantalla (borrador del 2026-11-30)
+# Estado de salud con avatar · Fase 3 · Diseño pantalla por pantalla (v2, borrador del 2026-11-30)
 
-Estado: FASE 2 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 2"). Este diseño espera "APRUEBO fase 3". La maqueta está en `maqueta-avatar.svg` (misma carpeta); los números de la maqueta son **datos de ejemplo**, no tuyos.
+Estado: Fase 2 APROBADA por Luis el 2026-11-30. **La v1 de este diseño NO fue aprobada** ("muy simple, la figura escueta"). Esta v2 cambia la figura a **figura de energía** y agrega el apartado de **Mente**. Espera "APRUEBO fase 3". Maqueta: `maqueta-avatar-v2.svg` (misma carpeta); todos los números son **datos de ejemplo**.
 
-## Principio
-La figura cuenta cómo vas sin necesidad de leer números. Todo es calma: nada baja, nada se pone en rojo, lo que falta se ve como espacio libre. Los colores son los de Mi día (agua azul, comida menta, entreno violeta).
+## Decisiones de Luis (2026-11-30, sobre la v1)
+1. Le gusta que sea dinámico (agua, comida…), pero la figura de la v1 era demasiado básica.
+2. **Estilo elegido: figura de energía** (cuerpo luminoso hecho de líneas y partículas, con una constelación en la cabeza).
+3. **Salud mental:** se mide con **qué tan seguido va con la psicóloga**, los **niveles de estrés del reloj** y el **sueño**. En cada cita se ve cómo estuvo el estrés desde la anterior. **Forma: un símbolo en la figura + una línea entre citas.**
+4. **Cómo sabe de la cita:** las dos: desde el **Calendar** y con un botón **"Fui a mi cita"** para corregir.
 
-## Pantalla única · Salud (pestaña nueva junto a Proyectos)
-1. **Encabezado:** "Salud" y la fecha. Si el dato es de ayer, una ficha apagada "Datos de ayer".
-2. **La figura** (centro, lo más grande), de forma humana y estilo RPG:
-   - **Agua:** un líquido azul que sube dentro de la figura según la meta del día.
-   - **Comida:** una esfera menta en el pecho que crece con tus kcal del día (y su anillo marca la meta).
-   - **Entreno:** brazos y pecho se iluminan en violeta; la intensidad es el avance de la semana (por ejemplo 1 de 3). Si hoy ya entrenaste, brilla completo.
-   - **Sueño:** un halo punteado gris alrededor de la cabeza, rotulado "Sueño · por conectar".
-   - **Reloj:** un círculo punteado gris en la muñeca, rotulado "Reloj · por conectar".
-3. **Lectura corta** debajo de la figura, con frases fijas y tus números: "Llevas 500 de 2,400 kcal y 0.6 L de agua." y, en la segunda línea, el entreno: "Hoy toca gym · ventana 18:00 a 21:00" o "Hoy ya entrenaste · 3 de 3 esta semana".
-4. **Perfil físico** (tarjeta debajo): peso más reciente con su tendencia ("sube", "baja", "estable") y su origen y fecha; edad; estatura. Sin índices ni etiquetas médicas.
-5. **Ver detalle** (plegado por defecto): una lista con los números de cada zona (agua, comida, proteína, entreno), para quien quiera el dato exacto. Así la figura no depende de leer números, y los lectores de pantalla tienen texto para cada zona.
+## Pantalla Salud (pestaña nueva, junto a Proyectos)
+### La figura de energía
+- **Cuerpo:** contorno de líneas finas con un resplandor suave en capas; dentro, flujos de energía. Partículas pequeñas flotan alrededor.
+- **Agua:** flujos azules que suben por piernas y torso; una línea ondulada marca el nivel del día. Más agua, más flujos y más arriba.
+- **Comida:** un núcleo menta en el pecho con rayos y un anillo orbital; crece con tus kcal del día.
+- **Entreno:** arcos violeta en brazos y hombros, chevrón en el pecho y chispas; brillan según las sesiones de la semana (y completos si hoy ya entrenaste).
+- **Mente:** una **constelación** en la cabeza. En calma, todas las estrellas conectadas y estables; activa, las líneas se vuelven punteadas y las estrellas se separan un poco, con un halo cálido. Nunca rojo.
+- **Sueño:** un arco (media luna) sobre la cabeza; apagado y punteado hasta que exista el dato.
+- **Reloj:** un anillo en la muñeca; apagado y punteado hasta que exista el reloj.
+- **Movimiento:** los flujos y partículas se animan suavemente; se apagan con "reducir movimiento".
+
+### Debajo de la figura
+- **Lectura corta** con frases fijas: "Llevas 2,150 de 2,400 kcal y 2.3 L de agua." y la línea de entrenamiento ("Hoy toca gym · ventana 18:00 a 21:00" o "Hoy ya entrenaste · 3 de 3 esta semana").
+- **Perfil físico:** peso más reciente con su tendencia y su origen y fecha, edad, estatura.
+- **Ver detalle** plegado: números exactos de cada zona (también para lectores de pantalla).
+
+## Panel Mente (debajo de la figura en celular; a la derecha en escritorio)
+- **Tres estados de la constelación** como guía: En calma, Activa y Por conectar.
+- **Estrés entre tus citas:** una línea de tiempo con tus citas como puntos y, entre ellas, barras suaves con el estrés de cada día del tramo (todas del mismo color, sin rojo; barra más alta = más estrés). Debajo, una frase descriptiva sin juicio ("Tu estrés estuvo más tranquilo en este tramo.").
+- **Antes de tu próxima cita:** una tarjeta con "Citas en 30 días", "Sueño promedio desde la última", "Días de estrés alto: N de M" y el botón **"Fui a mi cita"** (con "o desde tu Calendar").
+- Sin reloj conectado: se ve la frecuencia de citas; estrés y sueño dicen "Por conectar".
 
 ## Estados
 | Estado | Qué se ve |
 |---|---|
 | Datos de hoy | La figura con sus zonas llenas según el avance |
-| Sin internet | El último dato con su fecha ("sin conexión · dato de las 10:30") |
-| Dato de ayer o más viejo | La zona queda en calma (sin relleno) y dice "de ayer"; no cambia la figura |
-| Sin datos de ninguna app | La figura en calma con un mensaje: "Abre Hungry o Temple para ver tu estado" |
-| Sueño y reloj | Zonas apagadas con "Por conectar"; sin números |
+| Sin internet | El último dato con su fecha |
+| Dato de ayer o más viejo | La zona queda en calma y dice "de ayer"; no cambia la figura |
+| Sin datos | Figura en calma con "Abre Hungry o Temple para ver tu estado" |
+| Sueño, reloj y estrés | Apagados con "Por conectar", sin números |
+
+## Reglas de este diseño
+- Nada baja, nada en rojo, sin rachas ni puntos; no es un médico; sin consejos clínicos; sin IMC con etiquetas.
+- **Salud mental, extra cuidado:** solo tus filas con tu login; el botón guarda **solo la fecha** de la cita (sin notas); ningún título de Calendar ni valor tuyo va al repositorio.
+- Letra mínima 12 px, 44 px de toque, nombre y texto en cada zona (el color nunca es lo único que informa).
 
 ## Escritorio y celular
-Corte en 900 px. **Escritorio:** la figura a la izquierda y, a la derecha, lectura, perfil físico y detalle. **Celular:** una columna: figura, lectura, perfil físico, "Ver detalle". La figura mide hasta 280 px de alto en celular y 340 en escritorio.
-
-## Accesibilidad
-- Cada zona tiene nombre y texto: la figura lleva una descripción para lectores de pantalla ("Agua 25 %, comida 20 %, entreno 1 de 3") y el detalle lo repite en lista.
-- Ningún significado depende solo del color (cada zona tiene nombre en la leyenda).
-- Letra mínima 12 px; botones de 44 px; respeta "reducir movimiento" (las transiciones de llenado se apagan).
-
-## Datos de la pantalla
-Solo los del plan (`resumen/hungry`, `resumen/temple`, perfil de Hungry). La pestaña no escribe nada.
-
-## Lo que NO aparece
-Rojo, puntos que bajan, rachas, IMC, consejos médicos, alertas.
+Corte en 900 px. Escritorio: figura a la izquierda; a la derecha lectura, Mente, perfil físico y detalle. Celular: una columna en ese orden.
 
 ## Pendiente de decidir con Luis
-1. **La figura:** una sola, neutra y de forma humana (propuesta), o que siga el sexo de tu perfil.
-2. **Dónde va el detalle:** plegado debajo (propuesta) o siempre visible.
-3. **Nombre de la pestaña:** "Salud" (propuesta) u otro.
+1. **Palabra clave** del Calendar para detectar la cita (propuesta: "psicóloga", sin distinguir mayúsculas).
+2. **Cuándo cuenta como "estrés alto":** se define con la escala del reloj cuando exista (propuesta: el propio nivel "alto" que marque el reloj).
+3. Nombre de la pestaña: "Salud" (propuesta).
