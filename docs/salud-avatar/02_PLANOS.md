@@ -1,6 +1,6 @@
 # Estado de salud con avatar · Fase 2 · Planos (borrador del 2026-11-30)
 
-Estado: Fase 1 APROBADA por Luis el 2026-11-30 (3 funciones: avatar de forma humana estilo RPG, ficha de perfil físico y lectura corta del día; sin juicio y sin consejos médicos). Nada de esto está construido.
+Estado: FASE 2 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 2"). Fase 1 aprobada el mismo día (3 funciones: avatar de forma humana estilo RPG, ficha de perfil físico y lectura corta del día; sin juicio y sin consejos médicos). Nada de esto está construido.
 
 ## 1. Qué quiere lograr
 Abrir la pestaña **Salud** de Mi día y ver, de un vistazo y sin números pesados, cómo vas hoy y esta semana, en la forma de un personaje; con tu peso, edad y estatura a la mano, y con espacios listos para sueño y reloj inteligente.
