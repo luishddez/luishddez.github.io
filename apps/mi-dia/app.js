@@ -637,6 +637,8 @@ function accion(a, v, el, ev) {
     case 'editarT': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); planFecha = t.fecha || hoyKey(); planAbierto = true; sel = v; agregando = false; break; }
     case 'editGuardar': if (!guardarEdicion()) return; break;
     case 'editCancel': editT = null; break;
+    case 'actualizarApp': guardar(); location.reload(); return;
+    case 'cerrarVer': { const e = $('#nuevaVer'); if (e) e.remove(); return; }
     case 'entDeshacer': entDeshacer(v); return;
     case 'entResp': entResp(v); return;
     case 'frase': fraseAbierta = !fraseAbierta; break;
@@ -779,6 +781,24 @@ function guardarEdicion() {
 function s_mov_limpia(id) { try { const s = S(); delete s.mov[id]; delete s.tocado[id]; } catch (_) { } return true; }
 document.addEventListener('input', e => { const t = e.target, f = t && t.dataset && t.dataset.et; if (f && editT) editT[f] = t.value; });
 document.addEventListener('change', e => { const t = e.target, f = t && t.dataset && t.dataset.et; if (f && editT) editT[f] = t.value; });
+// ---------- Aviso de versión nueva: si se publicó algo mientras la app estaba abierta, ofrece actualizar (sin forzar) ----------
+let _verCarga = null, _verAviso = false;
+async function revisaVersion() {
+  try {
+    if (navigator.onLine === false) return;
+    const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const j = await r.json(), c = j && j.commit; if (!c) return;
+    if (!_verCarga) { _verCarga = c; return; }
+    if (c !== _verCarga && !_verAviso) {
+      _verAviso = true;
+      const el = document.createElement('div'); el.id = 'nuevaVer'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span>Hay una versión nueva de Mi día.</span><button type="button" data-a="actualizarApp">Actualizar</button><button type="button" data-a="cerrarVer" aria-label="Ahora no">✕</button>';
+      document.body.appendChild(el);
+    }
+  } catch (e) { }
+}
+revisaVersion(); setInterval(revisaVersion, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaVersion(); });
 let _duda = null, _ultimoReg = null;   // _duda: nota esperando respuesta en pantalla
 function anotar() {
   const v = $('#capIn').value.trim(); if (!v) return;

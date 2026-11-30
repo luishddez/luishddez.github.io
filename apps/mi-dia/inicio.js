@@ -161,7 +161,8 @@ function iniArchHtml() {
 // Por defecto solo está abierta la sección del foco (Trabajo en horario de trabajo, si no Proyectos). Lo que eliges se recuerda en este aparato. En compu no aplica.
 let iniPleg = null;   // { clave: true } = cerrada; null = todavía sin elegir (se usa el valor por defecto)
 try { const g = safe.get('tablero-ini-pleg', null); if (g && typeof g === 'object') iniPleg = g; } catch (_) { }
-const iniCerrada = (key, foco) => iniPleg ? !!iniPleg[key] : key !== foco;
+let iniPersPend = false;   // hay tareas de hoy por hacer: la sección Personal arranca abierta (si no, esconde el ✓ Listo)
+const iniCerrada = (key, foco) => iniPleg ? !!iniPleg[key] : (key !== foco && !(key === 'personal' && iniPersPend));
 function iniPlegar(key, foco) {
   if (!iniPleg) { iniPleg = {}; INI_COLS.forEach(k => { iniPleg[k] = k !== foco; }); }
   iniPleg[key] = !iniPleg[key]; try { safe.set('tablero-ini-pleg', iniPleg); } catch (_) { }
@@ -294,6 +295,7 @@ function vistaInicio() {
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const per = rut.filter(i => !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
     .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
+  iniPersPend = rut.some(i => i.tipo === 'tarea' && !hecho(i) && i.fin > m);
   // Compras: una sola tarjeta (no la lista); abre el panel con todo. Resaltada el día del súper (domingo).
   const nC = comprasTotal(), toca = new Date().getDay() === 0;
   per.unshift(`<button class="icd compras${toca ? ' top' : ''}" data-a="iniCompras"><span class="icd-x">🛒 Compras · ${nC ? `${nC} por comprar` : 'nada por comprar'}</span><span class="icd-p">${toca ? 'Hoy toca el súper' : 'Súper: domingo'}</span></button>`);
