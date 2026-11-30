@@ -75,11 +75,29 @@
     HDB.set('comida/registro/' + r.id, r); return r;
   }
   HG.guardarRegistro = guardarRegistro; HG.regHoy = regHoy; HG.suma = suma;
-  const aplica = p => p.dias !== 'gym' || dia().gym;
+  // Temple → Hungry (resumen/temple, solo lectura): si el resumen es de HOY y de esta semana, decide si hoy toca gym. Si Luis mueve el interruptor a mano, manda lo manual.
+  const tplHoy = () => {
+    const R = HDB.get('resumen/temple'); if (!R || !(Number(R.actualizado) > 0)) return null;
+    if (fechaK(new Date(Number(R.actualizado))) !== hoyK()) return { viejo: true };
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    if (R.semana_inicio !== fechaK(d)) return { viejo: true };
+    const dias = Number(R.dias_semana) || 0, semana = Number(R.sesiones_semana) || 0, ya = !!R.hoy_entrenaste;
+    return { toca: !ya && dias > 0 && semana < dias, ya, semana, dias, rutina: (R.rutina_hoy && R.rutina_hoy.nombre) || '', hora: R.hora_gym || '' };
+  };
+  const aplicaGym = p => { const d = dia(); if (d.manual) return !!d.gym; const T = tplHoy(); if (T && !T.viejo) return !!(T.toca || (T.ya && p.id === 'cena')); return !!d.gym; };
+  const gymHoy = () => { const d = dia(); if (d.manual) return !!d.gym; const T = tplHoy(); return T && !T.viejo ? !!(T.toca || T.ya) : !!d.gym; };
+  const fichaGym = () => {
+    const T = tplHoy(); if (!T) return '';
+    if (T.viejo) return '<div class="mut" style="margin:6px 0">Temple · dato de ayer</div>';
+    if (T.toca) return '<div style="margin:8px 0"><span class="e-chip">Hoy toca gym' + (T.rutina ? ' · ' + esc(T.rutina) : '') + (T.hora ? ' · ' + esc(T.hora) : '') + '</span> <span class="mut">' + T.semana + ' de ' + T.dias + ' esta semana · de Temple</span></div>';
+    if (T.ya) return '<div style="margin:8px 0"><span class="e-chip">Hoy ya entrenaste' + (T.rutina ? '' : '') + '</span> <span class="mut">de Temple</span></div>';
+    return '<div class="mut" style="margin:6px 0">Día de descanso · de Temple</div>';
+  };
+  const aplica = p => p.dias !== 'gym' || aplicaGym(p);
   const planHoy = () => plan().filter(aplica);
   const metaKcal = () => { const s = planHoy().reduce((n, p) => n + (Number(p.kcal) || 0), 0); return s || perfil().meta_kcal || 0; };
   const metaProt = () => { const s = planHoy().reduce((n, p) => n + (Number(p.proteina_g) || 0), 0); return s || perfil().meta_prot || 0; };
-  Object.assign(HG, { planHoy, metaKcal, metaProt });
+  Object.assign(HG, { planHoy, metaKcal, metaProt, tplHoy, gymHoy });
   const tipoDe = p => ({ desayuno: 'd', comida: 'c', previa: 'p', cena: 'n' }[p.id] || 'c');
   const ahoraHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const horaSel = id => (HG.sub.hr && HG.sub.hr[id]) || ahoraHM();
@@ -183,7 +201,8 @@
     if (!plan().length) h += `<div class="vacio"><img src="icon.svg" alt="Hungry" width="96" height="96" style="border-radius:22px;box-shadow:var(--sh)"><div style="height:10px"></div><b>Bienvenido a Hungry</b><p>Armo tu régimen desde cero: te pregunto por tu cuerpo, tu objetivo, tu salud y tus gustos, y te propongo comidas con calorías y porciones. Son unos 5 minutos.</p><button class="pri" data-a="empezar">Empezar</button>${HDB.hijos('comida/plan').length ? '<div style="margin-top:10px"><button class="sm ghost" data-a="importar">Ya tenía un plan en Mi día: importarlo</button></div>' : ''}</div>`;
     else {
       h += `<div class="hero"><div class="ring ${over ? 'over' : ''}" style="--p:${pct}"><div><b>${r0(S.k)}</b><span>de ${r0(meta)} kcal</span></div></div><div class="hs"><div class="hl">${over ? `Te pasaste <b>${-sobra} kcal</b>` : sobra > 0 ? `Te quedan <b>${sobra} kcal</b>` : '¡Meta cumplida!'}</div>${mb('Proteína', S.pr, mp, 'mp')}${mb('Carbs', S.c, M && M.carb, 'mc')}${mb('Grasa', S.gr, M && M.grasa, 'mg')}</div>${heroChips(P, R, sig)}</div>`;
-      h += `<label class="sw"><input type="checkbox" aria-label="Hoy es día de gym" data-i="gym" ${dia().gym ? 'checked' : ''}><span class="knob"></span> Hoy entreno <span class="mut">(suma tu licuado previo)</span></label>`;
+      h += fichaGym();
+      h += `<label class="sw"><input type="checkbox" aria-label="Hoy es día de gym" data-i="gym" ${gymHoy() ? 'checked' : ''}><span class="knob"></span> Hoy entreno <span class="mut">(suma tu licuado previo)</span></label>`;
       h += aguaCard(true);
       if (aj) h += aj.ok ? `<div class="aviso ok"><span class="ai">👌</span><span>${esc(aj.t)}</span></div>` : `<details class="aviso"><summary>💡 ${esc(aj.t.split('. ')[0].replace(/ kcal bajo tu plan.*/, ' kcal bajo tu plan').replace(/ kcal sobre tu plan.*/, ' kcal sobre tu plan'))} <span class="mut">· ver qué hacer</span></summary><div style="margin-top:6px">${esc(aj.t)}</div></details>`;
       if (sig) h += `<div class="next"><div class="row"><span class="tag">${sig.hora && sig.hora < ahoraHM() ? 'Pendiente' : 'Sigue'} · ${esc(sig.hora || '')}</span><span class="sp"></span><span class="mut">${esc(sig.kcal)} kcal${sig.proteina_g ? ' · ' + esc(sig.proteina_g) + ' g prot' : ''}</span></div><h2>${esc(sig.comida)}</h2>${opcionesHTML(sig)}${(sig.opciones || []).length ? '' : `<div style="margin:8px 0">${horaIn(sig.id)}</div><button class="pri" style="width:100%;margin-bottom:8px" data-a="comi" data-id="${esc(sig.id)}">✓ Ya comí esto</button>`}<div class="row" style="gap:6px;margin-top:10px">${(sig.opciones || []).length ? `<button class="sm" data-a="comi" data-id="${esc(sig.id)}">✓ Plan</button>` : ''}<button class="sm" data-a="foto" data-m="${esc(sig.id)}" aria-label="Tomar foto de la comida">📷</button><button class="sm" data-a="otro" data-m="${esc(sig.id)}">Otra cosa</button><span class="sp"></span><button class="sm ghost" data-a="omiti" data-id="${esc(sig.id)}">✗ No la comí</button></div>${sig.nota ? `<div class="nota" style="margin-top:10px;font-size:12px">ℹ️ ${esc(sig.nota)}</div>` : ''}</div>`;
@@ -384,9 +403,9 @@
   const kgActual = () => { const L = pesos(); return L.length ? Number(L[L.length - 1].kg) : Number(perfil().peso) || 0; };
   const aguaMeta = gym => { const kg = kgActual(); return Math.round(((kg ? kg * 35 : 2500) + (gym ? 500 : 0)) / 50) * 50; };
   const litros = ml => (ml / 1000).toFixed(2).replace(/\.?0+$/, '');
-  const aguaRitmo = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return Math.round(aguaMeta(dia().gym) * Math.max(0, Math.min(1, (m - 480) / 780)) / 50) * 50; };
+  const aguaRitmo = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return Math.round(aguaMeta(gymHoy()) * Math.max(0, Math.min(1, (m - 480) / 780)) / 50) * 50; };
   function aguaCard(compacto) {
-    const meta = aguaMeta(dia().gym), ml = Number(aguaDoc().ml) || 0, pct = Math.min(100, ml / meta * 100), rit = aguaRitmo(), falta = rit - ml;
+    const meta = aguaMeta(gymHoy()), ml = Number(aguaDoc().ml) || 0, pct = Math.min(100, ml / meta * 100), rit = aguaRitmo(), falta = rit - ml;
     if (compacto) return `<div class="card agua c"><div class="row"><span class="sp"><b>💧 ${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></span><button class="sm" data-a="agua" data-ml="250">+250</button><button class="sm" data-a="agua" data-ml="500">+500</button></div><div class="bar agua" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`;
     return `<div class="card agua"><div class="row"><b class="sp">💧 Agua de hoy</b><span class="mut">meta ${litros(meta)} L</span></div><div class="agbig"><b>${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></div><div class="bar agua"><i style="width:${pct}%"></i></div><div class="${falta > 250 ? '' : 'mut'}" style="margin:8px 0">${ml >= meta ? '🎉 Meta cumplida' : falta > 250 ? '⏰ A esta hora deberías ir en <b>' + litros(rit) + ' L</b>: toma ≈' + (Math.ceil(falta / 50) * 50) + ' ml ahora' : 'Vas al ritmo. A esta hora toca ir en ' + litros(rit) + ' L'}</div><div class="row" style="gap:6px"><button class="pri sm" data-a="agua" data-ml="250">+ Vaso 250</button><button class="sm" data-a="agua" data-ml="500">+ Botella 500</button><button class="sm" data-a="agua" data-ml="750">+ 750</button><span class="sp"></span><button class="sm ghost" data-a="aguaundo">Deshacer</button></div><div class="nota" style="margin-top:8px">Meta: 35 ml por kg de peso${kgActual() ? ' (${r0(kgActual())} kg)' : ''}, +500 ml si entrenas. Te aviso aunque la app esté cerrada si vas atrasado.</div></div>`;
   }
@@ -505,7 +524,7 @@
     if (i === 'bq') listaAlta(e.target.value); else if (i === 'bq2') listaOtro(e.target.value); else if (i === 'og') HG.macrosOtro($('#modal [data-a=ogok]').dataset.id);
     else if (i === 'alq') { HG.sub.alq = e.target.value; const pos = e.target.selectionStart; const ae = e.target; $('#app').innerHTML = HG.vistas.alacena(); const n = $('[data-i=alq]'); n.focus(); n.setSelectionRange(pos, pos); }
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.i === 'hr') { (HG.sub.hr = HG.sub.hr || {})[e.target.dataset.m] = e.target.value; return; } if (e.target.dataset && e.target.dataset.i === 'gym') { HDB.set('comida/estado/dia', { id: 'dia', fecha: hoyK(), gym: e.target.checked }); HG.render(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.i === 'hr') { (HG.sub.hr = HG.sub.hr || {})[e.target.dataset.m] = e.target.value; return; } if (e.target.dataset && e.target.dataset.i === 'gym') { HDB.set('comida/estado/dia', { id: 'dia', fecha: hoyK(), gym: e.target.checked, manual: true }); HG.render(); } });
   window.addEventListener('hdb', () => HG.render());
   HG.iniciar = async function () {
     HG.render();
