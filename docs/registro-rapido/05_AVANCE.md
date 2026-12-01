@@ -40,3 +40,14 @@ Gramos por unidad en el catálogo, módulo de datos y 48 pruebas.
 - **"Escribir calorías a mano"** quedó dentro de la misma pantalla (con Deshacer).
 - En **Registro**, el atajo "🔎 Buscar" ahora es "🍽️ Qué comí" y abre la misma pantalla (la comida la elige por la hora).
 - Revisado en el panel con un plan de ejemplo: "Otra cosa" de Comida abre con "Comida" activa, sin ventana vieja y sin botón de arriba; las calorías a mano se guardan en esa comida.
+
+## CORRECCIÓN del 2026-11-30 (2): Luis dijo "no quedó como te dije"
+**Lo que había entendido mal:** abrí "Qué comí" como una pantalla aparte desde "Otra cosa". Luis pidió algo distinto desde el principio: *"que aparezcan mis tres opciones de comidas y aparezca otra, y ahí pueda agregar esa parte"*, o sea **una opción más dentro de la comida**, no otra pantalla ni otro botón.
+
+**Cómo quedó (commit en `dev/hungry`, SIN publicar):**
+- En cada comida de Hoy (y en la tarjeta "Sigue") aparece, después de A, B y C, la opción **"D. Otra"** ("lo que comiste fuera de estas opciones"). Al tocarla se abre **ahí mismo**: bandeja, lista de alimentos con buscador, alimento propio, calorías a mano, total y **"✓ Comí esto"**, igual que "✓ Comí esta" de las otras opciones.
+- Se quitaron los botones **"Otra cosa"** de cada comida y de "Sigue": ya no hay dos formas de hacer lo mismo.
+- La comida queda marcada hecha (✓) al guardar; el registro lleva la comida elegida.
+- La pantalla completa solo queda en la pestaña **Registro** ("🍽️ Qué comí"), para lo que está fuera del plan.
+- Revisado en el panel con un plan de ejemplo: tu ejemplo (4 huevos, 3 rebanadas de jamón y 4 tortillas) guardado dentro de la comida = **≈ 623 kcal**; la opción sigue abierta mientras agregas; sin desbordes a 390 px.
+- **No publiqué**: el mensaje de Luis decía "no tienes autorización de hacer todo", lo cual leí literalmente; para publicar necesito su "Publica".
