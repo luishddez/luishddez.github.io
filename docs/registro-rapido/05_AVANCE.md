@@ -30,3 +30,13 @@ Gramos por unidad en el catálogo, módulo de datos y 48 pruebas.
 - Tu **lista de 15 a 20 alimentos** y los alimentos nuevos al catálogo (5.4).
 - **Fase 6:** pruebas tuyas con datos reales (docs: `06_PRUEBAS.md` al llegar ahí) y **Fase 7**.
 - Publicar Hungry solo con "Publica" (con punto de regreso).
+
+## CAMBIO del 2026-11-30 (Luis probó lo publicado)
+**Lo que dijo:** el botón "Qué comí" de arriba era un acceso directo que **duplicaba funciones** y no era intuitivo; lo que debía existir es que, en cada comida (opción A, B, C), el apartado **"Otra cosa"** sea donde vive todo lo de "Qué comí".
+
+**Lo que cambió (commit en `dev/hungry`, sin publicar todavía):**
+- **Se quitó el botón de arriba** en Hoy y en Registro.
+- **"Otra cosa"** de cada comida (y el de la tarjeta "Sigue") **abre la pantalla Qué comí con esa comida ya elegida**. Se eliminó la ventanita vieja de "Registrar un alimento": ya no hay dos formas de hacer lo mismo.
+- **"Escribir calorías a mano"** quedó dentro de la misma pantalla (con Deshacer).
+- En **Registro**, el atajo "🔎 Buscar" ahora es "🍽️ Qué comí" y abre la misma pantalla (la comida la elige por la hora).
+- Revisado en el panel con un plan de ejemplo: "Otra cosa" de Comida abre con "Comida" activa, sin ventana vieja y sin botón de arriba; las calorías a mano se guardan en esa comida.
