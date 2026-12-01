@@ -123,9 +123,12 @@
   }
   HG.medida = medida;
   const barraMacros = m => { const p = m.pr * 4, c = m.c * 4, g = m.gr * 9, t = p + c + g || 1; return `<div class="mbar"><i style="width:${p / t * 100}%;background:var(--ac)"></i><i style="width:${c / t * 100}%;background:#e0b25a"></i><i style="width:${g / t * 100}%;background:#6fa8dc"></i></div><div class="mleg"><span><i style="background:var(--ac)"></i>Proteína ${r0(m.pr)} g</span><span><i style="background:#e0b25a"></i>Carbs ${r0(m.c)} g</span><span><i style="background:#6fa8dc"></i>Grasa ${r0(m.gr)} g</span></div>`; };
+  // La última opción de cada comida: «Otra» (lo que comiste fuera de A, B y C). Al elegirla se abre «Qué comí» en línea (rapido-vista.js llena el contenedor).
+  const otraHTML = (p, sel, n) => `<div class="opc otra ${sel === 'otra' ? 'sel' : ''}" data-a="elige" data-id="${esc(p.id)}" data-o="otra"><div class="row"><span class="sp"><b>${['A', 'B', 'C', 'D', 'E'][n] || '+'}. Otra</b><div class="oem"><span class="mut">Lo que comiste fuera de estas opciones</span></div></span></div>${sel === 'otra' ? `<div data-rp-host="${esc(p.id)}"></div>` : ''}</div>`;
   const opcionesHTML = p => {
-    const L = p.opciones || []; if (!L.length) return `<p>${esc(p.que_lleva)}</p>`;
-    const sel = HG.sub.sel && HG.sub.sel[p.id], S = suma(regHoy()), meta = metaKcal(), mp = metaProt();
+    const L = p.opciones || [], sel = HG.sub.sel && HG.sub.sel[p.id];
+    if (!L.length) return `<p>${esc(p.que_lleva)}</p>` + otraHTML(p, sel, 0);
+    const S = suma(regHoy()), meta = metaKcal(), mp = metaProt();
     return '<div class="mut" style="margin:8px 0 2px">Toca la que comiste</div>' + L.map((o, j) => {
       const m = macrosOp(o), on = sel === j, em = (o.i || []).slice(0, 5).map(([id]) => AM[id] ? AM[id].e : '').join('');
       let h = `<div class="opc ${on ? 'sel' : ''}" data-a="elige" data-id="${esc(p.id)}" data-o="${j}"><div class="row"><span class="sp"><b>${['A', 'B', 'C', 'D'][j] || j + 1}. ${esc(o.n)}</b><div class="oem">${em} <span class="mut">· ${r0(m.pr)} g prot</span></div></span><span class="okc"><b>${r0(m.k)}</b> kcal</span></div>`;
@@ -134,9 +137,9 @@
         h += `<div class="mut" style="margin-top:8px">Con esto llevarías <b>${r0(S.k + m.k)}</b>${meta ? ' de ' + r0(meta) : ''} kcal y <b>${r0(S.pr + m.pr)}</b>${mp ? ' de ' + r0(mp) : ''} g de proteína.</div><div style="margin-top:8px">${horaIn(p.id)}</div><button class="pri" style="width:100%;margin-top:8px" data-a="comiop" data-id="${esc(p.id)}" data-o="${j}">✓ Comí esta</button>`;
       }
       return h + '</div>';
-    }).join('');
+    }).join('') + otraHTML(p, sel, L.length);
   };
-  HG.acc.elige = (b, e) => { if (e && e.target.closest('input,label,button[data-a=comiop]')) return; const id = b.dataset.id, o = Number(b.dataset.o); HG.sub.sel = HG.sub.sel || {}; HG.sub.sel[id] = HG.sub.sel[id] === o ? null : o; HG.render(); };
+  HG.acc.elige = (b, e) => { if (e && e.target.closest('input,label,button[data-a=comiop],[data-rp-host]')) return; const id = b.dataset.id, o = b.dataset.o === 'otra' ? 'otra' : Number(b.dataset.o); HG.sub.sel = HG.sub.sel || {}; HG.sub.sel[id] = HG.sub.sel[id] === o ? null : o; HG.render(); };
   const proxima = () => planHoy().find(p => !regHoy().some(r => r.momento === p.id));
 
   // sugerencia de ajuste para la siguiente comida (si te pasaste o te quedaste corto)
@@ -205,14 +208,14 @@
       h += `<label class="sw"><input type="checkbox" aria-label="Hoy es día de gym" data-i="gym" ${gymHoy() ? 'checked' : ''}><span class="knob"></span> Hoy entreno <span class="mut">(suma tu licuado previo)</span></label>`;
       h += aguaCard(true);
       if (aj) h += aj.ok ? `<div class="aviso ok"><span class="ai">👌</span><span>${esc(aj.t)}</span></div>` : `<details class="aviso"><summary>💡 ${esc(aj.t.split('. ')[0].replace(/ kcal bajo tu plan.*/, ' kcal bajo tu plan').replace(/ kcal sobre tu plan.*/, ' kcal sobre tu plan'))} <span class="mut">· ver qué hacer</span></summary><div style="margin-top:6px">${esc(aj.t)}</div></details>`;
-      if (sig) h += `<div class="next"><div class="row"><span class="tag">${sig.hora && sig.hora < ahoraHM() ? 'Pendiente' : 'Sigue'} · ${esc(sig.hora || '')}</span><span class="sp"></span><span class="mut">${esc(sig.kcal)} kcal${sig.proteina_g ? ' · ' + esc(sig.proteina_g) + ' g prot' : ''}</span></div><h2>${esc(sig.comida)}</h2>${opcionesHTML(sig)}${(sig.opciones || []).length ? '' : `<div style="margin:8px 0">${horaIn(sig.id)}</div><button class="pri" style="width:100%;margin-bottom:8px" data-a="comi" data-id="${esc(sig.id)}">✓ Ya comí esto</button>`}<div class="row" style="gap:6px;margin-top:10px">${(sig.opciones || []).length ? `<button class="sm" data-a="comi" data-id="${esc(sig.id)}">✓ Plan</button>` : ''}<button class="sm" data-a="foto" data-m="${esc(sig.id)}" aria-label="Tomar foto de la comida">📷</button><button class="sm" data-a="otro" data-m="${esc(sig.id)}">Otra cosa</button><span class="sp"></span><button class="sm ghost" data-a="omiti" data-id="${esc(sig.id)}">✗ No la comí</button></div>${sig.nota ? `<div class="nota" style="margin-top:10px;font-size:12px">ℹ️ ${esc(sig.nota)}</div>` : ''}</div>`;
+      if (sig) h += `<div class="next"><div class="row"><span class="tag">${sig.hora && sig.hora < ahoraHM() ? 'Pendiente' : 'Sigue'} · ${esc(sig.hora || '')}</span><span class="sp"></span><span class="mut">${esc(sig.kcal)} kcal${sig.proteina_g ? ' · ' + esc(sig.proteina_g) + ' g prot' : ''}</span></div><h2>${esc(sig.comida)}</h2>${opcionesHTML(sig)}${(sig.opciones || []).length ? '' : `<div style="margin:8px 0">${horaIn(sig.id)}</div><button class="pri" style="width:100%;margin-bottom:8px" data-a="comi" data-id="${esc(sig.id)}">✓ Ya comí esto</button>`}<div class="row" style="gap:6px;margin-top:10px">${(sig.opciones || []).length ? `<button class="sm" data-a="comi" data-id="${esc(sig.id)}">✓ Plan</button>` : ''}<button class="sm" data-a="foto" data-m="${esc(sig.id)}" aria-label="Tomar foto de la comida">📷</button><span class="sp"></span><button class="sm ghost" data-a="omiti" data-id="${esc(sig.id)}">✗ No la comí</button></div>${sig.nota ? `<div class="nota" style="margin-top:10px;font-size:12px">ℹ️ ${esc(sig.nota)}</div>` : ''}</div>`;
       else h += `<div class="aviso ok"><span class="ai">🎉</span><span>Completaste todas las comidas de hoy.</span></div>`;
       const resto = P.filter(p => !sig || p.id !== sig.id);
       if (resto.length) {
         h += `<h2>El resto de tu día</h2><div class="card lista">`;
         resto.forEach(p => {
           const reg = R.filter(r => r.momento === p.id), hecho = reg.length, kr = suma(reg).k, omit = hecho && reg.every(r => r.omitida);
-          h += `<details class="dl ${hecho ? 'hecho' : ''} ${omit ? 'omit' : ''}"><summary><span class="dot">${omit ? '✗' : hecho ? '✓' : ''}</span><span class="sp"><b>${esc(p.comida)}</b><span class="mut"> · ${esc(p.hora || '')}${p.dias === 'gym' ? ' · gym' : ''}</span></span><span class="mut">${omit ? 'no se cumplió' : hecho ? r0(kr) + ' kcal' + (reg.some(r => r.aprox) ? ' ~' : '') : esc(p.kcal) + ' kcal'}</span></summary><div class="dd">${opcionesHTML(p)}<div class="row" style="margin-top:8px">${hecho ? `<button class="sm ghost" data-a="deshacer" data-id="${esc(p.id)}">Deshacer</button>` : `<div style="width:100%;margin-bottom:6px">${horaIn(p.id)}</div><button class="pri sm" data-a="comi" data-id="${esc(p.id)}">✓ Ya comí esto</button><button class="sm" data-a="foto" data-m="${esc(p.id)}" aria-label="Tomar foto de la comida">📷</button><button class="sm" data-a="otro" data-m="${esc(p.id)}">Otra cosa</button><button class="sm ghost" data-a="omiti" data-id="${esc(p.id)}">✗ No se cumplió</button>`}</div></div></details>`;
+          h += `<details class="dl ${hecho ? 'hecho' : ''} ${omit ? 'omit' : ''}"><summary><span class="dot">${omit ? '✗' : hecho ? '✓' : ''}</span><span class="sp"><b>${esc(p.comida)}</b><span class="mut"> · ${esc(p.hora || '')}${p.dias === 'gym' ? ' · gym' : ''}</span></span><span class="mut">${omit ? 'no se cumplió' : hecho ? r0(kr) + ' kcal' + (reg.some(r => r.aprox) ? ' ~' : '') : esc(p.kcal) + ' kcal'}</span></summary><div class="dd">${opcionesHTML(p)}<div class="row" style="margin-top:8px">${hecho ? `<button class="sm ghost" data-a="deshacer" data-id="${esc(p.id)}">Deshacer</button>` : `<div style="width:100%;margin-bottom:6px">${horaIn(p.id)}</div><button class="pri sm" data-a="comi" data-id="${esc(p.id)}">✓ Ya comí esto</button><button class="sm" data-a="foto" data-m="${esc(p.id)}" aria-label="Tomar foto de la comida">📷</button><button class="sm ghost" data-a="omiti" data-id="${esc(p.id)}">✗ No se cumplió</button>`}</div></div></details>`;
         });
         h += '</div>';
       }
