@@ -1,6 +1,6 @@
 # Registro rápido de comidas (Hungry) · Fase 1 · Investigación (4 cajas)
 
-Fecha: 2026-11-30 · Estado: borrador, espera "APRUEBO fase 1". Fase 0 aprobada por Luis el 2026-11-30 (ingredientes por separado, tus 3 comidas + "Otra", más alimentos, aproximado está bien).
+Fecha: 2026-11-30 · Estado: respondidas las 3 preguntas; espera "APRUEBO fase 1". Fase 0 aprobada por Luis el 2026-11-30 (ingredientes por separado, tus 3 comidas + "Otra", más alimentos, aproximado está bien).
 
 ## Caja 1 · Cómo lo hacen otras apps de registro de comida
 Evidencia sobre todo cualitativa (documentación de las apps y foros de usuarios), no estudios.
@@ -47,5 +47,10 @@ Evidencia sobre todo cualitativa (documentación de las apps y foros de usuarios
 2. ¿Autorizas que revise la licencia de la tabla mexicana del INCMNSZ en el navegador para decidir si se usa?
 3. ¿Los alimentos propios que agregues deben **quedarse solo en tu cuenta** (propuesta) o quieres poder compartirlos?
 
+## Respuestas de Luis (2026-11-30: "Uso tus propuestas")
+- **Alimentos propios:** quedan **solo en su cuenta**.
+- **Licencia del INCMNSZ:** la revisé en el navegador: la página de descarga (`nutricion-siagro.conabio.gob.mx`) **exige registrarse con cuenta** para descargar los datos y no muestra la licencia. Crear la cuenta lo hace Luis, no Claude. **Mientras tanto no se copia nada de esa tabla**; se usa USDA y los alimentos propios.
+- **Lista de 15 a 20 alimentos que come seguido:** **pendiente de que Luis la mande** (se puede mandar en la Fase 2 o 5; no bloquea la aprobación).
+
 ## Siguiente
-Contestar y escribir **"APRUEBO fase 1"**; después la Fase 2 (planos: datos, reglas, 5 pruebas de éxito).
+Escribir **"APRUEBO fase 1"**; después la Fase 2 (planos: datos, reglas, 5 pruebas de éxito).
