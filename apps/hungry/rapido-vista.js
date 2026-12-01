@@ -74,7 +74,7 @@
 #rapido .rp-toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
 #rapido .rp-toast button{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--bg);font-weight:700;text-decoration:underline}
 #rapido .rp-wrap{max-width:640px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:12px}
-.rp-open{width:100%;min-height:52px;font-size:17px;font-weight:700;margin:8px 0}`;
+#rapido [hidden]{display:none!important}`;
     document.head.appendChild(s);
   }
 
@@ -85,9 +85,10 @@
   const nombreMom = id => (momentos().find(m => m.id === id) || { n: 'Otra' }).n;
   const defaultUnidad = id => R.cantidadDe(hab(), id);
 
-  function abrir() {
+  function abrir(mom) {
     estilos(); cat = R.catalogo();
-    S = { mom: R.momentoPorHora(plan(), hhmm()), tab: 'siempre', q: '', tray: [], formAbierto: false, ultimo: null };
+    const ids = momentos().map(m => m.id);
+    S = { mom: mom && ids.includes(mom) ? mom : mom === 'extra' ? 'extra' : R.momentoPorHora(plan(), hhmm()), manual: false, tab: 'siempre', q: '', tray: [], formAbierto: false, ultimo: null };
     cerrar(true);
     const el = document.createElement('div'); el.id = 'rapido'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Qué comí');
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
@@ -137,7 +138,7 @@
   function totales() { const items = S.tray.map(it => it.propio ? { propio: it.propio, qty: it.qty } : { id: it.id, qty: it.qty }); return R.calcular(items, cat, R.propios()); }
   function hoyHtml() {
     const l = HG.regHoy ? HG.regHoy() : []; if (!l.length) return '<p class="sub" style="margin:4px 0">Todavía no registras nada hoy.</p>';
-    return l.map(r => `<div class="rp-reg"><div><b>${esc(nombreMom(r.momento))}</b> · ${esc(r.nombre || '')}<div class="sub">≈ ${r.kcal || 0} kcal · ${r.prot || 0} g prot</div></div>${r.origen === 'rapido' ? `<button type="button" data-rp="del" data-id="${esc(r.id)}">Deshacer</button>` : ''}</div>`).join('');
+    return l.map(r => `<div class="rp-reg"><div><b>${esc(nombreMom(r.momento))}</b> · ${esc(r.nombre || '')}<div class="sub">≈ ${r.kcal || 0} kcal · ${r.prot || 0} g prot</div></div>${(r.origen === 'rapido' || r.origen === 'manual') ? `<button type="button" data-rp="del" data-id="${esc(r.id)}">Deshacer</button>` : ''}</div>`).join('');
   }
   function pintar() {
     const el = $('#rapido'); if (!el) return;
@@ -154,6 +155,8 @@
 <div class="rp-tabs" role="group" aria-label="Qué mostrar">${tabs.map(t => `<button type="button" data-rp="tab" data-t="${esc(t[0])}" aria-pressed="${S.tab === t[0] && !S.q}">${esc(t[1])}</button>`).join('')}</div>
 <div class="rp-grid">${grid()}</div>
 <button type="button" class="rp-mas" data-rp="mas-prop">+ Agregar un alimento propio</button>
+<button type="button" class="rp-mas" data-rp="mas-manual">Escribir calorías a mano</button>
+<div class="rp-form" id="rp-fm" ${S.manual ? '' : 'hidden'}><label>¿Qué comiste?<input id="rp-mn" type="text"></label><div class="rp-dos"><label>Calorías<input id="rp-mk" type="number" inputmode="decimal"></label><label>Proteína (g)<input id="rp-mp" type="number" inputmode="decimal"></label></div><button type="button" class="pri rp-go" data-rp="guardar-manual">Registrar</button><span class="sub">Aproximado, a tu criterio.</span></div>
 <div class="rp-form" ${S.formAbierto ? '' : 'hidden'}><label>Nombre<input id="rp-pn" type="text" placeholder="Ej. Barra de proteína"></label><label>Porción que comes<input id="rp-pp" type="text" placeholder="Ej. 1 barra"></label>
 <div class="rp-dos"><label>Calorías (por porción)<input id="rp-pk" type="number" inputmode="decimal"></label><label>Proteína (g)<input id="rp-pr" type="number" inputmode="decimal"></label></div>
 <button type="button" class="pri rp-go" data-rp="guardar-prop">Guardar mi alimento</button><span class="sub">Solo queda en tu cuenta.</span></div></section>
@@ -162,6 +165,7 @@
 <div class="rp-bar"><div class="in"><div class="rp-tot"><b>≈ ${T.k} kcal</b><span>${S.tray.length ? T.pr + ' g de proteína · ' + S.tray.length + (S.tray.length === 1 ? ' alimento' : ' alimentos') : 'elige algo para empezar'}</span></div><button type="button" class="pri rp-go" data-rp="guardar" ${S.tray.length && T.items.length ? '' : 'disabled'}>Guardar</button></div></div>
 ${S.ultimo ? `<div class="rp-toast" role="status"><span>${esc(S.ultimo.txt)}</span>${S.ultimo.id ? '<button type="button" data-rp="del" data-id="' + esc(S.ultimo.id) + '">Deshacer</button>' : ''}</div>` : ''}`;
     if (S.formAbierto) { const f = el.querySelector('.rp-form'); if (f) f.hidden = false; }
+    if (S.manual) { const f = $('#rp-fm'); if (f) f.hidden = false; }
     if (foco) { const i = $('#rp-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
   function aviso(txt, id) { S.ultimo = { txt, id }; pintar(); clearTimeout(toastT); toastT = setTimeout(() => { if (S) { S.ultimo = null; pintar(); } }, 6000); }
@@ -184,6 +188,12 @@ ${S.ultimo ? `<div class="rp-toast" role="status"><span>${esc(S.ultimo.txt)}</sp
     else if (k === 'menos' && it) { it.qty -= 1; if (it.qty <= 0) S.tray = S.tray.filter(t => t !== it); }
     else if (k === 'var' && it) { const l = R.FAMILIAS[R.familiaDe(it.id)], i = l.indexOf(it.id); it.id = l[(i + 1) % l.length]; return aviso('Listo: la próxima vez saldrá ' + cat[it.id].n.toLowerCase().replace(/ \(.*\)/, '') + '.', null); }
     else if (k === 'mas-prop') S.formAbierto = !S.formAbierto;
+    else if (k === 'mas-manual') S.manual = !S.manual;
+    else if (k === 'guardar-manual') {
+      const kc = Number($('#rp-mk').value); if (!(kc > 0)) return aviso('Pon las calorías.', null);
+      const r = HG.guardarRegistro({ momento: S.mom, nombre: ($('#rp-mn').value || 'Comida').trim(), kcal: Math.round(kc), prot: Math.round(Number($('#rp-mp').value) || 0), aprox: true, origen: 'manual', items: [] });
+      S.manual = false; return aviso('Registrado: ≈ ' + Math.round(kc) + ' kcal', r.id);
+    }
     else if (k === 'guardar-prop') {
       const r = R.guardarPropio({ n: $('#rp-pn').value, pl: $('#rp-pp').value, k: $('#rp-pk').value, pr: $('#rp-pr').value });
       if (r.error) return aviso(r.error + '.', null);
@@ -201,16 +211,7 @@ ${S.ultimo ? `<div class="rp-toast" role="status"><span>${esc(S.ultimo.txt)}</sp
   }
   function entrada(e) { if (e.target.id === 'rp-q') { S.q = e.target.value; pintar(); } }
 
-  // El botón de entrada: arriba de Hoy y de Registro (se inserta después de pintar la pantalla, sin tocar app.js)
-  const render0 = HG.render;
-  HG.render = function () {
-    render0.apply(this, arguments);
-    try {
-      const app = $('#app'); if (!app || !(HG.tab === 'hoy' || HG.tab === 'registro') || app.querySelector('.rp-open') || !window.HDB || !HDB.sesion()) return;
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'pri rp-open'; b.dataset.rpOpen = '1'; b.textContent = '🍽️ Qué comí';
-      const h = app.firstElementChild; if (h) h.after(b); else app.prepend(b);
-    } catch (e) { }
-  };
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-rp-open]')) { estilos(); abrir(); } });
+  // "Otra cosa" de cada comida (y "Qué comí" en Registro) abre esta pantalla con esa comida ya elegida: es la ÚNICA puerta, sin botón extra arriba.
+  HG.acc.otro = b => abrir(b && b.dataset ? b.dataset.m : '');
   HG.abrirRapido = abrir;
 })();
