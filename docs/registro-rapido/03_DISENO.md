@@ -1,6 +1,6 @@
 # Registro rápido de comidas (Hungry) · Fase 3 · Diseño pantalla por pantalla (borrador del 2026-11-30)
 
-Estado: espera "APRUEBO fase 3". Fase 2 aprobada por Luis el 2026-11-30. **Prototipo interactivo** (Artifact privado): https://claude.ai/artifact/1VyRqd5cWqScv81ud7jA4k · copia de referencia: `prototipo-que-comi.html` (misma carpeta). Usa el catálogo real de Hungry (303 alimentos) y datos de ejemplo; **nada se guarda de verdad**.
+Estado: **FASE 3 APROBADA por Luis el 2026-11-30 ("APRUEBO fase 3").** Las 3 decisiones pendientes no se contestaron: **se adoptan las propuestas** (momento puesto por la hora, fichas de cantidad 1·2·3·4·6, huevo revuelto primero); Luis puede cambiarlas cuando quiera. Prueba de éxito 1 queda en **7 toques la primera vez y 4 la segunda**. Fase 2 aprobada por Luis el 2026-11-30. **Prototipo interactivo** (Artifact privado): https://claude.ai/artifact/1VyRqd5cWqScv81ud7jA4k · copia de referencia: `prototipo-que-comi.html` (misma carpeta). Usa el catálogo real de Hungry (303 alimentos) y datos de ejemplo; **nada se guarda de verdad**.
 
 ## Pantalla "Qué comí" (se abre desde Hungry; un solo flujo, de arriba abajo)
 1. **Momento.** Fichas: tus 3 comidas del plan (con su hora) y **Otra**. **Ya viene puesta la que toca por la hora**, así no cuesta un toque. Sin plan (aún no haces el cuestionario) solo aparece "Otra".
