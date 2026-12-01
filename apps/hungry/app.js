@@ -362,7 +362,7 @@
   HG.vistas.registro = function () {
     const modo = HG.sub.rmodo || 'hoy';
     let h = `<div class="row"><h1 class="sp">Registro</h1>${pill()}</div>`;
-    h += `<div class="acts"><button data-a="foto" data-m=""><b>📷</b>Foto</button><button data-a="otro" data-m=""><b>🔎</b>Buscar</button><button data-a="sicomi"><b>✓</b>Sí comí</button></div>`;
+    h += `<div class="acts"><button data-a="foto" data-m=""><b>📷</b>Foto</button><button data-a="otro" data-m=""><b>🍽️</b>Qué comí</button><button data-a="sicomi"><b>✓</b>Sí comí</button></div>`;
     const pend = HG.fotosPend || [];
     if (pend.length) h += `<h3>Fotos por confirmar</h3>${pend.map(f => `<div class="card"><div class="row"><img src="${f.mini}" alt="Foto de la comida" width="56" height="56" style="border-radius:10px;object-fit:cover"><div class="sp"><b>${f.res ? 'Análisis listo' : 'Esperando análisis'}</b><div class="nota">${f.err ? esc(f.err) : f.res ? (f.res.items || []).length + ' alimentos detectados' : 'Se analiza cuando haya internet'}</div></div></div><div class="row" style="margin-top:6px">${f.res ? `<button class="pri sm" data-a="fconf" data-id="${f.id}">Revisar y guardar</button>` : `<button class="sm" data-a="fanal" data-id="${f.id}">Analizar ahora</button>`}<button class="sm bad" data-a="fdesc" data-id="${f.id}">Descartar</button></div></div>`).join('')}`;
     const R = regHoy(); h += `<h3>Lo que llevas hoy</h3>`;
