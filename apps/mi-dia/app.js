@@ -863,7 +863,7 @@ function registrar(v, r) {
     } catch (e) { }
     tarjetaEntendi(nota, r, comoProy);
   }
-  enviarNotasTarea().then(() => enviarPendientes());
+  enviarNotasTarea().then(e => { if (e !== 'ok') avisoTarea(e); return enviarPendientes(); });
 }
 // Tarjeta "Entendí": 8 segundos sobre la barra, con las fichas de lo entendido y Deshacer. Lo apagado quedó por defecto.
 let _entT = null;
@@ -927,15 +927,30 @@ async function enviarNotasLog() {
 }
 async function enviarNotasTarea() {
   est.notasTarea = (est.notasTarea || []).filter(n => !(n.enviada && Date.now() - n.ts > 7 * 864e5));   // limpia lo viejo ya enviado
-  if (!(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
-  for (const n of est.notasTarea.filter(x => !x.enviada)) {
+  const pend = () => est.notasTarea.filter(x => !x.enviada);
+  if (!pend().length) { await enviarNotasLog(); return 'ok'; }
+  // Sin sesión o sin internet la tarea NO está en tu cuenta: se dice claro, se pide entrar y se reintenta sola.
+  if (navigator.onLine === false) { tareaReintento(); return 'offline'; }
+  if (!(window.SB && SB.activo() && SB.conSesion())) { if (window.SB && SB.activo()) SB.pedirLogin('Entra para guardar tus tareas en tu cuenta'); return 'nosesion'; }
+  let estado = 'ok';
+  for (const n of pend()) {
     try {
       await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', proyecto: '', origen: 'nota app ' + hoyKey() });
       n.enviada = true;
-    } catch (e) { break; }   // sin internet o sin sesión: queda en cola
+    } catch (e) { estado = e && e.code === 'nosesion' ? 'nosesion' : 'error'; break; }
   }
   await enviarNotasLog();
   guardar();
+  if (estado !== 'ok') { tareaReintento(); if (estado === 'nosesion' && window.SB && SB.activo()) SB.pedirLogin('Tu sesión venció. Entra para guardar tus tareas'); }
+  return estado;
+}
+// Reintento cada 5 s mientras haya tareas sin subir
+let _tarRe = null;
+function tareaReintento() { if (_tarRe) return; _tarRe = setTimeout(async () => { _tarRe = null; if ((est.notasTarea || []).some(n => !n.enviada) && window.SB && SB.conSesion() && navigator.onLine !== false) { await enviarNotasTarea(); } }, 5000); }
+// Mensaje honesto tras crear una tarea: ¿ya está en tu cuenta o solo en este aparato?
+function avisoTarea(estado) {
+  const m = { ok: 'Guardada en tu cuenta ✓', nosesion: 'Solo en este aparato: entra a tu cuenta para guardarla', offline: 'Solo en este aparato: sin internet, se guardará sola', error: 'No se pudo guardar en tu cuenta; reintento solo' };
+  toast(m[estado] || m.error);
 }
 // ---------- anotar: un botón redondo. 🎤 dicta a texto · ➤ guarda cuando ya hay texto · ⏹ detiene ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1306,12 +1321,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !r
 enviarPendientes();
 setInterval(() => { if (revisaDia()) return; if (!menuAbierto && !planAbierto && vistaSel !== 'proy' && vistaSel !== 'sal' && !document.querySelector('details[open]')) proyRenderSeguro(); }, 60000);
 setInterval(pintaSol, 60000);   // el sol se mueve aunque haya algo abierto
-// Mi día y Hungry se hablan en menos de 1 minuto: con la app a la vista se revisa tu cuenta cada 45 s (sin tocar lo que estés editando)
+// Mi día y Hungry se hablan en menos de 1 minuto: con la app a la vista se revisa tu cuenta cada 5 s (sin tocar lo que estés editando)
 setInterval(async () => {
   if (document.hidden || planAbierto || menuAbierto || !(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
   if (document.querySelector('details[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
   try { await enviarCompras(); await enviarRegistros(); await enviarNotasTarea(); datos = await desdeSupabase(); safe.set('tablero-datos', datos); aplicaComido(); render(); } catch (e) { }
-}, 45000);
+}, 5000);
 datos = safe.get('tablero-datos', datos);
 render();
 actualizar(false);
