@@ -841,12 +841,12 @@ function registrar(v, r) {
   const id = 'n' + Date.now().toString(36);
   // Notas inteligentes (5.1): reglas fijas entienden fecha, hora, duración y prioridad. Si algo falla, queda como antes (valores por defecto).
   const nota = { id, titulo: (r && r.titulo ? r.titulo : v).slice(0, 200), original: v.slice(0, 400), ts: Date.now(), enviada: false };
-  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, area: r.area || '', tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: (r.dudas.length || r._despues) ? 'por_revisar' : (r._preguntada ? 'preguntada' : 'entendida') });
+  if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, area: r.area || '', trabajo: !!r.trabajo, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: (r.dudas.length || r._despues) ? 'por_revisar' : (r._preguntada ? 'preguntada' : 'entendida') });
   const comoProy = r && (r.tipo === 'proyecto' || r.tipo === 'idea') && typeof proyGuardaDoc === 'function' && typeof iniSlug === 'function';
   if (comoProy) {
     const usados = new Set(proyLista().map(p => p.id)); let pid = iniSlug(nota.titulo), k = 2; const base = pid; while (usados.has(pid)) pid = base + '-' + (k++);
     const idea = r.tipo === 'idea';
-    proyGuardaDoc({ id: pid, nombre: nota.titulo.slice(0, 80), area: PROY_AREAS.includes(r.area) ? r.area : 'Yo', tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: (PROY_AREAS.includes(r.area) ? r.area : 'Yo') === 'Profesional', siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'nota app ' + hoyKey() });
+    proyGuardaDoc({ id: pid, nombre: nota.titulo.slice(0, 80), area: PROY_AREAS.includes(r.area) ? r.area : 'Yo', tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: !!r.trabajo, siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'nota app ' + hoyKey() });
     _ultimoReg = { id: nota.id, kind: 'proyecto', pid, original: v };
     est.inbox.push({ t: v, ya: pid, yaTipo: 'proyectos', ts: new Date().toISOString(), enviada: false });
   } else {
@@ -870,7 +870,7 @@ let _entT = null;
 function tarjetaEntendi(nota, r, comoProy) {
   let el = $('#entendi'); if (!el) { el = document.createElement('div'); el.id = 'entendi'; el.setAttribute('role', 'status'); $('#cap').appendChild(el); }
   const ch = NotasParse.fichas(r, new Date()).map(f => `<span class="ent-f${f.firme ? '' : ' def'}">${f.ico ? f.ico + ' ' : ''}${esc(f.txt)}</span>`).join('');
-  el.innerHTML = `<div class="ent-t">${esc(nota.titulo)}</div><div class="ent-fs">${ch}</div><div class="ent-p"><span>Listo. Ya está en tu día.</span><button type="button" class="ent-b" data-a="entDeshacer" data-v="${nota.id}">Deshacer</button></div>${comoProy ? '<div class="ent-n">La creé en tu mapa de Proyectos; completa su siguiente paso con ✎ Editar.</div>' : (r.posible_evento ? '<div class="ent-n">Suena a cita: la dejé como tarea con hora; Claude la reconfirma en Calendar.</div>' : (r.area === 'Profesional' ? '<div class="ent-n">Es de trabajo (área Profesional): la dejé como tarea.</div>' : ''))}`;
+  el.innerHTML = `<div class="ent-t">${esc(nota.titulo)}</div><div class="ent-fs">${ch}</div><div class="ent-p"><span>Listo. Ya está en tu día.</span><button type="button" class="ent-b" data-a="entDeshacer" data-v="${nota.id}">Deshacer</button></div>${comoProy ? '<div class="ent-n">La creé en tu mapa de Proyectos; completa su siguiente paso con ✎ Editar.</div>' : (r.posible_evento ? '<div class="ent-n">Suena a cita: la dejé como tarea con hora; Claude la reconfirma en Calendar.</div>' : (r.trabajo ? '<div class="ent-n">Es de trabajo (MegaGen): la dejé como tarea.</div>' : ''))}`;
   el.classList.add('on'); clearTimeout(_entT); _entT = setTimeout(() => el.classList.remove('on'), 8000);
 }
 // Pregunta en pantalla (una a la vez, con botones). "Después" guarda la nota como estaba, marcada por revisar.
@@ -915,7 +915,7 @@ async function entDeshacer(id) {
 // Tareas nuevas anotadas en la app: se ven ya, con o sin internet. Cuando el servidor ya las trae (datos.tareasLista tiene su id) dejan de añadirse aquí.
 function tareasConLocales() {
   const base = datos.tareas || [], hay = new Set(base.map(t => t.id)), srv = new Set((datos.tareasLista || []).map(t => t.id));
-  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', area: n.area || '' }));
+  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', area: n.area || '', trabajo: !!n.trabajo }));
   return loc.length ? base.concat(loc) : base;
 }
 // Bitácora para Claude: notas-log/<id>. Misma cola offline: se manda cuando hay internet y sesión; si falla, queda y se reintenta.
@@ -935,7 +935,7 @@ async function enviarNotasTarea() {
   let estado = 'ok';
   for (const n of pend()) {
     try {
-      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', proyecto: '', area: n.area || '', origen: 'nota app ' + hoyKey() });
+      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', proyecto: '', area: n.area || '', trabajo: !!n.trabajo, origen: 'nota app ' + hoyKey() });
       n.enviada = true;
     } catch (e) { estado = e && e.code === 'nosesion' ? 'nosesion' : 'error'; break; }
   }
