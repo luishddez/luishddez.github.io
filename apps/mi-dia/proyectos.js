@@ -228,10 +228,29 @@ function proyTareasHtml(p) {
   return `<div class="pk">Tareas de este proyecto</div>${l.length ? l.map(t => `<div class="ptar"><span class="ptar-t">${esc(t.titulo)} <small class="nota">· ${esc(PROY_ESTADO_TXT[t.estado] || t.estado)}</small></span><button data-a="tarDesligar" data-v="${esc(t.id)}" aria-label="Quitar la tarea ${esc(t.titulo)} de este proyecto">Quitar</button></div>`).join('') : '<div class="nota">Todavía no tiene tareas ligadas.</div>'}
   ${libres.length ? `<div class="ptar-n"><select id="lig-sel" aria-label="Elegir una tarea para ligar"><option value="">Ligar una tarea…</option>${libres.map(t => `<option value="${esc(t.id)}">${esc(t.titulo)}</option>`).join('')}</select><button data-a="tarLigar" data-v="${esc(p.id)}">Ligar</button></div>` : '<div class="nota">No hay tareas sueltas para ligar.</div>'}`;
 }
+// Eliminar de verdad (a diferencia de Archivar): pide confirmar y necesita internet y sesión. Las tareas que tenía ligadas quedan sueltas.
+let proyElimId = null;
+function proyElimHtml(p) {
+  if (proyElimId === p.id) return `<span class="nota" style="color:var(--warn)">¿Eliminar “${esc(p.nombre)}” para siempre? No se puede deshacer.</span> <button data-a="proyElimSi" data-v="${esc(p.id)}">Sí, eliminar</button><button data-a="proyElimNo">No</button>`;
+  return `<button data-a="proyEliminar" data-v="${esc(p.id)}">🗑 Eliminar</button>`;
+}
+async function proyEliminar(id) {
+  const p = proyPorId(id); if (!p) return;
+  if (!proyConectado()) { toast('Para eliminar necesitas internet y tu sesión iniciada'); return; }
+  try {
+    (typeof proyTareasLista === 'function' ? proyTareasLista() : []).filter(t => t.proyecto === id).forEach(t => proyLigaTarea(t.id, ''));
+    await SB.borrar('proyectos/' + id);
+  } catch (e) { toast('No se pudo eliminar. Intenta de nuevo'); return; }
+  proySetPend(proyPend().filter(x => x.id !== id));
+  datos.proyectos = (datos.proyectos || []).filter(x => x.id !== id); safe.set('tablero-datos', datos);
+  proyMemo = { base: null, firma: '', v: [] };
+  if (proySel === id) proySel = null;
+  proyElimId = null; toast('Eliminado'); if (typeof render === 'function') render();
+}
 function proyTarjetaArchivada(p) {
   return `<section class="pcard" aria-live="polite"><div class="ptop"><div><b class="pt">${esc(p.nombre)}</b><div class="nota">${esc(p.area)} · 🗄 archivado${p.archivado_fecha ? ' el ' + esc(p.archivado_fecha) : ''}</div></div><button class="pcls2" data-a="proyCerrar" aria-label="Cerrar">✕</button></div>
   <div class="nota" style="margin-top:8px">No se borró nada: sale de tus columnas y de Hoy, y vuelve cuando lo recuperes${p.estado_antes ? ` (regresa como “${esc(p.estado_antes)}”)` : ''}. Sin culpa.</div>
-  <div class="acc" style="margin-top:12px"><button class="pri" data-a="proyRecuperar" data-v="${esc(p.id)}">↩ Recuperar</button></div></section>`;
+  <div class="acc" style="margin-top:12px"><button class="pri" data-a="proyRecuperar" data-v="${esc(p.id)}">↩ Recuperar</button>${proyElimHtml(p)}</div></section>`;
 }
 function proyTarjeta(p) {
   if (p.estado === 'archivado') return proyTarjetaArchivada(p);
@@ -246,7 +265,7 @@ function proyTarjeta(p) {
   <div><div class="pk">Potencia · importancia</div><div>${proyCal(p.potencia)} · ${proyCal(p.importancia)}</div></div></div>
   <div class="pk">Se conecta con</div><div>${cons.length ? cons.map(c => `<button class="pfil" data-a="proySel" data-v="${esc(c.id)}">${esc(c.nombre)}</button>`).join(' ') : '<span class="nota">Con nada todavía.</span>'}</div>
   ${proyTareasHtml(p)}
-  <div class="acc" style="margin-top:12px"><button class="pri" data-a="proyEditar">✎ Editar</button><button data-a="proyArchivar" data-v="${esc(p.id)}">🗄 Archivar</button></div></section>`;
+  <div class="acc" style="margin-top:12px"><button class="pri" data-a="proyEditar">✎ Editar</button><button data-a="proyArchivar" data-v="${esc(p.id)}">🗄 Archivar</button>${proyElimHtml(p)}</div></section>`;
 }
 
 // Después de pintar: el mapa conserva dónde lo dejaste (y arranca centrado)
@@ -319,7 +338,11 @@ document.addEventListener('change', e => { const t = e.target, f = t && t.datase
 const proyBloquea = () => { if (proySucio()) { toast('Guarda o cancela tus cambios primero'); return true; } proyBorrador = null; return false; };
 
 function proyAccion(a, v) {
+  if (a !== 'proyEliminar' && a !== 'proyElimSi') proyElimId = null;   // cualquier otro toque cancela la confirmación
   switch (a) {
+    case 'proyEliminar': proyElimId = v; return true;
+    case 'proyElimNo': return true;
+    case 'proyElimSi': proyEliminar(v); return true;
     case 'proyEditar': { const p = proyPorId(proySel); if (!p) return true; proyBorrador = { id: p.id, siguiente_paso: p.siguiente_paso || '', porque: p.porque || '', falta_saber: p.falta_saber || '', estado: PROY_ESTADOS.includes(p.estado) ? p.estado : 'activo', trabajo: !!p.trabajo, potencia: proyNum(p.potencia), importancia: proyNum(p.importancia) }; return true; }
     case 'proyCancelar': proyBorrador = null; return true;
     case 'proyCal': { const [c, n] = String(v).split(':'); if (proyBorrador && (c === 'potencia' || c === 'importancia')) proyBorrador[c] = proyNum(n); return true; }
@@ -339,7 +362,7 @@ function proyAccion(a, v) {
       if (p) proyGuardaDoc({ ...p, ultimo_paso_hecho: p.siguiente_paso || '', ultimo_paso_fecha: hoyKey(), siguiente_paso: '', ultima_vez: hoyKey() });
       celebrar('¡Listo! Ese paso ya cuenta. Anota el siguiente cuando quieras, en Proyectos.', false); return true;
     }
-    case 'proyNuevo': vistaSel = 'ini'; proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '' }; return true;   // el formulario Nuevo vive en el Inicio
+    case 'proyNuevo': vistaSel = 'ini'; proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;   // el formulario Nuevo vive en el Inicio
     case 'proyArchivar': {   // archivar NUNCA borra: guarda el estado de antes para poder recuperarlo
       const p = proyPorId(v); if (!p || p.estado === 'archivado') return true;
       proyGuardaDoc({ ...p, estado: 'archivado', estado_antes: p.estado, archivado_fecha: hoyKey() });
