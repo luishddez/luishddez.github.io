@@ -47,12 +47,13 @@ function iniAccion(a, v) {
     case 'iniArch': iniArchAb = !iniArchAb; if (iniArchAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniParAb = false; } return true;
     case 'iniPar': iniParAb = !iniParAb; if (iniParAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; } return true;
     case 'iniMantener': iniMantener(v); return true;
-    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
+    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
     case 'nfTipo': if (iniNuevo) iniNuevo.tipo = ['idea', 'tarea'].includes(v) ? v : 'proyecto'; return true;
     case 'nfCuando': if (iniNuevo && ['hoy', 'man', 'otro'].includes(v)) iniNuevo.cuando = v; return true;
     case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) { iniNuevo.area = v; iniNuevo.otra = false; } return true;
     case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
+    case 'nfTrabajo': if (iniNuevo) { iniNuevo.trabajo = v === '1'; if (iniNuevo.trabajo && iniNuevo.area === 'Yo' && !iniNuevo.otra) iniNuevo.area = 'Profesional'; } return true;   // MegaGen es de tu vida profesional: se sugiere esa área, pero se puede cambiar
     case 'iniNuevoCrear': return iniCrear();
     case 'bcF': case 'bcH': case 'bcM': case 'bcOk': { const [id, x] = String(v).split('|'); bcAccion(a, id, x); return true; }
   }
@@ -118,14 +119,14 @@ function iniCrear() {
     const hora = /^\d{2}:\d{2}$/.test(n.hora || '') ? n.hora : '', min = Math.max(5, Math.min(480, Math.round(Number(n.min) || 30)));
     const tid = 'n' + Date.now().toString(36);
     est.notasTarea = est.notasTarea || [];
-    est.notasTarea.push({ id: tid, titulo: nombre, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, area, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida' });
+    est.notasTarea.push({ id: tid, titulo: nombre, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, area, trabajo: !!n.trabajo, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida' });
     iniNuevo = null; guardar(); toast('Guardando tu tarea…');
     enviarNotasTarea().then(e => { avisoTarea(e); return enviarPendientes(); });
     return true;
   }
   const usados = new Set(proyLista().map(p => p.id)); let id = iniSlug(nombre), k = 2; const base = id; while (usados.has(id)) id = base + '-' + (k++);
   const idea = n.tipo === 'idea';
-  proyGuardaDoc({ id, nombre, area, tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: area === 'Profesional', siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'app ' + hoyKey() });
+  proyGuardaDoc({ id, nombre, area, tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: !!n.trabajo, siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'app ' + hoyKey() });
   iniNuevo = null; proySel = id; toast(idea ? 'Idea creada. Complétala con ✎ Editar' : 'Proyecto creado. Escribe su siguiente paso con ✎ Editar');
   return true;
 }
@@ -143,7 +144,9 @@ function iniNuevoHtml() {
   <div class="nota" style="margin-top:6px">${que[n.tipo] || ''}</div>
   <div class="pl">Área</div><div class="pfils">${PROY_AREAS.map(a => chip('nfArea', a, esc(a), !n.otra && n.area === a)).join('')}${chip('nfAreaOtra', 'otra', '＋ Otra', !!n.otra)}</div>
   ${n.otra ? `<label class="pl" for="nf-a">Nombre del área nueva</label><input id="nf-a" type="text" data-nf="areaNueva" maxlength="24" autocomplete="off" placeholder="Ej. Familia" value="${esc(n.areaNueva)}">` : ''}
-  <div class="nota" style="margin-top:6px">${n.area === 'Profesional' && !n.otra ? 'Área Profesional = trabajo: ' + (n.tipo === 'tarea' ? 'la tarea sale marcada como de trabajo.' : 'va a la columna Trabajo y a tu horario de 9 a 6.') : ''}</div>
+  <div class="nota" style="margin-top:6px">${n.area === 'Profesional' && !n.otra ? 'Profesional es tu carrera: diplomados, clases, implantes. No es lo mismo que tu trabajo en MegaGen.' : ''}</div>
+  <div class="pl">¿Es de tu trabajo en MegaGen?</div><div class="pfils">${chip('nfTrabajo', '0', 'No', !n.trabajo)}${chip('nfTrabajo', '1', '💼 Sí, es de MegaGen', !!n.trabajo)}</div>
+  <div class="nota" style="margin-top:6px">${n.trabajo ? (n.tipo === 'tarea' ? 'La tarea sale marcada como de trabajo.' : 'Va a la columna Trabajo y a tu horario de 9 a 6.') : 'Si no es de MegaGen, no entra a tu horario de trabajo.'}</div>
   ${cuando}
   <div class="acc" style="margin-top:12px"><button class="pri" data-a="iniNuevoCrear">Crear</button><button data-a="iniNuevoCancel">Cancelar</button></div></section></aside>`;
 }

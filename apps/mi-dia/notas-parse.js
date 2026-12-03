@@ -16,7 +16,7 @@
   function analizar(texto, ahora, areas) {
     ahora = ahora || new Date(); areas = areas || [];
     const original = String(texto || '').trim();
-    const res = { original, titulo: '', tipo: 'tarea', area: '', fecha: '', hora: '', minutos: 30, prioridad: 3, posible_evento: false, dudas: [], entendio: { tipo: false, fecha: false, hora: false, minutos: false, prioridad: false } };
+    const res = { original, titulo: '', tipo: 'tarea', area: '', trabajo: false, fecha: '', hora: '', minutos: 30, prioridad: 3, posible_evento: false, dudas: [], entendio: { tipo: false, fecha: false, hora: false, minutos: false, prioridad: false } };
     if (!original) return res;
     let p = plano(original);
     const cortes = [];                                  // [ini, fin) a quitar del título
@@ -107,6 +107,7 @@
 
     // ---- área (solo importa si es proyecto o idea) ----
     for (const a of areas) { if (a && new RegExp('\\b' + plano(a).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(p)) { res.area = a; break; } }
+    if (res._trabajo) res.trabajo = true;   // "trabajo:" o MegaGen = es de tu trabajo (MegaGen). El área es otra cosa: Profesional solo se sugiere.
     if (!res.area && res._trabajo) { const pro = areas.find(a => a && plano(a) === 'profesional'); if (pro) res.area = pro; }   // "trabajo:" o MegaGen = área Profesional
 
     // ---- posible evento de Calendar (solo una marca; nunca crea eventos) ----
@@ -144,7 +145,7 @@
       { ico: '⏱', txt: r.minutos + ' min', firme: r.entendio.minutos },
       { ico: '⭐', txt: 'Prioridad ' + r.prioridad, firme: r.entendio.prioridad },
       { ico: '', txt: tipo, firme: r.entendio.tipo }
-    ].concat(r.area ? [{ ico: '🏷', txt: r.area, firme: true }] : []);
+    ].concat(r.area ? [{ ico: '🏷', txt: r.area, firme: true }] : []).concat(r.trabajo ? [{ ico: '💼', txt: 'Trabajo', firme: true }] : []);
   }
 
   const API = { analizar, fichas };
