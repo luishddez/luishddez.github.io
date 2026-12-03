@@ -25,11 +25,11 @@
 
     // ---- tipo por prefijo ("idea: …") o por palabra clara ----
     let m = /^\s*(idea|ideas|proyecto|trabajo|tarea)\s*[:\-–]\s*/.exec(p);
-    if (m) { res.tipo = m[1] === 'ideas' ? 'idea' : m[1]; res.entendio.tipo = true; corta(m); }
-    else if (/\bmegagen\b/.test(p)) { res.tipo = 'trabajo'; res.entendio.tipo = true; }
-    else if (/\b(proyecto|idea|trabajo)\b/.test(p)) {
-      const w = /\b(proyecto|idea|trabajo)\b/.exec(p)[1];
-      res.dudas.push({ campo: 'tipo', q: '¿Qué es esto?', op: [{ t: '💼 Trabajo', v: 'trabajo' }, { t: '🚀 Proyecto', v: 'proyecto' }, { t: '💡 Idea', v: 'idea' }, { t: '📌 Tarea', v: 'tarea' }] });
+    if (m) { if (m[1] === 'trabajo') { res.tipo = 'tarea'; res._trabajo = true; } else res.tipo = m[1] === 'ideas' ? 'idea' : m[1]; res.entendio.tipo = true; corta(m); }
+    else if (/\bmegagen\b/.test(p)) { res.tipo = 'tarea'; res._trabajo = true; res.entendio.tipo = true; }
+    else if (/\b(proyecto|idea)\b/.test(p)) {
+      const w = /\b(proyecto|idea)\b/.exec(p)[1];
+      res.dudas.push({ campo: 'tipo', q: '¿Qué es esto?', op: [{ t: '📌 Tarea', v: 'tarea' }, { t: '🚀 Proyecto', v: 'proyecto' }, { t: '💡 Idea', v: 'idea' }] });
       res._pista = w;
     }
 
@@ -107,6 +107,7 @@
 
     // ---- área (solo importa si es proyecto o idea) ----
     for (const a of areas) { if (a && new RegExp('\\b' + plano(a).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(p)) { res.area = a; break; } }
+    if (!res.area && res._trabajo) { const pro = areas.find(a => a && plano(a) === 'profesional'); if (pro) res.area = pro; }   // "trabajo:" o MegaGen = área Profesional
 
     // ---- posible evento de Calendar (solo una marca; nunca crea eventos) ----
     res.posible_evento = !!(res.hora && (res.fecha || /\b(reunion|cita|junta|llamada|consulta|entrevista|comida con|cena con)\b/.test(p)));
@@ -122,7 +123,7 @@
     t = t.replace(/[,;]+$/, '').trim();
     if (!t) t = original;
     res.titulo = t.charAt(0).toUpperCase() + t.slice(1);
-    delete res._pista;
+    delete res._pista; delete res._trabajo;
     return res;
   }
 
@@ -143,7 +144,7 @@
       { ico: '⏱', txt: r.minutos + ' min', firme: r.entendio.minutos },
       { ico: '⭐', txt: 'Prioridad ' + r.prioridad, firme: r.entendio.prioridad },
       { ico: '', txt: tipo, firme: r.entendio.tipo }
-    ];
+    ].concat(r.area ? [{ ico: '🏷', txt: r.area, firme: true }] : []);
   }
 
   const API = { analizar, fichas };

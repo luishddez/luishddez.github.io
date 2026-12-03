@@ -47,9 +47,9 @@ function iniAccion(a, v) {
     case 'iniArch': iniArchAb = !iniArchAb; if (iniArchAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniParAb = false; } return true;
     case 'iniPar': iniParAb = !iniParAb; if (iniParAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; } return true;
     case 'iniMantener': iniMantener(v); return true;
-    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '', cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
+    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
-    case 'nfTipo': if (iniNuevo) iniNuevo.tipo = ['idea', 'trabajo', 'tarea'].includes(v) ? v : 'proyecto'; return true;
+    case 'nfTipo': if (iniNuevo) iniNuevo.tipo = ['idea', 'tarea'].includes(v) ? v : 'proyecto'; return true;
     case 'nfCuando': if (iniNuevo && ['hoy', 'man', 'otro'].includes(v)) iniNuevo.cuando = v; return true;
     case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) { iniNuevo.area = v; iniNuevo.otra = false; } return true;
     case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
@@ -104,19 +104,7 @@ const iniSlug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerC
 function iniCrear() {
   const n = iniNuevo, nombre = String(n && n.nombre || '').trim().slice(0, 80);
   if (!nombre) { toast('Ponle un nombre primero'); return true; }
-  if (n.tipo === 'tarea') {   // una tarea suelta (mandado de un paso): entra a Hoy por defecto, va a tareas/<id> igual que las notas
-    const fecha = n.cuando === 'man' ? fechaMas(hoyKey(), 1) : n.cuando === 'otro' ? String(n.fecha || '') : hoyKey();
-    if (n.cuando === 'otro' && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) { toast('Elige el día'); return true; }
-    const hora = /^\d{2}:\d{2}$/.test(n.hora || '') ? n.hora : '', min = Math.max(5, Math.min(480, Math.round(Number(n.min) || 30)));
-    const tid = 'n' + Date.now().toString(36);
-    est.notasTarea = est.notasTarea || [];
-    est.notasTarea.push({ id: tid, titulo: nombre, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida' });
-    iniNuevo = null; guardar(); toast('Guardando tu tarea…');
-    enviarNotasTarea().then(e => { avisoTarea(e); return enviarPendientes(); });
-    return true;
-  }
-  const usados = new Set(proyLista().map(p => p.id)); let id = iniSlug(nombre), k = 2; const base = id; while (usados.has(id)) id = base + '-' + (k++);
-  const idea = n.tipo === 'idea';
+  // Dos preguntas separadas: QUÉ ES (tarea, proyecto o idea) y DE QUÉ ÁREA. Área Profesional = lo de trabajo.
   let area = PROY_AREAS.includes(n.area) ? n.area : 'Yo';
   if (n.otra) {   // área nueva escrita a mano: si ya existe (sin importar mayúsculas) se usa esa
     const txt = String(n.areaNueva || '').trim().replace(/\s+/g, ' ').slice(0, 24);
@@ -124,7 +112,20 @@ function iniCrear() {
     if (txt.toLowerCase() === 'todas') { toast('“Todas” ya es el filtro; ponle otro nombre'); return true; }
     area = PROY_AREAS.find(a => a.toLowerCase() === txt.toLowerCase()) || txt;
   }
-  proyGuardaDoc({ id, nombre, area, tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: n.tipo === 'trabajo', siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'app ' + hoyKey() });
+  if (n.tipo === 'tarea') {   // una acción suelta: entra a Hoy por defecto, va a tareas/<id> igual que las notas
+    const fecha = n.cuando === 'man' ? fechaMas(hoyKey(), 1) : n.cuando === 'otro' ? String(n.fecha || '') : hoyKey();
+    if (n.cuando === 'otro' && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) { toast('Elige el día'); return true; }
+    const hora = /^\d{2}:\d{2}$/.test(n.hora || '') ? n.hora : '', min = Math.max(5, Math.min(480, Math.round(Number(n.min) || 30)));
+    const tid = 'n' + Date.now().toString(36);
+    est.notasTarea = est.notasTarea || [];
+    est.notasTarea.push({ id: tid, titulo: nombre, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, area, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida' });
+    iniNuevo = null; guardar(); toast('Guardando tu tarea…');
+    enviarNotasTarea().then(e => { avisoTarea(e); return enviarPendientes(); });
+    return true;
+  }
+  const usados = new Set(proyLista().map(p => p.id)); let id = iniSlug(nombre), k = 2; const base = id; while (usados.has(id)) id = base + '-' + (k++);
+  const idea = n.tipo === 'idea';
+  proyGuardaDoc({ id, nombre, area, tipo: idea ? 'idea' : 'proyecto', estado: idea ? 'idea semilla' : 'activo', trabajo: area === 'Profesional', siguiente_paso: '', porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'app ' + hoyKey() });
   iniNuevo = null; proySel = id; toast(idea ? 'Idea creada. Complétala con ✎ Editar' : 'Proyecto creado. Escribe su siguiente paso con ✎ Editar');
   return true;
 }
@@ -132,14 +133,18 @@ document.addEventListener('input', e => { const t = e.target, f = t && t.dataset
 document.addEventListener('change', e => { const t = e.target, f = t && t.dataset && t.dataset.nf; if (f && iniNuevo && t.type === 'checkbox') iniNuevo[f] = t.checked; });
 function iniNuevoHtml() {
   const n = iniNuevo, chip = (a, v, txt, on) => `<button type="button" class="pfil${on ? ' on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${txt}</button>`;
-  return `<aside class="ipanel" aria-label="Nuevo"><section class="pcard pform"><div class="ptop"><div><b class="pt">＋ Nuevo</b><div class="nota">Lo demás lo llenas después con ✎ Editar. Nada de esto se borra.</div></div><button class="pcls2" data-a="iniNuevoCancel" aria-label="Cerrar">✕</button></div>
-  <label class="pl" for="nf-n">Nombre</label><input id="nf-n" type="text" data-nf="nombre" maxlength="80" autocomplete="off" placeholder="Cómo lo llamas" value="${esc(n.nombre)}">
-  <div class="pl">Qué es</div><div class="pfils">${chip('nfTipo', 'proyecto', '🚀 Proyecto', n.tipo === 'proyecto')}${chip('nfTipo', 'idea', '💡 Idea', n.tipo === 'idea')}${chip('nfTipo', 'trabajo', '💼 Trabajo', n.tipo === 'trabajo')}${chip('nfTipo', 'tarea', '📌 Tarea', n.tipo === 'tarea')}</div>
-  ${n.tipo === 'tarea' ? `<div class="pl">Cuándo</div><div class="pfils">${chip('nfCuando', 'hoy', 'Hoy', n.cuando === 'hoy')}${chip('nfCuando', 'man', 'Mañana', n.cuando === 'man')}${chip('nfCuando', 'otro', 'Otro día', n.cuando === 'otro')}</div>
+  const que = { tarea: 'Una sola acción, con día y hora. Aparece en Hoy y se tacha al terminar.', proyecto: 'Algo con varios pasos. Se le anota un siguiente paso.', idea: 'Una semilla. Todavía no es un proyecto; se evalúa después.' };
+  const cuando = n.tipo === 'tarea' ? `<div class="pl">Cuándo</div><div class="pfils">${chip('nfCuando', 'hoy', 'Hoy', n.cuando === 'hoy')}${chip('nfCuando', 'man', 'Mañana', n.cuando === 'man')}${chip('nfCuando', 'otro', 'Otro día', n.cuando === 'otro')}</div>
   ${n.cuando === 'otro' ? `<label class="pl" for="nf-f">Día</label><input id="nf-f" type="date" data-nf="fecha" value="${esc(n.fecha)}">` : ''}
-  <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Hora (opcional) <input type="time" data-nf="hora" value="${esc(n.hora)}"></label><label>Minutos <input type="number" min="5" max="480" step="5" data-nf="min" value="${esc(n.min)}" style="width:90px"></label></div>
-  <div class="nota" style="margin-top:6px">Se guarda en tu lista de tareas y aparece en Hoy. No crea un proyecto.</div>` : `<div class="pl">Área</div><div class="pfils">${PROY_AREAS.map(a => chip('nfArea', a, esc(a), !n.otra && n.area === a)).join('')}${chip('nfAreaOtra', 'otra', '＋ Otra', !!n.otra)}</div>`}
-  ${n.tipo !== 'tarea' && n.otra ?`<label class="pl" for="nf-a">Nombre del área nueva</label><input id="nf-a" type="text" data-nf="areaNueva" maxlength="24" autocomplete="off" placeholder="Ej. Familia" value="${esc(n.areaNueva)}">` : ''}
+  <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Hora (opcional) <input type="time" data-nf="hora" value="${esc(n.hora)}"></label><label>Minutos <input type="number" min="5" max="480" step="5" data-nf="min" value="${esc(n.min)}" style="width:90px"></label></div>` : '';
+  return `<aside class="ipanel" aria-label="Nuevo"><section class="pcard pform"><div class="ptop"><div><b class="pt">＋ Nuevo</b><div class="nota">Dos preguntas: qué es y de qué área. Lo demás lo llenas después con ✎ Editar.</div></div><button class="pcls2" data-a="iniNuevoCancel" aria-label="Cerrar">✕</button></div>
+  <label class="pl" for="nf-n">Nombre</label><input id="nf-n" type="text" data-nf="nombre" maxlength="80" autocomplete="off" placeholder="Cómo lo llamas" value="${esc(n.nombre)}">
+  <div class="pl">Qué es</div><div class="pfils">${chip('nfTipo', 'tarea', '📌 Tarea', n.tipo === 'tarea')}${chip('nfTipo', 'proyecto', '🚀 Proyecto', n.tipo === 'proyecto')}${chip('nfTipo', 'idea', '💡 Idea', n.tipo === 'idea')}</div>
+  <div class="nota" style="margin-top:6px">${que[n.tipo] || ''}</div>
+  <div class="pl">Área</div><div class="pfils">${PROY_AREAS.map(a => chip('nfArea', a, esc(a), !n.otra && n.area === a)).join('')}${chip('nfAreaOtra', 'otra', '＋ Otra', !!n.otra)}</div>
+  ${n.otra ? `<label class="pl" for="nf-a">Nombre del área nueva</label><input id="nf-a" type="text" data-nf="areaNueva" maxlength="24" autocomplete="off" placeholder="Ej. Familia" value="${esc(n.areaNueva)}">` : ''}
+  <div class="nota" style="margin-top:6px">${n.area === 'Profesional' && !n.otra ? 'Área Profesional = trabajo: ' + (n.tipo === 'tarea' ? 'la tarea sale marcada como de trabajo.' : 'va a la columna Trabajo y a tu horario de 9 a 6.') : ''}</div>
+  ${cuando}
   <div class="acc" style="margin-top:12px"><button class="pri" data-a="iniNuevoCrear">Crear</button><button data-a="iniNuevoCancel">Cancelar</button></div></section></aside>`;
 }
 // Revisión de parados (2026-11-27): proyectos que llevan mucho sin tocarse. Umbrales: idea 30 días, activo 14, investigación 21.
