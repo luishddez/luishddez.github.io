@@ -111,8 +111,8 @@ function iniCrear() {
     const tid = 'n' + Date.now().toString(36);
     est.notasTarea = est.notasTarea || [];
     est.notasTarea.push({ id: tid, titulo: nombre, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida' });
-    iniNuevo = null; guardar(); toast(fecha === hoyKey() ? 'Tarea creada. Ya está en tu día' : 'Tarea creada para ' + fecha);
-    enviarNotasTarea().then(() => enviarPendientes());
+    iniNuevo = null; guardar(); toast('Guardando tu tarea…');
+    enviarNotasTarea().then(e => { avisoTarea(e); return enviarPendientes(); });
     return true;
   }
   const usados = new Set(proyLista().map(p => p.id)); let id = iniSlug(nombre), k = 2; const base = id; while (usados.has(id)) id = base + '-' + (k++);
