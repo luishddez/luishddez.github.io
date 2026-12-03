@@ -318,7 +318,10 @@ function vistaInicio() {
   const ideas = todos.filter(p => p.estado === 'idea semilla');
   // Personal y rutina: lo de hoy que ya calcula Mi día (comida, gym, cena, súper…) y las tareas, en orden de hora
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
-  const per = rut.filter(i => !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
+  const esT = i => i.tipo === 'tarea' && !!i.trabajo;   // una tarea marcada "es de MegaGen" va a la columna Trabajo (y sigue saliendo en Hoy)
+  const tarT = rut.filter(i => esT(i) && !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
+    .map(i => `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>`);
+  const per = rut.filter(i => !esT(i) && !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
     .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
   // Línea de comida de hoy tomada de resumen/hungry (solo lectura). Si es de ayer, lo dice y no cuenta.
   { const H = datos.temple && datos.temple.hres, hoyS = hoyKey();
@@ -333,19 +336,20 @@ function vistaInicio() {
   per.unshift(`<button class="icd compras${toca ? ' top' : ''}" data-a="iniCompras"><span class="icd-x">🛒 Compras · ${nC ? `${nC} por comprar` : 'nada por comprar'}</span><span class="icd-p">${toca ? 'Hoy toca el súper' : 'Súper: domingo'}</span></button>`);
   // Un anillo por columna, cada uno a su ritmo
   const actT = todos.filter(p => p.estado === 'activo' && p.trabajo), dT = actT.filter(p => hechos[p.id]).length;
-  const rutD = rut.filter(i => hecho(i)).length;
+  const tT = real.filter(esT), nTt = tT.length, nTd = tT.filter(i => hecho(i)).length;   // tareas de trabajo de hoy (hechas y por hacer)
+  const rutD = rut.filter(i => !esT(i) && hecho(i)).length;
   const actP = todos.filter(p => p.estado === 'activo' && !p.trabajo);
   let ph = 0, pt = 0; actP.forEach(p => { const a = proyAvanceLargo(p); if (a) { ph += a.h; pt += a.t; } });
   const listas = ideas.filter(p => proyIdeaN(p) === 3).length;
   const res = {
-    trabajo: iniResumen(iniAnillo(dT, actT.length), `${dT} de ${actT.length} pasos hoy · se reinicia cada día`),
+    trabajo: iniResumen(iniAnillo(dT + nTd, actT.length + nTt), `${dT + nTd} de ${actT.length + nTt} pasos y tareas hoy · se reinicia cada día`),
     proyectos: iniResumen(iniAnillo(ph, pt), pt ? `${Math.round(ph / pt * 100)}% · ${ph} de ${pt} tareas ligadas (avance largo)` : 'Sin medir · liga tareas a tus proyectos'),
     personal: iniResumen(iniAnillo(rutD, rut.length), `${rutD} de ${rut.length} de hoy · se reinicia cada día`),
     ideas: `<div class="icol-r"><span class="nota">${listas ? `${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : 'Sube a Proyectos con 3 datos: por qué, primer paso y qué falta saber'}</span></div>`
   };
   const fk = proyCola(m).trab ? 'trabajo' : 'proyectos';   // la sección del foco: es la que arranca abierta en celular
   const cols = {
-    trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto), 'Sin proyectos de trabajo activos.', res.trabajo, fk),
+    trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto).concat(tarT), 'Sin proyectos ni tareas de trabajo.', res.trabajo, fk),
     proyectos: () => iniColumna('proyectos', 'Proyectos', '🚀', 'var(--k-rut)', proy.map(iniTarjetaProyecto), 'Sin proyectos activos.', res.proyectos, fk),
     personal: () => iniColumna('personal', 'Personal y rutina', '🌿', 'var(--now)', per, 'Nada más por hoy.', res.personal, fk),
     ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea), 'Sin ideas por elegir.', res.ideas, fk)

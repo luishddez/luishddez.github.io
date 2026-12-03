@@ -292,7 +292,7 @@ function construirDia(m, fecha, esHoy, extras) {
   const titulosCal = new Set((datos.calendario || []).filter(e => e.inicio && e.fin && (esHoy ? (!e.fecha || e.fecha === fecha) : e.fecha === fecha)).map(e => normT(e.titulo)));   // solo eventos con hora: los de todo el día ya se resuelven arriba
   todas = todas.filter(t => !titulosCal.has(normT(t.titulo)));
   if (modo === 'ligero') todas = todas.filter(t => t.esencial).slice(0, 1);
-  const marca = t => ({ titulo: t.titulo, tipo: 'tarea', id: t.id, esencial: t.esencial, min: t.min, fac: t.facilitador, deHoy: t.deHoy });
+  const marca = t => ({ titulo: t.titulo, tipo: 'tarea', id: t.id, esencial: t.esencial, min: t.min, fac: t.facilitador, deHoy: t.deHoy, trabajo: !!t.trabajo });
   todas.filter(t => E.hechos[t.id]).forEach(t => items.push({ ini: 0, fin: 0, ...marca(t) }));
   const pospuestas = todas.filter(t => !E.hechos[t.id] && E.oculto[t.id]);
   const pend = todas.filter(t => !E.hechos[t.id] && !E.oculto[t.id]);
@@ -1203,7 +1203,7 @@ function armar(tar, cal, plan, compras, calListo, tpl) {
   return {
     generado: new Date().toISOString(), levantarse: '08:30', temple: tpl || null,
     calendario: calListo || cal.filter(e => normFecha(e.fecha) && e.titulo).map(e => ({ fecha: normFecha(e.fecha), inicio: e.inicio || '', fin: e.fin || '', titulo: e.titulo, todoDia: !(e.inicio && e.fin) })),
-    tareas: tar.filter(t => (t.estado || 'pendiente') === 'pendiente').map(t => ({ id: t.id, titulo: t.titulo, min: Number(t.minutos) || 30, prioridad: Number(t.prioridad) || 3, esencial: /^(s[ií]|true|1)$/i.test(t.esencial), bloque: t.bloque, facilitador: t.facilitador || '', fecha: normFecha(t.fecha), hora: normHora(t.hora) })),
+    tareas: tar.filter(t => (t.estado || 'pendiente') === 'pendiente').map(t => ({ id: t.id, titulo: t.titulo, min: Number(t.minutos) || 30, prioridad: Number(t.prioridad) || 3, esencial: /^(s[ií]|true|1)$/i.test(t.esencial), bloque: t.bloque, facilitador: t.facilitador || '', fecha: normFecha(t.fecha), hora: normHora(t.hora), area: t.area || '', trabajo: t.trabajo === true || /^(s[ií]|true|1)$/i.test(String(t.trabajo)) })),
     plan: plan.filter(p => p.id && p.comida).map(p => ({ id: p.id, comida: p.comida, hora: normHora(p.hora), dias: (p.dias || 'todos').toLowerCase(), que_lleva: p.que_lleva || '', minimo: p.minimo || '', kcal: p.kcal || '', proteina: p.proteina_g || '', minutos: Number(p.minutos) || 15 })),
     compras: compras.filter(c => c.articulo).map(c => ({ articulo: c.articulo, cantidad: c.cantidad_semana || '', para: c.para || '', regla: c.regla || '' })),
     pendientes, objetivos_semana: objetivos, avisos: [], totales: datos.totales
