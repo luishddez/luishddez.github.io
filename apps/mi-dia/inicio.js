@@ -180,7 +180,7 @@ function iniParHtml() {
 function iniArchHtml() {
   const l = proyLista().filter(p => p.estado === 'archivado').sort((a, b) => String(b.archivado_fecha || '').localeCompare(String(a.archivado_fecha || '')));
   return `<aside class="ipanel" aria-label="Archivados"><section class="pcard"><div class="ptop"><div><b class="pt">🗄 Archivados</b><div class="nota">Archivar no borra nada. Recuperar los regresa a donde estaban.</div></div><button class="pcls2" data-a="iniArch" aria-label="Cerrar">✕</button></div>
-  ${l.length ? l.map(p => `<div class="ptar"><span class="ptar-t">${esc(p.nombre)} <small class="nota">· ${esc(p.area)}${p.archivado_fecha ? ' · ' + esc(p.archivado_fecha) : ''}</small></span><button data-a="proyRecuperar" data-v="${esc(p.id)}">↩ Recuperar</button></div>`).join('') : '<div class="nota" style="margin-top:8px">Nada archivado todavía.</div>'}</section></aside>`;
+  ${l.length ? l.map(p => `<div class="ptar"><span class="ptar-t">${esc(p.nombre)} <small class="nota">· ${esc(p.area)}${p.archivado_fecha ? ' · ' + esc(p.archivado_fecha) : ''}</small></span><span class="ppar-b"><button data-a="proyRecuperar" data-v="${esc(p.id)}">↩ Recuperar</button>${proyElimHtml(p)}</span></div>`).join('') : '<div class="nota" style="margin-top:8px">Nada archivado todavía.</div>'}</section></aside>`;
 }
 // Secciones plegables en celular (D, 2026-11-27): cada columna se abre o se cierra con su flecha; cerrada deja visible su encabezado y su anillo.
 // Por defecto solo está abierta la sección del foco (Trabajo en horario de trabajo, si no Proyectos). Lo que eliges se recuerda en este aparato. En compu no aplica.
