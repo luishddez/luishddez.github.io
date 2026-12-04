@@ -61,6 +61,9 @@
   function comprado(f, silencio) {
     const x = f.alacena_id && HDB.get('comida/alacena/' + f.alacena_id);
     if (x) { const n = { ...x, ts: Date.now() }; if (x.modo === 'exacto') n.cantidad = r1((Number(x.cantidad) || 0) + (Number(f.reponer) || repo(x))); else n.nivel = 'tengo'; HDB.set('comida/alacena/' + x.id, n); }
+    else if (f.alimento_id && AM[f.alimento_id] && !alacena().some(y => HG.idsDe(y).includes(f.alimento_id))) {   // lo comprado «para un platillo» entra a la alacena
+      const a = AM[f.alimento_id]; HDB.set('comida/alacena/' + f.alimento_id, { id: f.alimento_id, alimento_id: f.alimento_id, nombre: f.articulo, emoji: a.e, modo: 'aprox', nivel: 'tengo', cantidad: 0, unidad: a.u, minimo: 0, categoria: '', pasillo: a.p, donde: '', ts: Date.now() });
+    }
     HDB.del('comida/faltantes/' + f.id);
     if (!silencio) toast('✓ Comprado: ' + f.articulo);
   }
@@ -147,7 +150,7 @@
   const NO_SUG = new Set(['papas-fritas', 'galleta-salada', 'galleta-maria', 'barra-granola', 'palomitas', 'granola', 'cereal-hojuelas', 'tostada', 'mayonesa', 'aceite-coco', 'aceituna', 'coco-rallado', 'mantequilla', 'crema-leche', 'queso-crema', 'queso-parmesano', 'chicharron', 'manteca-cerdo', 'pan-dulce', 'tostada-maiz', 'cajeta', 'leche-condensada', 'crema-agria', 'quesadilla-queso', 'enchiladas-queso', 'taco-res', 'burrito-frijol-res', 'tamal-cerdo', 'tamal-elote', 'arroz-rojo', 'harina-trigo', 'masa-maiz', 'harina-garbanzo', 'chocolate-mesa', 'piloncillo', 'papas-francesa-cong']);
   function equivalente(k, exceso) {
     const gr = exceso ? ['Cereales', 'Grasas'] : ['Cereales', 'Grasas', 'Frutas', 'Lácteos'];
-    const enAl = new Set(alacena().filter(disponible).map(x => x.alimento_id));
+    const enAl = new Set(alacena().filter(disponible).flatMap(x => HG.idsDe(x)));
     let mejor = null;
     A.filter(a => gr.includes(a.g) && !bloqueado(a) && a.por >= 10 && !NO_SUG.has(a.id)).forEach(a => {
       const pk = a.k * a.por / 100; if (pk < 40) return;
@@ -172,7 +175,7 @@
 
   // ---------- platillos con lo que hay en la alacena ----------
   function sugerencias(tipo, kcalObj) {
-    const disp = new Set(alacena().filter(disponible).map(x => x.alimento_id).filter(Boolean));
+    const disp = new Set(alacena().filter(disponible).flatMap(x => HG.idsDe(x)));
     const vp = HG.votosPlatillos ? HG.votosPlatillos() : {};
     return window.HG_PLATILLOS.filter(p => p.t.includes(tipo) && vp[p.id] !== 'no' && !p.i.some(([id]) => bloqueado(AM[id]))).map(p => {
       const m = p.i.reduce((s, [id, g]) => { const n = nut(id, g); return { k: s.k + n.k, pr: s.pr + n.pr, c: s.c + n.c, gr: s.gr + n.gr }; }, { k: 0, pr: 0, c: 0, gr: 0 });
@@ -232,10 +235,24 @@
     return h;
   };
   HG.acc.empezar = () => { HG.tab = 'dieta'; HG.sub.dsec = 'datos'; HG.render(); window.scrollTo(0, 0); };
+  // El régimen usa alimentos cocidos (arroz cocido, pasta cocida…) pero en el súper se compra crudo o seco:
+  // la alacena y las compras llevan el nombre que se compra, y guardan el alimento del régimen en alimento_id/tambien.
+  const COMPRA = { 'huevo-cocido': 'Huevo', 'pollo-pechuga-cocida': 'Pechuga de pollo', 'pollo-muslo-cocido': 'Muslo de pollo', 'res-molida-cocida': 'Carne molida de res', 'cerdo-lomo-cocido': 'Lomo de cerdo', papa: 'Papa', 'papa-cruda': 'Papa', 'camote-cocido': 'Camote', 'nopal-cocido': 'Nopales', 'elote-desgranado': 'Elote', 'avena-cocida': 'Avena en hojuelas', 'arroz-cocido': 'Arroz blanco', 'arroz-crudo': 'Arroz blanco', 'arroz-integral': 'Arroz integral', 'pasta-cocida': 'Pasta', 'pasta-integral': 'Pasta integral' };
+  const nombreCompra = a => { const base = a.n.replace(/ \(.*\)/, ''); return COMPRA[a.id] || (/cocid[oa]s?/i.test(base) ? base.replace(/\s*cocid[oa]s?/i, '') + ' (seco o de lata)' : base); };
+  const idsDe = x => [x.alimento_id].concat(x.tambien || []).filter(Boolean);
+  HG.idsDe = idsDe;
   HG.acc.alregimen = () => {
-    const ya = new Set(alacena().map(x => x.id)); let n = 0;
-    plan().forEach(p => (p.opciones || []).forEach(o => (o.i || []).forEach(([id]) => { const a = AM[id]; if (!a || ya.has(id)) return; ya.add(id); n++; HDB.set('comida/alacena/' + id, { id, alimento_id: id, nombre: a.n.replace(/ \(.*\)/, ''), emoji: a.e, modo: 'aprox', nivel: 'no', cantidad: 0, unidad: a.u, minimo: 0, categoria: '', pasillo: a.p, donde: '', ts: Date.now() }); })));
-    sincronizarFaltantes(); toast(n ? n + ' ingredientes creados: marca los que ya tienes' : 'Ya estaban todos'); HG.tab = 'alacena'; HG.render();
+    const todos = alacena(), porNombre = Object.fromEntries(todos.map(x => [(x.nombre || '').toLowerCase(), x])); let n = 0, ren = 0;
+    todos.forEach(x => { const a = x.id === x.alimento_id && AM[x.id]; if (a && x.nombre === a.n.replace(/ \(.*\)/, '') && nombreCompra(a) !== x.nombre) { const nn = nombreCompra(a); if (!porNombre[nn.toLowerCase()]) { HDB.set('comida/alacena/' + x.id, { ...x, nombre: nn, ts: Date.now() }); ren++; } } });
+    plan().forEach(p => (p.opciones || []).forEach(o => (o.i || []).forEach(([id]) => {
+      const a = AM[id]; if (!a) return;
+      if (alacena().some(x => idsDe(x).includes(id))) return;
+      const nom = nombreCompra(a), x = porNombre[nom.toLowerCase()];
+      if (x) { const nx = { ...x, tambien: [...(x.tambien || []), id], ts: Date.now() }; HDB.set('comida/alacena/' + x.id, nx); porNombre[nom.toLowerCase()] = nx; return; }
+      n++; const nx = { id, alimento_id: id, nombre: nom, emoji: a.e, modo: 'aprox', nivel: 'no', cantidad: 0, unidad: a.u, minimo: 0, categoria: '', pasillo: a.p, donde: '', ts: Date.now() };
+      HDB.set('comida/alacena/' + id, nx); porNombre[nom.toLowerCase()] = nx;
+    })));
+    sincronizarFaltantes(); toast(n || ren ? n + ' ingredientes nuevos' + (ren ? ' · ' + ren + ' renombrados a como se compran' : '') + ': marca los que ya tienes' : 'Ya estaban todos'); HG.tab = 'alacena'; HG.render();
   };
   HG.acc.tab = b => { HG.tab = b.dataset.t; HG.render(); };
   HG.acc.comi = b => {
@@ -263,8 +280,8 @@
     toast('Anotado: ' + s.n); HG.render();
   };
   HG.acc.faltaplato = b => {
-    const s = window.HG_PLATILLOS.find(p => p.id === b.dataset.p), disp = new Set(alacena().filter(disponible).map(x => x.alimento_id));
-    s.i.filter(([id]) => !disp.has(id)).forEach(([id]) => { const a = AM[id]; HDB.set('comida/faltantes/m-' + id, { id: 'm-' + id, articulo: a.n, emoji: a.e, estado: 'falta', pasillo: a.p, categoria: '', donde: '', cantidad_texto: 'comprar', ts: Date.now() }); });
+    const s = window.HG_PLATILLOS.find(p => p.id === b.dataset.p), disp = new Set(alacena().filter(disponible).flatMap(x => HG.idsDe(x)));
+    s.i.filter(([id]) => !disp.has(id)).forEach(([id]) => { const a = AM[id]; HDB.set('comida/faltantes/m-' + id, { id: 'm-' + id, alimento_id: id, articulo: nombreCompra(a), emoji: a.e, estado: 'falta', pasillo: a.p, categoria: '', donde: '', cantidad_texto: 'comprar', ts: Date.now() }); });
     toast('Agregado a compras'); HG.render();
   };
 

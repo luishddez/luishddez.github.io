@@ -23,7 +23,7 @@
 
   const macros = i => (i || []).reduce((q, [id, g]) => { const n = nut(id, g); return { k: q.k + n.k, pr: q.pr + n.pr, c: q.c + n.c, gr: q.gr + n.gr }; }, { k: 0, pr: 0, c: 0, gr: 0 });
   const porcion = a => ({ k: r0(a.k * a.por / 100), pr: r0(a.pr * a.por / 100) });
-  const disp = () => new Set(alacena().filter(disponible).map(x => x.alimento_id).filter(Boolean));
+  const disp = () => new Set(alacena().filter(disponible).flatMap(x => HG.idsDe(x)));
   const abierto = (k, def) => { const o = S().rgo || {}; return k in o ? o[k] : !!def; };
   const chips = m => `<span class="chip">🔥 ${r0(m.k)} kcal</span><span class="chip">💪 ${r0(m.pr)} g proteína</span>`;
 
