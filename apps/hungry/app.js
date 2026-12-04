@@ -227,7 +227,7 @@
       }
     }
     h += `<div class="row" style="margin-top:18px"><h2 class="sp" style="margin:0">🛒 Por comprar</h2>${fal.length ? `<span class="chip w">${fal.length}</span>` : ''}</div>`;
-    h += fal.length ? `<div class="card">${fal.slice(0, 5).map(f => `<div class="it" style="padding:7px 0"><span class="em" style="font-size:20px;width:26px">${esc(f.emoji || '•')}</span><span class="sp">${esc(f.articulo)}</span><span class="mut">${esc(f.cantidad_texto || '')}</span></div>`).join('')}${fal.length > 5 ? `<div class="mut" style="padding-top:6px">y ${fal.length - 5} más…</div>` : ''}<button class="sm" style="margin-top:8px" data-a="tab" data-t="compras">Abrir lista completa</button></div>` : `<div class="card mut">Nada urgente: tu alacena está al día ✨</div>`;
+    h += fal.length ? `<div class="card">${fal.slice(0, 3).map(f => `<div class="it" style="padding:7px 0"><span class="em" style="font-size:20px;width:26px">${esc(f.emoji || '•')}</span><span class="sp">${esc(f.articulo)}</span><span class="mut">${esc(f.cantidad_texto || '')}</span></div>`).join('')}${fal.length > 3 ? `<div class="mut" style="padding-top:6px">y ${fal.length - 3} más…</div>` : ''}<button class="sm" style="margin-top:8px" data-a="tab" data-t="compras">Abrir lista completa</button></div>` : `<div class="card mut">Nada urgente: tu alacena está al día ✨</div>`;
     if (sig) {
       const sg = sugerencias(tipoDe(sig), Number(sig.kcal)).slice(0, 3);
       h += `<details class="ideas"><summary><b>👩‍🍳 Ideas para «${esc(sig.comida)}»</b> <span class="mut">· con lo que hay en tu alacena</span></summary>`;
@@ -254,7 +254,7 @@
       n++; const nx = { id, alimento_id: id, nombre: nom, emoji: a.e, modo: 'aprox', nivel: 'no', cantidad: 0, unidad: a.u, minimo: 0, categoria: '', pasillo: a.p, donde: '', ts: Date.now() };
       HDB.set('comida/alacena/' + id, nx); porNombre[nom.toLowerCase()] = nx;
     })));
-    sincronizarFaltantes(); toast(n || ren ? n + ' ingredientes nuevos' + (ren ? ' · ' + ren + ' renombrados a como se compran' : '') + ': marca los que ya tienes' : 'Ya estaban todos'); HG.tab = 'alacena'; HG.render();
+    sincronizarFaltantes(); toast(n || ren ? n + ' ingredientes nuevos' + (ren ? ' · ' + ren + ' renombrados a como se compran' : '') + ': marca los que ya tienes' : 'Ya estaban todos'); HG.tab = 'comprar'; HG.sub.cmain = n ? 'marcar' : 'alacena'; window.scrollTo(0, 0); HG.render();
   };
   HG.acc.tab = b => { HG.tab = b.dataset.t; HG.render(); };
   HG.acc.comi = b => {
@@ -288,9 +288,11 @@
   };
 
   // ---------- Alacena ----------
+  // «Comprar» junta Lista (lo que falta) y Mi alacena (lo que hay): son lo mismo visto desde dos lados
+  const cabCompra = (v, sub) => { const n = faltantes().filter(f => f.estado === 'falta').length; return `<div class="row"><div class="sp"><h1>Comprar</h1><div class="mut">${sub}</div></div>${pill()}</div><div class="seg"><button data-a="cmain" data-v="lista" class="${v === 'lista' ? 'on' : ''}">🛒 Lista${n ? ' · ' + n : ''}</button><button data-a="cmain" data-v="alacena" class="${v === 'alacena' ? 'on' : ''}">🥫 Mi alacena</button></div>`; };
   HG.vistas.alacena = function () {
     const q = (HG.sub.alq || '').toLowerCase(), f = HG.sub.alf || 'todo', todos = alacena(), nb = todos.filter(baja).length, L = todos.filter(x => (!q || x.nombre.toLowerCase().includes(q)) && (f === 'todo' || baja(x))), cats = categorias();
-    let h = `<div class="row"><div class="sp"><h1>Alacena</h1><div class="mut">${todos.length} artículos · <b style="color:${nb ? 'var(--warn)' : 'var(--ok)'}">${nb} por reponer</b></div></div>${pill()}</div><div class="row" style="margin:10px 0"><input class="sp" style="min-width:120px" aria-label="Buscar en la alacena" placeholder="🔎 Buscar…" data-i="alq" value="${esc(HG.sub.alq || '')}"><button class="pri" data-a="alta">＋ Agregar</button></div><div class="seg"><button data-a="alfil" data-v="todo" class="${f === 'todo' ? 'on' : ''}">Todo</button><button data-a="alfil" data-v="bajo" class="${f === 'bajo' ? 'on' : ''}">Por reponer</button><button data-a="cats">Categorías</button></div>`;
+    let h = `${cabCompra('alacena', todos.length + ' artículos · ' + (nb ? nb + ' por reponer' : 'todo al día'))}<div class="row" style="margin:10px 0"><input class="sp" style="min-width:120px" aria-label="Buscar en la alacena" placeholder="🔎 Buscar…" data-i="alq" value="${esc(HG.sub.alq || '')}"><button class="pri" data-a="alta">＋ Agregar</button></div><div class="row" style="gap:6px">${todos.some(x => x.modo === 'aprox') ? '<button class="sm" data-a="marcar">✅ Marcar lo que tengo</button>' : ''}<button class="sm ghost" data-a="cats">Categorías</button></div>`;
     if (!alacena().length) h += `<div class="vacio"><div class="big">🥫</div><b>Tu alacena está vacía</b><p>Agrega lo que tienes en casa. Si ya armaste tu régimen, puedo crearla desde ahí y tú solo marcas lo que sí tienes.</p><div class="row" style="justify-content:center"><button class="pri" data-a="alta">＋ Agregar</button>${plan().length ? '<button data-a="alregimen">Crear desde mi régimen</button>' : ''}</div></div>`;
     const grupos = {}; L.forEach(x => { const c = (x.categoria && (cats.find(k => k.id === x.categoria) || {}).nombre) || 'Sin categoría'; (grupos[c] = grupos[c] || []).push(x); });
     Object.keys(grupos).sort().forEach(c => {
@@ -360,7 +362,7 @@
   // ---------- Compras ----------
   HG.vistas.compras = function () {
     const modo = HG.sub.cmodo || 'pasillo', F = faltantes().filter(f => f.estado === 'falta'), cats = categorias();
-    let h = `<div class="row"><div class="sp"><h1>Compras</h1><div class="mut">${faltantes().filter(f => f.estado === 'falta').length} por comprar</div></div>${pill()}</div><div class="seg">${[['pasillo', 'Por pasillo'], ['cat', 'Por categoría'], ['tienda', 'Por tienda']].map(([v, t]) => `<button data-a="cmodo" data-v="${v}" class="${modo === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    let h = `${cabCompra('lista', F.length ? F.length + ' por comprar' : 'nada por comprar')}<div class="seg">${[['pasillo', 'Por pasillo'], ['cat', 'Por categoría'], ['tienda', 'Por tienda']].map(([v, t]) => `<button data-a="cmodo" data-v="${v}" class="${modo === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const clave = f => modo === 'pasillo' ? (PASILLOS.includes(f.pasillo) ? f.pasillo : 'Otros') : modo === 'cat' ? ((cats.find(c => c.id === f.categoria) || {}).nombre || 'Sin categoría') : (f.donde || 'Sin tienda definida');
     const g = {}; F.forEach(f => (g[clave(f)] = g[clave(f)] || []).push(f));
     const orden = modo === 'pasillo' ? PASILLOS : Object.keys(g).sort();
@@ -373,6 +375,22 @@
     h += `<div class="row" style="margin-top:10px"><button class="pri" data-a="fmanual">＋ Agregar a la lista</button></div>`;
     return h;
   };
+  function vistaMarcar() {
+    const A2 = alacena().filter(x => x.modo === 'aprox'), tiene = A2.filter(x => x.nivel !== 'no').length, g = {};
+    A2.forEach(x => { const k = PASILLOS.includes(x.pasillo) ? x.pasillo : 'Otros'; (g[k] = g[k] || []).push(x); });
+    let h = `<div class="row"><div class="sp"><h1>¿Qué ya tienes?</h1><div class="mut">Marca lo que hay en casa: lo demás pasa a tu lista de compras</div></div>${pill()}</div><div class="card" style="background:var(--ac2)"><b>${tiene} de ${A2.length}</b> ya los tienes</div>`;
+    PASILLOS.filter(k => g[k]).forEach(k => {
+      h += `<div class="row" style="margin-top:12px"><h3 class="sp" style="margin:0">${esc(k)}</h3><button class="sm ghost" data-a="tengopas" data-p="${esc(k)}">Tengo todo</button></div><div class="card">`;
+      g[k].sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(x => { const t = x.nivel !== 'no'; h += `<label class="it" style="cursor:pointer"><input type="checkbox" style="width:24px;height:24px" data-a="tengo" data-id="${esc(x.id)}" ${t ? 'checked' : ''} aria-label="Tengo ${esc(x.nombre)}"><div class="em">${esc(x.emoji || '🍽️')}</div><div class="sp"><b>${esc(x.nombre)}</b></div></label>`; });
+      h += '</div>';
+    });
+    return h + `<button class="pri" style="width:100%;margin:14px 0" data-a="cmain" data-v="lista">Listo: ver mi lista de compras</button>`;
+  }
+  HG.vistas.comprar = () => HG.sub.cmain === 'marcar' ? vistaMarcar() : HG.sub.cmain === 'alacena' ? HG.vistas.alacena() : HG.vistas.compras();
+  HG.acc.cmain = b => { HG.sub.cmain = b.dataset.v; window.scrollTo(0, 0); HG.render(); };
+  HG.acc.marcar = () => { HG.sub.cmain = 'marcar'; window.scrollTo(0, 0); HG.render(); };
+  HG.acc.tengo = b => { const x = HDB.get('comida/alacena/' + b.dataset.id); if (x) guardarAlacena({ ...x, nivel: x.nivel === 'no' ? 'tengo' : 'no' }); };
+  HG.acc.tengopas = b => { alacena().filter(x => x.modo === 'aprox' && (PASILLOS.includes(x.pasillo) ? x.pasillo : 'Otros') === b.dataset.p && x.nivel === 'no').forEach(x => HDB.set('comida/alacena/' + x.id, { ...x, nivel: 'tengo', ts: Date.now() })); sincronizarFaltantes(); HG.render(); };
   HG.acc.cmodo = b => { HG.sub.cmodo = b.dataset.v; HG.render(); };
   HG.acc.compre = b => { const f = HDB.get('comida/faltantes/' + b.dataset.id); if (f) { comprado(f); HG.render(); } };
   HG.acc.fdel = b => { HDB.del('comida/faltantes/' + b.dataset.id); HG.render(); };
@@ -553,7 +571,7 @@
   };
 
   // ---------- shell ----------
-  const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['alacena', '🥫', 'Alacena'], ['compras', '🛒', 'Compras'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
+  const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['comprar', '🛒', 'Comprar'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
   function login() {
     const crear = HG.sub.lmodo === 'crear';
     return `<div class="row" style="margin:8px 0"><img src="icon.svg" alt="" width="44" height="44" style="border-radius:11px"><h1 style="margin:0">Hungry</h1></div><div class="card"><b>${crear ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</b><div class="nota" style="margin:4px 0 8px">${crear ? 'Tu comida, tu alacena y tu régimen se guardan en tu cuenta y nadie más los ve.' : 'Con tu correo y contraseña.'}</div><input id="l-e" type="email" autocomplete="username" placeholder="Correo"><div style="height:8px"></div><input id="l-p" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" placeholder="Contraseña${crear ? ' (mínimo 6 caracteres)' : ''}">${crear ? '<label class="rgchk" style="margin-top:10px"><input type="checkbox" id="l-ok"> Entiendo que Hungry es una herramienta de apoyo y no sustituye a un médico o nutriólogo.</label>' : ''}<div id="l-m" class="nota" style="min-height:20px;color:var(--warn)"></div><button class="pri" data-a="${crear ? 'registrar' : 'login'}" style="width:100%">${crear ? 'Crear cuenta' : 'Entrar'}</button><div style="text-align:center;margin-top:10px"><button class="ghost" data-a="lmodo" data-v="${crear ? '' : 'crear'}">${crear ? 'Ya tengo cuenta' : 'Soy nuevo: crear cuenta'}</button></div></div>`;
@@ -583,6 +601,7 @@
     if (!HDB.sesion()) { app.innerHTML = login(); $('#tabs').innerHTML = ''; return; }
     pubResumen();
     const ae = document.activeElement; if (ae && app.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.type !== 'checkbox') return;
+    if (HG.tab === 'alacena' || HG.tab === 'compras') { HG.sub.cmain = HG.tab === 'alacena' ? 'alacena' : 'lista'; HG.tab = 'comprar'; }
     if (HG.tab === 'registro') { HG.tab = 'progreso'; HG.sub.pmodo = 'diario'; }
     $('#tabs').innerHTML = TABS.map(([k, e, t]) => `<button data-a="tab" data-t="${k}" class="${HG.tab === k ? 'on' : ''}"><b>${e}</b>${t}</button>`).join('');
     const sy = window.scrollY; app.innerHTML = (HG.vistas[HG.tab] || HG.vistas.hoy)(); window.scrollTo(0, sy);
