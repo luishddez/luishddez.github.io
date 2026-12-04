@@ -143,6 +143,21 @@ h1{letter-spacing:-.4px}
 .dlg-b button{min-height:var(--e-touch,44px);padding:0 var(--e-space-5,24px);border-radius:var(--e-radius-pill,999px);border:1px solid var(--e-line,var(--br));background:transparent;color:var(--tx);font:inherit;font-weight:600}
 .dlg-b .dlg-ok{background:var(--e-accent,var(--ac));border-color:var(--e-accent,var(--ac));color:var(--e-on-accent,var(--bg))}
 .dlg-b button:focus-visible,.dlg-i:focus-visible{outline:var(--e-focus-w,2px) solid var(--e-accent,var(--ac));outline-offset:var(--e-focus-offset,2px)}
+
+/* Régimen */
+.rgres{background:var(--ac2)}.rgq{width:100%;margin:8px 0;padding:11px 12px;border-radius:12px;border:1px solid var(--br);font-size:15px;background:var(--card);color:inherit;box-sizing:border-box}
+.rgf{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.rgf button{flex:0 0 auto;white-space:nowrap;padding:0 12px}
+.rgchk{display:flex;gap:8px;align-items:center;margin:8px 2px;font-size:14px}.rgchk input{width:20px;height:20px}
+details.rgm>summary,details.rgg>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}
+details.rgm>summary::-webkit-details-marker,details.rgg>summary::-webkit-details-marker{display:none}
+details.rgm>summary::after,details.rgg>summary::after{content:"›";transition:transform .15s;color:var(--mut);font-size:20px;margin-left:4px}details[open].rgm>summary::after,details[open].rgg>summary::after{transform:rotate(90deg)}
+.rgh{flex:1}.rgk{font-size:12px;color:var(--mut);text-align:right}
+.rgop{border-top:1px solid var(--br);padding:10px 0 4px;margin-top:8px}.rgot{margin-bottom:4px}
+.rgi{margin:6px 0}.rgr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(127,127,127,.18)}.rgem{font-size:22px;width:28px;text-align:center;flex:none}.rgn{flex:1;font-size:14px}.rgc{font-size:13px;color:var(--mut);text-align:right;flex:none;max-width:42%}.rgr.bloq{opacity:.55}.rgr.bloq .rgn{text-decoration:line-through}.rgr em{font-size:11px;color:var(--bad);font-style:normal}
+.rgp.fav{border-color:var(--ac)}.rge{font-size:30px;margin-right:10px}
+.rga{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--br)}
+.rga.si{background:linear-gradient(90deg,var(--ac2),transparent)}.rga.no b{text-decoration:line-through;opacity:.6}
+.vt{width:44px;height:44px;border-radius:12px;border:1px solid var(--br);background:transparent;font-size:20px;padding:0;filter:grayscale(1);opacity:.55}.vt.on{filter:none;opacity:1;background:var(--ac2);border-color:var(--ac)}.vt.on.no{background:var(--bad2);border-color:var(--bad)}
 </style>
 </head>
 <body>
@@ -154,6 +169,7 @@ h1{letter-spacing:-.4px}
 <script src="rapido-datos.js"></script>
 <script src="app.js"></script>
 <script src="rapido-vista.js"></script>
+<script src="regimen.js"></script>
 <script src="dieta.js"></script>
 <script src="entrevista.js"></script>
 <script src="../shared/feedback.js" data-app="hungry" data-key="mi-dia.auth.v1" data-version="2026-11-24"></script>

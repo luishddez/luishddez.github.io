@@ -173,12 +173,13 @@
   // ---------- platillos con lo que hay en la alacena ----------
   function sugerencias(tipo, kcalObj) {
     const disp = new Set(alacena().filter(disponible).map(x => x.alimento_id).filter(Boolean));
-    return window.HG_PLATILLOS.filter(p => p.t.includes(tipo) && !p.i.some(([id]) => bloqueado(AM[id]))).map(p => {
+    const vp = HG.votosPlatillos ? HG.votosPlatillos() : {};
+    return window.HG_PLATILLOS.filter(p => p.t.includes(tipo) && vp[p.id] !== 'no' && !p.i.some(([id]) => bloqueado(AM[id]))).map(p => {
       const m = p.i.reduce((s, [id, g]) => { const n = nut(id, g); return { k: s.k + n.k, pr: s.pr + n.pr, c: s.c + n.c, gr: s.gr + n.gr }; }, { k: 0, pr: 0, c: 0, gr: 0 });
       const falta = p.i.filter(([id]) => !disp.has(id)).map(([id]) => AM[id].n);
       const g = gustos(), gusta = p.i.filter(([id]) => g[id] === 'si').length;
-      return { p, m, falta, gusta, d: Math.abs(m.k - (kcalObj || m.k)) };
-    }).sort((a, b) => (a.falta.length - b.falta.length) || (b.gusta - a.gusta) || (a.d - b.d));
+      return { p, m, falta, gusta, fav: vp[p.id] === 'si' ? 1 : 0, d: Math.abs(m.k - (kcalObj || m.k)) };
+    }).sort((a, b) => (b.fav - a.fav) || (a.falta.length - b.falta.length) || (b.gusta - a.gusta) || (a.d - b.d));
   }
   HG.sugerencias = sugerencias; HG.tipoDe = tipoDe;
 
@@ -508,7 +509,7 @@
   };
 
   // ---------- shell ----------
-  const TABS = [['hoy', '🍽️', 'Hoy'], ['alacena', '🥫', 'Alacena'], ['compras', '🛒', 'Compras'], ['registro', '📓', 'Registro'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
+  const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['alacena', '🥫', 'Alacena'], ['compras', '🛒', 'Compras'], ['registro', '📓', 'Registro'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
   function login() {
     return `<div class="row" style="margin:8px 0"><img src="icon.svg" alt="" width="44" height="44" style="border-radius:11px"><h1 style="margin:0">Hungry</h1></div><div class="card"><b>Entra a tu cuenta</b><div class="nota" style="margin:4px 0 8px">El mismo correo y contraseña de Temple y Mi día.</div><input id="l-e" type="email" autocomplete="username" placeholder="Correo"><div style="height:8px"></div><input id="l-p" type="password" autocomplete="current-password" placeholder="Contraseña"><div id="l-m" class="nota" style="min-height:20px;color:var(--warn)"></div><button class="pri" data-a="login" style="width:100%">Entrar</button></div>`;
   }
@@ -523,8 +524,9 @@
       let ult = null; try { ult = JSON.parse(localStorage.getItem('hungry.res.pub') || 'null'); } catch (e) { }
       if (ult && ult.sig === sig) return;
       if (ult && ult.fecha === doc.fecha && Date.now() - ult.t < 600000) return;
-      HDB.set('resumen/hungry', doc);
+      // Primero se anota que ya se publicó: HDB.set avisa y vuelve a dibujar, y sin esto se llamaba a sí mismo sin parar.
       try { localStorage.setItem('hungry.res.pub', JSON.stringify({ sig, t: Date.now(), fecha: doc.fecha })); } catch (e) { }
+      HDB.set('resumen/hungry', doc);
     } catch (e) { }
   }
   HG.pubResumen = pubResumen;
