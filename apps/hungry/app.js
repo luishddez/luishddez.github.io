@@ -411,7 +411,7 @@
   function aguaCard(compacto) {
     const meta = aguaMeta(gymHoy()), ml = Number(aguaDoc().ml) || 0, pct = Math.min(100, ml / meta * 100), rit = aguaRitmo(), falta = rit - ml;
     if (compacto) return `<div class="card agua c"><div class="row"><span class="sp"><b>💧 ${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></span><button class="sm" data-a="agua" data-ml="250">+250</button><button class="sm" data-a="agua" data-ml="500">+500</button></div><div class="bar agua" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`;
-    return `<div class="card agua"><div class="row"><b class="sp">💧 Agua de hoy</b><span class="mut">meta ${litros(meta)} L</span></div><div class="agbig"><b>${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></div><div class="bar agua"><i style="width:${pct}%"></i></div><div class="${falta > 250 ? '' : 'mut'}" style="margin:8px 0">${ml >= meta ? '🎉 Meta cumplida' : falta > 250 ? '⏰ A esta hora deberías ir en <b>' + litros(rit) + ' L</b>: toma ≈' + (Math.ceil(falta / 50) * 50) + ' ml ahora' : 'Vas al ritmo. A esta hora toca ir en ' + litros(rit) + ' L'}</div><div class="row" style="gap:6px"><button class="pri sm" data-a="agua" data-ml="250">+ Vaso 250</button><button class="sm" data-a="agua" data-ml="500">+ Botella 500</button><button class="sm" data-a="agua" data-ml="750">+ 750</button><span class="sp"></span><button class="sm ghost" data-a="aguaundo">Deshacer</button></div><div class="nota" style="margin-top:8px">Meta: 35 ml por kg de peso${kgActual() ? ' (${r0(kgActual())} kg)' : ''}, +500 ml si entrenas. Te aviso aunque la app esté cerrada si vas atrasado.</div></div>`;
+    return `<div class="card agua"><div class="row"><b class="sp">💧 Agua de hoy</b><span class="mut">meta ${litros(meta)} L</span></div><div class="agbig"><b>${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></div><div class="bar agua"><i style="width:${pct}%"></i></div><div class="${falta > 250 ? '' : 'mut'}" style="margin:8px 0">${ml >= meta ? '🎉 Meta cumplida' : falta > 250 ? '⏰ A esta hora deberías ir en <b>' + litros(rit) + ' L</b>: toma ≈' + (Math.ceil(falta / 50) * 50) + ' ml ahora' : 'Vas al ritmo. A esta hora toca ir en ' + litros(rit) + ' L'}</div><div class="row" style="gap:6px"><button class="pri sm" data-a="agua" data-ml="250">+ Vaso 250</button><button class="sm" data-a="agua" data-ml="500">+ Botella 500</button><button class="sm" data-a="agua" data-ml="750">+ 750</button><span class="sp"></span><button class="sm ghost" data-a="aguaundo">Deshacer</button></div><div class="nota" style="margin-top:8px">Meta: 35 ml por kg de peso${kgActual() ? ` (${r0(kgActual())} kg)` : ''}, +500 ml si entrenas. Te aviso aunque la app esté cerrada si vas atrasado.</div></div>`;
   }
   HG.acc.agua = b => { const ml = Number(b.dataset.ml) || 250, d = JSON.parse(JSON.stringify(aguaDoc())); d.log = (d.log || []).concat([{ ts: Date.now(), ml }]); d.ml = (Number(d.ml) || 0) + ml; HDB.set('comida/agua/' + d.id, d); toast('💧 +' + ml + ' ml'); HG.render(); };
   HG.acc.aguaundo = () => { const d = JSON.parse(JSON.stringify(aguaDoc())), u = (d.log || []).pop(); if (!u) return; d.ml = Math.max(0, (Number(d.ml) || 0) - u.ml); HDB.set('comida/agua/' + d.id, d); HG.render(); };
@@ -423,18 +423,37 @@
   HG.vistas.progreso = function () {
     const modo = HG.sub.pmodo || 'resumen';
     let h = `<div class="row"><h1 class="sp">Progreso</h1>${pill()}</div><div class="seg"><button data-a="pmodo" data-v="resumen" class="${modo === 'resumen' ? 'on' : ''}">Resumen</button><button data-a="pmodo" data-v="peso" class="${modo === 'peso' ? 'on' : ''}">⚖️ Peso</button></div>`;
+    h += heroProgreso(modo);
     if (modo === 'peso') return h + vistaPeso();
     return h + aguaCard(false) + '<h3>Esta semana</h3>' + aguaSemana() + resumenSemana();
   };
   HG.acc.pmodo = b => { HG.sub.pmodo = b.dataset.v; HG.render(); };
   HG.acc.pesodel = b => { HDB.del('comida/peso/' + b.dataset.id); HG.render(); };
   HG.acc.rdel = b => { HDB.del('comida/registro/' + b.dataset.id); HG.render(); };
-  function resumenSemana() {
+  function semanaStats() {
     const dias = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(fechaK(d)); }
     const meta = metaKcal() || 1, R = registro(), filas = dias.map(f => { const l = R.filter(r => r.fecha === f), s = suma(l); return { f, s, n: l.length }; });
     const con = filas.filter(x => x.n > 0), prom = con.length ? con.reduce((n, x) => n + x.s.k, 0) / con.length : 0, promP = con.length ? con.reduce((n, x) => n + x.s.pr, 0) / con.length : 0;
     const cumple = filas.filter(x => x.n > 0 && Math.abs(x.s.k - meta) <= meta * 0.15).length;
     const omit = R.filter(r => r.omitida && dias.includes(r.fecha)).length;
+    return { dias, meta, filas, con, prom, promP, cumple, omit };
+  }
+  // Héroe de Progreso: mismo estilo que el de Hoy
+  function heroProgreso(modo) {
+    const aguaCh = () => { const meta = aguaMeta(gymHoy()), ml = Number(aguaDoc().ml) || 0; return `<span>💧 ${litros(ml)} de ${litros(meta)} L hoy</span>`; };
+    if (modo === 'peso') {
+      const L = pesos(), u = L[L.length - 1];
+      if (!u) return `<div class="hero"><div class="ring" style="--p:0"><div><b>—</b><span>sin peso aún</span></div></div><div class="hs"><div class="hl">Registra tu primer peso</div><div class="hmut">Lo ideal: en ayunas, 3 veces por semana.</div></div><div class="hch">${aguaCh()}</div></div>`;
+      const pr = L[0], dif = r1(u.kg - pr.kg), s7 = L.filter(x => (new Date(u.fecha) - new Date(x.fecha)) / 864e5 < 7).length;
+      return `<div class="hero"><div class="ring" style="--p:${Math.min(100, s7 / 3 * 100)}"><div><b>${r1(u.kg)}</b><span>kg · último</span></div></div><div class="hs"><div class="hl">Desde el inicio <b>${dif > 0 ? '+' : ''}${dif} kg</b></div><div class="hmut">Pesaste el ${esc(fCorta(u.fecha))}</div></div><div class="hch"><span>⚖️ ${Math.min(s7, 3)} de 3 pesadas esta semana</span>${aguaCh()}</div></div>`;
+    }
+    const W = semanaStats();
+    if (!W.con.length) return `<div class="hero"><div class="ring" style="--p:0"><div><b>0/7</b><span>días en meta</span></div></div><div class="hs"><div class="hl">Aún sin registros esta semana</div><div class="hmut">Anota tus comidas en Hoy y aquí verás cómo vas.</div></div><div class="hch">${aguaCh()}</div></div>`;
+    const mp = metaProt();
+    return `<div class="hero"><div class="ring" style="--p:${W.cumple / 7 * 100}"><div><b>${W.cumple}/7</b><span>días en meta</span></div></div><div class="hs"><div class="hl">Promedio <b>${r0(W.prom)} kcal</b></div><div class="hl">Proteína <b>${r0(W.promP)} g</b>${mp ? ` <span class="hmut">de ${r0(mp)} g</span>` : ''}</div></div><div class="hch">${aguaCh()}${W.omit ? `<span>⏭️ ${W.omit} sin cumplir</span>` : '<span>✅ Sin comidas omitidas</span>'}</div></div>`;
+  }
+  function resumenSemana() {
+    const { dias, meta, filas, con, prom, promP, cumple, omit } = semanaStats();
     let h = `<div class="card"><div class="macros"><span>Promedio <b>${r0(prom)}</b> kcal</span><span>Proteína <b>${r0(promP)}</b> g</span><span>Comidas que no se cumplieron <b>${omit}</b></span></div><div style="margin-top:6px"><b>${cumple}</b> de ${con.length || 0} días registrados dentro de ±15% de tu meta (${r0(meta)} kcal)</div></div>`;
     filas.forEach(x => { const p = Math.min(130, x.s.k / meta * 100), dd = new Date(x.f + 'T12:00:00'); h += `<div class="it"><div style="width:42px" class="mut">${dd.toLocaleDateString('es-MX', { weekday: 'short' })}</div><div class="sp"><div class="bar ${x.s.k > meta * 1.15 ? 'over' : ''}"><i style="width:${Math.min(100, p)}%"></i></div></div><div style="width:92px;text-align:right">${x.n ? r0(x.s.k) + ' kcal' : '<span class="mut">sin registro</span>'}</div></div>`; });
     return h + `<div class="nota" style="margin-top:8px">Los días con comidas marcadas «aprox.» son estimaciones; mientras más foto o alimento exacto, más confiable el resumen.</div>`;
