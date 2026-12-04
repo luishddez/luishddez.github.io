@@ -320,6 +320,46 @@
   };
 
   // ---------- Alacena ----------
+  // ---------- lugares de compra (Walmart, mercado, tienda de la esquina…) ----------
+  // Se guardan en comida/lugares; además cuentan los que ya habías escrito a mano en algún artículo.
+  const lugaresGuardados = () => HDB.hijos('comida/lugares').filter(x => x && x.id);
+  const lugares = () => {
+    const m = new Map(); lugaresGuardados().forEach(l => m.set(l.nombre.toLowerCase(), l.nombre));
+    alacena().concat(faltantes()).forEach(x => { const d = (x.donde || '').trim(); if (d && !m.has(d.toLowerCase())) m.set(d.toLowerCase(), d); });
+    return [...m.values()].sort((a, b) => a.localeCompare(b));
+  };
+  function guardarLugar(n) {
+    n = (n || '').trim(); if (!n) return '';
+    const ex = lugares().find(l => l.toLowerCase() === n.toLowerCase()) || n;
+    if (!lugaresGuardados().some(l => l.nombre === ex)) HDB.set('comida/lugares/' + slug(ex), { id: slug(ex), nombre: ex });
+    return ex;
+  }
+  const campoLugar = (idS, idN, actual) => `<select id="${idS}"><option value="">Sin lugar definido</option>${lugares().map(l => `<option ${l === actual ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><input id="${idN}" placeholder="o escribe un lugar nuevo (Walmart, mercado…)" style="margin-top:6px">`;
+  const leeLugar = (idS, idN) => guardarLugar($('#' + idN).value) || $('#' + idS).value;
+  function ponLugar(id, lugar) {
+    const f = HDB.get('comida/faltantes/' + id); if (!f) return;
+    if (f.alacena_id) { const x = HDB.get('comida/alacena/' + f.alacena_id); if (x) HDB.set('comida/alacena/' + x.id, { ...x, donde: lugar, ts: Date.now() }); }
+    HDB.set('comida/faltantes/' + id, { ...f, donde: lugar, ts: Date.now() }); sincronizarFaltantes();
+  }
+  HG.acc.fdonde = b => {
+    const f = HDB.get('comida/faltantes/' + b.dataset.id); if (!f) return;
+    abrir(`<h2>¿Dónde compras ${esc(f.articulo)}?</h2><div class="lugares">${lugares().map(l => `<button class="${l === f.donde ? 'pri' : ''}" data-a="fdondeset" data-id="${esc(f.id)}" data-l="${esc(l)}">📍 ${esc(l)}</button>`).join('')}${f.donde ? `<button class="ghost" data-a="fdondeset" data-id="${esc(f.id)}" data-l="">Quitar lugar</button>` : ''}</div><label>${lugares().length ? 'O uno nuevo' : 'Escribe el lugar'}</label><input id="fl-n" placeholder="Walmart, mercado, tienda de la esquina…"><div class="row" style="margin-top:12px"><button class="pri sp" data-a="fdondenuevo" data-id="${esc(f.id)}">Guardar lugar</button><button data-a="cerrar">Cancelar</button></div>`);
+  };
+  HG.acc.fdondeset = b => { ponLugar(b.dataset.id, b.dataset.l || ''); cerrar(); HG.render(); };
+  HG.acc.fdondenuevo = b => { const n = guardarLugar($('#fl-n').value); if (!n) { toast('Escribe el nombre del lugar'); return; } ponLugar(b.dataset.id, n); cerrar(); HG.render(); };
+  function vistaLugares() {
+    const L = lugares(), usa = l => alacena().filter(x => x.donde === l).length;
+    return `<h2>📍 Mis lugares de compra</h2><div class="nota">Guárdalos una vez y elígelos en tu lista y en cada artículo. «Por tienda» agrupa tu lista por lugar.</div><div class="card">${L.length ? L.map(l => `<div class="it"><div class="sp"><b>${esc(l)}</b><div class="nota">${usa(l)} artículo${usa(l) === 1 ? '' : 's'}</div></div><button class="sm ghost bad" data-a="lugardel" data-l="${esc(l)}" aria-label="Quitar ${esc(l)}">✕</button></div>`).join('') : '<div class="mut">Todavía no tienes lugares guardados.</div>'}</div><div class="row" style="margin-top:8px"><input class="sp" id="lg-n" placeholder="Nuevo lugar (Walmart, mercado…)"><button class="pri" data-a="lugaradd">Agregar</button></div><div class="row" style="margin-top:10px"><button class="sp" data-a="cerrar">Listo</button></div>`;
+  }
+  HG.acc.lugares = () => abrir(vistaLugares());
+  HG.acc.lugaradd = () => { const n = guardarLugar($('#lg-n').value); if (!n) return; abrir(vistaLugares()); HG.render(); };
+  HG.acc.lugardel = async b => {
+    const l = b.dataset.l; if (!(await HGdlg('¿Quitar «' + l + '» de tus lugares? Los artículos que lo usaban se quedan sin lugar.', { si: 'Quitar' }))) return;
+    lugaresGuardados().filter(x => x.nombre === l).forEach(x => HDB.del('comida/lugares/' + x.id));
+    alacena().filter(x => x.donde === l).forEach(x => HDB.set('comida/alacena/' + x.id, { ...x, donde: '', ts: Date.now() }));
+    faltantes().filter(x => x.donde === l).forEach(x => HDB.set('comida/faltantes/' + x.id, { ...x, donde: '', ts: Date.now() }));
+    abrir(vistaLugares()); HG.render();
+  };
   // «Comprar» junta Lista (lo que falta) y Mi alacena (lo que hay): son lo mismo visto desde dos lados
   const cabCompra = (v, sub) => { const n = faltantes().filter(f => f.estado === 'falta').length; return `<div class="row"><div class="sp"><h1>Comprar</h1><div class="mut">${sub}</div></div>${pill()}</div><div class="seg"><button data-a="cmain" data-v="lista" class="${v === 'lista' ? 'on' : ''}">🛒 Lista${n ? ' · ' + n : ''}</button><button data-a="cmain" data-v="alacena" class="${v === 'alacena' ? 'on' : ''}">🥫 Mi alacena</button></div>`; };
   HG.vistas.alacena = function () {
@@ -363,7 +403,7 @@
     <div id="f-ap" class="${x.modo === 'aprox' ? '' : 'hide'}"><label>Nivel</label><select id="f-l"><option value="tengo" ${x.nivel === 'tengo' ? 'selected' : ''}>Tengo</option><option value="poco" ${x.nivel === 'poco' ? 'selected' : ''}>Poco</option><option value="no" ${x.nivel === 'no' ? 'selected' : ''}>No tengo</option></select></div>
     <label>Categoría (tuya)</label><select id="f-k"><option value="">Sin categoría</option>${cats.map(c => `<option value="${esc(c.id)}" ${x.categoria === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
     <label>Pasillo del súper</label><select id="f-p">${PASILLOS.map(p => `<option ${x.pasillo === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
-    <label>¿Dónde lo consigo? (opcional)</label><input id="f-d" value="${esc(x.donde || '')}" placeholder="Walmart, mercado, tienda de la esquina…">
+    <label>¿Dónde lo consigo? (opcional)</label>${campoLugar('f-d', 'f-dn', x.donde || '')}
     <div class="row" style="margin-top:14px"><button class="pri sp" data-a="fguardar">Guardar</button>${x.nuevo ? '' : '<button class="bad" data-a="feliminar">Eliminar</button>'}<button data-a="cerrar">Cancelar</button></div>`;
   }
   let formX = null;
@@ -372,7 +412,7 @@
   HG.acc.fmodo = b => { formX.modo = b.dataset.v; document.querySelectorAll('#modal [data-a=fmodo]').forEach(e => e.classList.toggle('on', e === b)); $('#f-ex').classList.toggle('hide', formX.modo !== 'exacto'); $('#f-ap').classList.toggle('hide', formX.modo !== 'aprox'); };
   HG.acc.fguardar = () => {
     const x = formX; if (x.nuevo) { x.nombre = ($('#f-n').value || '').trim(); if (!x.nombre) { toast('Escribe el nombre'); return; } if (!x.id) x.id = slug(x.nombre); }
-    x.cantidad = Number($('#f-c').value) || 0; x.unidad = $('#f-u').value; x.minimo = Number($('#f-m').value) || 0; x.nivel = $('#f-l').value; x.categoria = $('#f-k').value; x.pasillo = $('#f-p').value; x.donde = $('#f-d').value.trim();
+    x.cantidad = Number($('#f-c').value) || 0; x.unidad = $('#f-u').value; x.minimo = Number($('#f-m').value) || 0; x.nivel = $('#f-l').value; x.categoria = $('#f-k').value; x.pasillo = $('#f-p').value; x.donde = leeLugar('f-d', 'f-dn');
     delete x.nuevo; cerrar(); guardarAlacena(x); toast('Guardado');
   };
   HG.acc.feliminar = () => { HDB.del('comida/alacena/' + formX.id); HDB.del('comida/faltantes/' + formX.id); cerrar(); HG.render(); };
@@ -397,14 +437,14 @@
     let h = `${cabCompra('lista', F.length ? F.length + ' por comprar' : 'nada por comprar')}<div class="seg">${[['pasillo', 'Por pasillo'], ['cat', 'Por categoría'], ['tienda', 'Por tienda']].map(([v, t]) => `<button data-a="cmodo" data-v="${v}" class="${modo === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const clave = f => modo === 'pasillo' ? (PASILLOS.includes(f.pasillo) ? f.pasillo : 'Otros') : modo === 'cat' ? ((cats.find(c => c.id === f.categoria) || {}).nombre || 'Sin categoría') : (f.donde || 'Sin tienda definida');
     const g = {}; F.forEach(f => (g[clave(f)] = g[clave(f)] || []).push(f));
-    const orden = modo === 'pasillo' ? PASILLOS : Object.keys(g).sort();
+    const orden = modo === 'pasillo' ? PASILLOS : Object.keys(g).sort((a, b) => (a === 'Sin tienda definida') - (b === 'Sin tienda definida') || a.localeCompare(b));
     if (!F.length) h += `<div class="card mut">Nada por comprar. Cuando algo baje de su mínimo en la alacena aparece aquí solo (y también en Mi día).</div>`;
     orden.filter(k => g[k]).forEach(k => {
       h += `<h3>${esc(k)}</h3><div class="card">`;
-      g[k].sort((a, b) => a.articulo.localeCompare(b.articulo)).forEach(f => { h += `<div class="it"><input type="checkbox" data-a="compre" data-id="${esc(f.id)}" style="width:22px;height:22px"><div class="em">${esc(f.emoji || '•')}</div><div class="sp"><b>${esc(f.articulo)}</b><div class="nota">${esc(f.cantidad_texto || '')}${f.donde ? ' · ' + esc(f.donde) : ''}</div></div>${f.alacena_id ? '' : `<button class="sm ghost bad" data-a="fdel" data-id="${esc(f.id)}" aria-label="Quitar esta foto">✕</button>`}</div>`; });
+      g[k].sort((a, b) => a.articulo.localeCompare(b.articulo)).forEach(f => { h += `<div class="it"><input type="checkbox" data-a="compre" data-id="${esc(f.id)}" style="width:22px;height:22px"><div class="em">${esc(f.emoji || '•')}</div><div class="sp" data-a="fdonde" data-id="${esc(f.id)}"><b>${esc(f.articulo)}</b><div class="nota">${esc(f.cantidad_texto || '')} · ${f.donde ? '📍 ' + esc(f.donde) : '<u>¿dónde lo compras?</u>'}</div></div>${f.alacena_id ? '' : `<button class="sm ghost bad" data-a="fdel" data-id="${esc(f.id)}" aria-label="Quitar de la lista">✕</button>`}</div>`; });
       h += '</div>';
     });
-    h += `<div class="row" style="margin-top:10px"><button class="pri" data-a="fmanual">＋ Agregar a la lista</button></div>`;
+    h += `<div class="row" style="margin-top:10px"><button class="pri" data-a="fmanual">＋ Agregar a la lista</button><button data-a="lugares">📍 Mis lugares</button></div>`;
     return h;
   };
   function vistaMarcar() {
@@ -429,8 +469,8 @@
   HG.acc.cmodo = b => { HG.sub.cmodo = b.dataset.v; HG.render(); };
   HG.acc.compre = b => { const f = HDB.get('comida/faltantes/' + b.dataset.id); if (f) { comprado(f); HG.render(); } };
   HG.acc.fdel = b => { HDB.del('comida/faltantes/' + b.dataset.id); HG.render(); };
-  HG.acc.fmanual = () => abrir(`<h2>Agregar a la lista</h2><label>¿Qué falta?</label><input id="fm-n" placeholder="Ej. Café"><label>Pasillo</label><select id="fm-p">${PASILLOS.map(p => `<option>${p}</option>`).join('')}</select><label>¿Dónde lo consigo? (opcional)</label><input id="fm-d"><div class="row" style="margin-top:12px"><button class="pri sp" data-a="fmok">Agregar</button><button data-a="cerrar">Cancelar</button></div>`);
-  HG.acc.fmok = () => { const n = ($('#fm-n').value || '').trim(); if (!n) return; const id = 'm-' + slug(n); HDB.set('comida/faltantes/' + id, { id, articulo: n, emoji: '•', estado: 'falta', pasillo: $('#fm-p').value, categoria: '', donde: $('#fm-d').value.trim(), cantidad_texto: 'comprar', ts: Date.now() }); cerrar(); HG.render(); };
+  HG.acc.fmanual = () => abrir(`<h2>Agregar a la lista</h2><label>¿Qué falta?</label><input id="fm-n" placeholder="Ej. Café"><label>Pasillo</label><select id="fm-p">${PASILLOS.map(p => `<option>${p}</option>`).join('')}</select><label>¿Dónde lo consigo? (opcional)</label>${campoLugar('fm-d', 'fm-dn', '')}<div class="row" style="margin-top:12px"><button class="pri sp" data-a="fmok">Agregar</button><button data-a="cerrar">Cancelar</button></div>`);
+  HG.acc.fmok = () => { const n = ($('#fm-n').value || '').trim(); if (!n) return; const id = 'm-' + slug(n); HDB.set('comida/faltantes/' + id, { id, articulo: n, emoji: '•', estado: 'falta', pasillo: $('#fm-p').value, categoria: '', donde: leeLugar('fm-d', 'fm-dn'), cantidad_texto: 'comprar', ts: Date.now() }); cerrar(); HG.render(); };
 
   // ---------- Registro ----------
   const momentosOpts = sel => planHoy().map(p => `<option value="${esc(p.id)}" ${sel === p.id ? 'selected' : ''}>${esc(p.comida)}</option>`).join('') + `<option value="extra" ${sel === 'extra' ? 'selected' : ''}>Otra comida / colación</option>`;
