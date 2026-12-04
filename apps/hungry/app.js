@@ -211,6 +211,8 @@
       h += fichaGym();
       h += `<label class="sw"><input type="checkbox" aria-label="Hoy es día de gym" data-i="gym" ${gymHoy() ? 'checked' : ''}><span class="knob"></span> Hoy entreno <span class="mut">(suma tu licuado previo)</span></label>`;
       h += aguaCard(true);
+      h += fotosPendHTML();
+      h += `<button class="pri" style="width:100%;margin:2px 0 10px" data-a="regmenu">＋ Registrar lo que comí</button>`;
       if (aj) h += aj.ok ? `<div class="aviso ok"><span class="ai">👌</span><span>${esc(aj.t)}</span></div>` : `<details class="aviso"><summary>💡 ${esc(aj.t.split('. ')[0].replace(/ kcal bajo tu plan.*/, ' kcal bajo tu plan').replace(/ kcal sobre tu plan.*/, ' kcal sobre tu plan'))} <span class="mut">· ver qué hacer</span></summary><div style="margin-top:6px">${esc(aj.t)}</div></details>`;
       if (sig) h += `<div class="next"><div class="row"><span class="tag">${sig.hora && sig.hora < ahoraHM() ? 'Pendiente' : 'Sigue'} · ${esc(sig.hora || '')}</span><span class="sp"></span><span class="mut">${esc(sig.kcal)} kcal${sig.proteina_g ? ' · ' + esc(sig.proteina_g) + ' g prot' : ''}</span></div><h2>${esc(sig.comida)}</h2>${opcionesHTML(sig)}${(sig.opciones || []).length ? '' : `<div style="margin:8px 0">${horaIn(sig.id)}</div><button class="pri" style="width:100%;margin-bottom:8px" data-a="comi" data-id="${esc(sig.id)}">✓ Ya comí esto</button>`}<div class="row" style="gap:6px;margin-top:10px">${(sig.opciones || []).length ? `<button class="sm" data-a="comi" data-id="${esc(sig.id)}">✓ Plan</button>` : ''}<button class="sm" data-a="foto" data-m="${esc(sig.id)}" aria-label="Tomar foto de la comida">📷</button><span class="sp"></span><button class="sm ghost" data-a="omiti" data-id="${esc(sig.id)}">✗ No la comí</button></div>${sig.nota ? `<div class="nota" style="margin-top:10px;font-size:12px">ℹ️ ${esc(sig.nota)}</div>` : ''}</div>`;
       else h += `<div class="aviso ok"><span class="ai">🎉</span><span>Completaste todas las comidas de hoy.</span></div>`;
@@ -380,18 +382,23 @@
   // ---------- Registro ----------
   const momentosOpts = sel => planHoy().map(p => `<option value="${esc(p.id)}" ${sel === p.id ? 'selected' : ''}>${esc(p.comida)}</option>`).join('') + `<option value="extra" ${sel === 'extra' ? 'selected' : ''}>Otra comida / colación</option>`;
   HG.momentosOpts = momentosOpts;
-  HG.vistas.registro = function () {
-    const modo = HG.sub.rmodo || 'hoy';
-    let h = `<div class="row"><h1 class="sp">Registro</h1>${pill()}</div>`;
-    h += `<div class="acts"><button data-a="foto" data-m=""><b>📷</b>Foto</button><button data-a="otro" data-m=""><b>🍽️</b>Qué comí</button><button data-a="sicomi"><b>✓</b>Sí comí</button></div>`;
-    const pend = HG.fotosPend || [];
+  function fotosPendHTML() {
+    const pend = HG.fotosPend || []; let h = '';
     if (pend.length) h += `<h3>Fotos por confirmar</h3>${pend.map(f => `<div class="card"><div class="row"><img src="${f.mini}" alt="Foto de la comida" width="56" height="56" style="border-radius:10px;object-fit:cover"><div class="sp"><b>${f.res ? 'Análisis listo' : 'Esperando análisis'}</b><div class="nota">${f.err ? esc(f.err) : f.res ? (f.res.items || []).length + ' alimentos detectados' : 'Se analiza cuando haya internet'}</div></div></div><div class="row" style="margin-top:6px">${f.res ? `<button class="pri sm" data-a="fconf" data-id="${f.id}">Revisar y guardar</button>` : `<button class="sm" data-a="fanal" data-id="${f.id}">Analizar ahora</button>`}<button class="sm bad" data-a="fdesc" data-id="${f.id}">Descartar</button></div></div>`).join('')}`;
+    return h;
+  }
+  function diarioHTML() {
+    let h = fotosPendHTML();
     const R = regHoy(); h += `<h3>Lo que llevas hoy</h3>`;
     if (!R.length) h += `<div class="card mut">Todavía no registras nada hoy.</div>`;
     R.forEach(r => { if (r.omitida) { h += `<div class="card"><div class="row"><b class="sp">${esc(r.nombre)}</b><span class="chip w">no se cumplió</span></div><div style="margin-top:6px"><button class="sm ghost" data-a="rdel" data-id="${esc(r.id)}">Deshacer</button></div></div>`; return; } h += `<div class="card"><div class="row"><b class="sp">${esc(r.nombre)}</b><span class="mut">${esc(r.hora)}</span></div><div class="macros"><span><b>${r0(r.kcal)}</b> kcal</span><span>P <b>${r0(r.prot)}</b></span><span>C <b>${r0(r.carb)}</b></span><span>G <b>${r0(r.grasa)}</b></span>${r.aprox ? '<span class="chip w">aprox.</span>' : ''}${r.origen === 'foto' ? '<span class="chip">foto</span>' : ''}</div><div style="margin-top:6px"><button class="sm ghost bad" data-a="rdel" data-id="${esc(r.id)}">Quitar</button></div></div>`; });
     return h;
-  };
-  HG.acc.rmodo = b => { HG.sub.rmodo = b.dataset.v; HG.render(); };
+  }
+  // «Registrar»: una sola entrada para anotar lo que comiste (antes estaba repartida entre Hoy y la pestaña Registro)
+  HG.acc.regmenu = () => abrir(`<h2>¿Qué quieres anotar?</h2><div class="acts" style="grid-template-columns:1fr 1fr"><button data-a="rotro"><b>🍽️</b>Qué comí</button><button data-a="rsicomi"><b>✓</b>Sí comí (aprox.)</button><button data-a="rfoto"><b>📷</b>Foto del plato</button><button data-a="cerrar"><b>✕</b>Cancelar</button></div>`);
+  HG.acc.rsicomi = b => { cerrar(); HG.acc.sicomi(b); };
+  HG.acc.rotro = b => { cerrar(); b.dataset.m = ''; HG.acc.otro(b); };
+  HG.acc.rfoto = b => { cerrar(); b.dataset.m = ''; HG.acc.foto(b); };
 
   // ---------- Peso: tú lo capturas, aquí ves el progreso ----------
   const pesos = () => HDB.hijos('comida/peso').filter(x => x && x.fecha && Number(x.kg) > 0).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -439,10 +446,11 @@
   }
   HG.vistas.progreso = function () {
     const modo = HG.sub.pmodo || 'resumen';
-    let h = `<div class="row"><h1 class="sp">Progreso</h1>${pill()}</div><div class="seg"><button data-a="pmodo" data-v="resumen" class="${modo === 'resumen' ? 'on' : ''}">Resumen</button><button data-a="pmodo" data-v="peso" class="${modo === 'peso' ? 'on' : ''}">⚖️ Peso</button></div>`;
+    let h = `<div class="row"><h1 class="sp">Progreso</h1>${pill()}</div><div class="seg"><button data-a="pmodo" data-v="resumen" class="${modo === 'resumen' ? 'on' : ''}">Resumen</button><button data-a="pmodo" data-v="diario" class="${modo === 'diario' ? 'on' : ''}">📓 Diario</button><button data-a="pmodo" data-v="peso" class="${modo === 'peso' ? 'on' : ''}">⚖️ Peso</button></div>`;
+    if (modo === 'diario') return h + diarioHTML();
     h += heroProgreso(modo);
     if (modo === 'peso') return h + vistaPeso();
-    return h + aguaCard(false) + '<h3>Esta semana</h3>' + aguaSemana() + resumenSemana();
+    return h + '<h3>💧 Agua esta semana</h3>' + aguaSemana() + '<div class="nota" style="margin:-4px 0 8px">El agua se registra en Hoy.</div><h3>Esta semana</h3>' + resumenSemana();
   };
   HG.acc.pmodo = b => { HG.sub.pmodo = b.dataset.v; HG.render(); };
   HG.acc.pesodel = b => { HDB.del('comida/peso/' + b.dataset.id); HG.render(); };
@@ -507,7 +515,7 @@
     return new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const mk = m => { const k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72); }; const g = mk(1024), mi = mk(96); URL.revokeObjectURL(u); ok({ g, mi }); }; img.onerror = () => no(new Error('No pude leer la foto')); img.src = u; });
   }
   let fotoM = '';
-  HG.acc.foto = b => { fotoM = b.dataset.m || ''; let i = $('#fin'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.capture = 'environment'; i.id = 'fin'; i.className = 'hide'; document.body.appendChild(i); i.addEventListener('change', async () => { const f = i.files[0]; i.value = ''; if (!f) return; try { const { g, mi } = await reducir(f); const rec = { id: 'f' + Date.now(), ts: Date.now(), momento: fotoM, b64: g.split(',')[1], mini: mi }; await IDB.put(rec); await cargarFotos(); HG.tab = 'registro'; HG.sub.rmodo = 'hoy'; HG.render(); toast(navigator.onLine ? 'Analizando tu foto…' : 'Foto guardada. Se analiza al volver el internet'); analizar(rec.id); } catch (e) { toast(e.message); } }); } i.click(); };
+  HG.acc.foto = b => { fotoM = b.dataset.m || ''; let i = $('#fin'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.capture = 'environment'; i.id = 'fin'; i.className = 'hide'; document.body.appendChild(i); i.addEventListener('change', async () => { const f = i.files[0]; i.value = ''; if (!f) return; try { const { g, mi } = await reducir(f); const rec = { id: 'f' + Date.now(), ts: Date.now(), momento: fotoM, b64: g.split(',')[1], mini: mi }; await IDB.put(rec); await cargarFotos(); HG.tab = 'hoy'; HG.render(); toast(navigator.onLine ? 'Analizando tu foto…' : 'Foto guardada. Se analiza al volver el internet'); analizar(rec.id); } catch (e) { toast(e.message); } }); } i.click(); };
   async function analizar(id) {
     const f = (HG.fotosPend || []).find(x => x.id === id); if (!f || f.res || !navigator.onLine || !HDB.sesion()) return;
     try { const r = await HDB.llamar('analizar-foto', { imagen: f.b64, tipo: 'image/jpeg' }); f.res = r; f.err = ''; await IDB.put(f); toast('Tu foto está lista para revisar'); }
@@ -545,7 +553,7 @@
   };
 
   // ---------- shell ----------
-  const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['alacena', '🥫', 'Alacena'], ['compras', '🛒', 'Compras'], ['registro', '📓', 'Registro'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
+  const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['alacena', '🥫', 'Alacena'], ['compras', '🛒', 'Compras'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
   function login() {
     const crear = HG.sub.lmodo === 'crear';
     return `<div class="row" style="margin:8px 0"><img src="icon.svg" alt="" width="44" height="44" style="border-radius:11px"><h1 style="margin:0">Hungry</h1></div><div class="card"><b>${crear ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</b><div class="nota" style="margin:4px 0 8px">${crear ? 'Tu comida, tu alacena y tu régimen se guardan en tu cuenta y nadie más los ve.' : 'Con tu correo y contraseña.'}</div><input id="l-e" type="email" autocomplete="username" placeholder="Correo"><div style="height:8px"></div><input id="l-p" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" placeholder="Contraseña${crear ? ' (mínimo 6 caracteres)' : ''}">${crear ? '<label class="rgchk" style="margin-top:10px"><input type="checkbox" id="l-ok"> Entiendo que Hungry es una herramienta de apoyo y no sustituye a un médico o nutriólogo.</label>' : ''}<div id="l-m" class="nota" style="min-height:20px;color:var(--warn)"></div><button class="pri" data-a="${crear ? 'registrar' : 'login'}" style="width:100%">${crear ? 'Crear cuenta' : 'Entrar'}</button><div style="text-align:center;margin-top:10px"><button class="ghost" data-a="lmodo" data-v="${crear ? '' : 'crear'}">${crear ? 'Ya tengo cuenta' : 'Soy nuevo: crear cuenta'}</button></div></div>`;
@@ -575,6 +583,7 @@
     if (!HDB.sesion()) { app.innerHTML = login(); $('#tabs').innerHTML = ''; return; }
     pubResumen();
     const ae = document.activeElement; if (ae && app.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.type !== 'checkbox') return;
+    if (HG.tab === 'registro') { HG.tab = 'progreso'; HG.sub.pmodo = 'diario'; }
     $('#tabs').innerHTML = TABS.map(([k, e, t]) => `<button data-a="tab" data-t="${k}" class="${HG.tab === k ? 'on' : ''}"><b>${e}</b>${t}</button>`).join('');
     const sy = window.scrollY; app.innerHTML = (HG.vistas[HG.tab] || HG.vistas.hoy)(); window.scrollTo(0, sy);
   };
