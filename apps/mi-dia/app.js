@@ -586,7 +586,7 @@ function vistaPlan() {
   if (pos.length) h += `<h3>Quitadas de este día</h3><div class="card">${pos.map(([id, t]) => `<div class="it2 row" style="justify-content:space-between;align-items:center"><span>${esc(t)}</span><button data-a="traer" data-v="${esc(id)}">Traer de vuelta</button></div>`).join('')}</div>`;
   const hayCambios = Object.keys(s.tocado).length || pos.length;
   h += `<div class="card" style="margin-top:12px"><div class="nota">Los cambios se guardan en este tablero. Para que lleguen a tu Google Calendar y a tu Sheet, mándalos a Claude: llegan a tu buzón de notas y yo los paso.${hayCambios ? '' : ' (El botón aparece cuando muevas algo.)'}</div>${hayCambios ? '<div class="row" style="margin-top:8px"><button class="pri" data-a="enviaCambios">Enviar cambios a Claude</button><button data-a="reiniciaPlan">Volver todo a automático</button></div>' : ''}</div>`;
-  if (editT && editT.id === sel) h += editHtml();
+  if (editT && editT.id === sel) { /* el editor se pinta aparte (#editOv) */ }
   else if (sel) {
     const it = its.find(i => i.id === sel);
     if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Quitar de este día'}</button></div></div></div>`;
@@ -684,6 +684,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.default
 let menuAbierto = false;
 function render() {
   aplicaTema();
+  { let ov = document.getElementById('editOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'editOv'; document.body.appendChild(ov); }
+    const sig = editT ? editT.id + '|' + !!editT.elim : '';   // solo se repinta si cambia lo estructural: así no se pierde el cursor al teclear
+    if (ov.dataset.sig !== sig) { ov.innerHTML = editT ? editHtml() : ''; ov.dataset.sig = sig; } }
   if (planAbierto) { $('#planIn').innerHTML = vistaPlan(); $('#plan').classList.remove('hide'); } else $('#plan').classList.add('hide');
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
@@ -706,7 +709,7 @@ function render() {
 
 function accionBase(a, v, el, ev) {
   switch (a) {
-    case 'editarT': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); planFecha = t.fecha || hoyKey(); planAbierto = true; sel = v; agregando = false; break; }
+    case 'editarT': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); if (planAbierto) { sel = v; agregando = false; } break; }   // el editor se abre encima de donde estés; ya no te manda al calendario
     case 'editGuardar': if (!guardarEdicion()) return; break;
     case 'editCancel': editT = null; break;
     case 'editElim': if (editT) editT.elim = true; break;
@@ -1437,11 +1440,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pint
 function revisaDia() { if (est.fecha !== hoyKey()) { guardar(); location.reload(); return true; } return false; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !revisaDia()) { enviarPendientes(); actualizar(false); } });
 enviarPendientes();
-setInterval(() => { if (revisaDia()) return; if (!menuAbierto && !planAbierto && vistaSel !== 'proy' && vistaSel !== 'sal' && !document.querySelector('details[open]')) proyRenderSeguro(); }, 60000);
+setInterval(() => { if (revisaDia()) return; if (!menuAbierto && !planAbierto && !editT && vistaSel !== 'proy' && vistaSel !== 'sal' && !document.querySelector('details[open]')) proyRenderSeguro(); }, 60000);
 setInterval(pintaSol, 60000);   // el sol se mueve aunque haya algo abierto
 // Mi día y Hungry se hablan en menos de 1 minuto: con la app a la vista se revisa tu cuenta cada 5 s (sin tocar lo que estés editando)
 setInterval(async () => {
-  if (document.hidden || planAbierto || menuAbierto || !(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
+  if (document.hidden || planAbierto || menuAbierto || editT || !(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;
   if (document.querySelector('details[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
   try { await enviarCompras(); await enviarRegistros(); await enviarNotasTarea(); datos = await desdeSupabase(); safe.set('tablero-datos', datos); aplicaComido(); render(); } catch (e) { }
 }, 5000);
