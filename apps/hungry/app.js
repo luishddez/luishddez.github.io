@@ -69,6 +69,38 @@
   }
   HG.sincronizarFaltantes = sincronizarFaltantes;
 
+  // ---------- «Lo comí» descuenta de la alacena ----------
+  // Solo baja lo que llevas con cantidad exacta (en Mi alacena: toca el artículo → «Cantidad exacta»). Lo aproximado no se toca.
+  // El régimen usa alimentos cocidos y la alacena guarda lo crudo: CRUDO = gramos crudos por gramo cocido.
+  const CRUDO = { 'arroz-cocido': 0.35, 'arroz-integral': 0.38, 'pasta-cocida': 0.45, 'pasta-integral': 0.45, 'frijol-negro': 0.4, 'frijol-pinto': 0.4, 'frijol-bayo': 0.4, lentejas: 0.4, garbanzo: 0.4, alubia: 0.4, quinoa: 0.35, 'avena-cocida': 0.1, 'pollo-pechuga-cocida': 1.33, 'pollo-muslo-cocido': 1.33, 'res-molida-cocida': 1.33, 'cerdo-lomo-cocido': 1.33 };
+  function aUnidad(x, id, g) {
+    const a = AM[id], b = g * (CRUDO[id] || 1);
+    return x.unidad === 'g' || x.unidad === 'ml' ? b : x.unidad === 'kg' || x.unidad === 'l' ? b / 1000 : x.unidad === 'pza' && a && a.gu ? b / a.gu : null;   // paquetes y latas no se pueden convertir
+  }
+  const r2 = n => Math.round(n * 100) / 100;
+  function descontarAlacena(r) {
+    const des = [];
+    (r.items || []).forEach(it => {
+      const g = Number(it.gramos) || 0; if (!it.id || g <= 0) return;
+      const x = alacena().find(y => y.modo === 'exacto' && idsDe(y).includes(it.id)); if (!x) return;
+      const c = aUnidad(x, it.id, g); if (c == null) return;
+      const cur = Number(x.cantidad) || 0, usa = Math.min(cur, c); if (usa <= 0) return;
+      HDB.set('comida/alacena/' + x.id, { ...x, cantidad: r2(cur - usa), ts: Date.now() });
+      const p = des.find(d => d.al === x.id); if (p) p.cant += usa; else des.push({ al: x.id, cant: usa });
+    });
+    r.desc = des.map(d => ({ al: d.al, cant: Math.round(d.cant * 1000) / 1000 }));
+    if (des.length) sincronizarFaltantes();
+  }
+  function devolverAlacena(r) {
+    (r.desc || []).forEach(d => { const x = HDB.get('comida/alacena/' + d.al); if (x && x.modo === 'exacto') HDB.set('comida/alacena/' + x.id, { ...x, cantidad: r2((Number(x.cantidad) || 0) + d.cant), ts: Date.now() }); });
+    if ((r.desc || []).length) sincronizarFaltantes();
+  }
+  {
+    const set0 = HDB.set, del0 = HDB.del;   // toda anotación o borrado de comida pasa por aquí (Hoy, Qué comí, platillos…)
+    HDB.set = (p, d) => { if (p.startsWith("comida/registro/") && d) { const v = HDB.get(p); if (v && v.desc) devolverAlacena(v); if (!d.omitida) descontarAlacena(d); } return set0(p, d); };
+    HDB.del = p => { if (p.startsWith("comida/registro/")) { const v = HDB.get(p); if (v && v.desc) devolverAlacena(v); } return del0(p); };
+  }
+
   // ---------- registro ----------
   const regHoy = () => registro().filter(r => r.fecha === hoyK()).sort((a, b) => (a.ts || 0) - (b.ts || 0));
   const suma = l => l.reduce((s, r) => ({ k: s.k + (r.kcal || 0), pr: s.pr + (r.prot || 0), c: s.c + (r.carb || 0), gr: s.gr + (r.grasa || 0) }), { k: 0, pr: 0, c: 0, gr: 0 });
@@ -266,7 +298,7 @@
   HG.acc.comiop = b => {
     const p = plan().find(x => x.id === b.dataset.id), o = p && (p.opciones || [])[Number(b.dataset.o)]; if (!o) return;
     const m = macrosOp(o), hh = conHora(p.id);
-    guardarRegistro({ ...hh, id: hoyK() + '-plan-' + p.id, momento: p.id, nombre: p.comida + ': ' + o.n, kcal: r0(m.k), prot: r0(m.pr), carb: r0(m.c), grasa: r0(m.gr), aprox: false, origen: 'plan', items: (o.i || []).map(([id, g]) => ({ nombre: AM[id] ? AM[id].n : id, gramos: g })) });
+    guardarRegistro({ ...hh, id: hoyK() + '-plan-' + p.id, momento: p.id, nombre: p.comida + ': ' + o.n, kcal: r0(m.k), prot: r0(m.pr), carb: r0(m.c), grasa: r0(m.gr), aprox: false, origen: 'plan', items: (o.i || []).map(([id, g]) => ({ id, nombre: AM[id] ? AM[id].n : id, gramos: g })) });
     if (HG.sub.sel) delete HG.sub.sel[p.id]; if (HG.sub.hr) delete HG.sub.hr[p.id]; toast('Anotado: ' + o.n + ' · ' + hh.hora); HG.render();
   };
   HG.acc.omiti = b => {
@@ -278,7 +310,7 @@
   HG.acc.cocine = b => {
     const s = window.HG_PLATILLOS.find(p => p.id === b.dataset.p), mom = plan().find(p => p.id === b.dataset.m); if (!s) return;
     const m = s.i.reduce((q, [id, g]) => { const n = nut(id, g); return { k: q.k + n.k, pr: q.pr + n.pr, c: q.c + n.c, gr: q.gr + n.gr }; }, { k: 0, pr: 0, c: 0, gr: 0 });
-    guardarRegistro({ momento: mom ? mom.id : 'extra', nombre: s.n, kcal: r0(m.k), prot: r0(m.pr), carb: r0(m.c), grasa: r0(m.gr), origen: 'platillo', items: s.i.map(([id, g]) => ({ nombre: AM[id].n, gramos: g })) });
+    guardarRegistro({ momento: mom ? mom.id : 'extra', nombre: s.n, kcal: r0(m.k), prot: r0(m.pr), carb: r0(m.c), grasa: r0(m.gr), origen: 'platillo', items: s.i.map(([id, g]) => ({ id, nombre: AM[id].n, gramos: g })) });
     toast('Anotado: ' + s.n); HG.render();
   };
   HG.acc.faltaplato = b => {
@@ -412,7 +444,7 @@
     let h = fotosPendHTML();
     const R = regHoy(); h += `<h3>Lo que llevas hoy</h3>`;
     if (!R.length) h += `<div class="card mut">Todavía no registras nada hoy.</div>`;
-    R.forEach(r => { if (r.omitida) { h += `<div class="card"><div class="row"><b class="sp">${esc(r.nombre)}</b><span class="chip w">no se cumplió</span></div><div style="margin-top:6px"><button class="sm ghost" data-a="rdel" data-id="${esc(r.id)}">Deshacer</button></div></div>`; return; } h += `<div class="card"><div class="row"><b class="sp">${esc(r.nombre)}</b><span class="mut">${esc(r.hora)}</span></div><div class="macros"><span><b>${r0(r.kcal)}</b> kcal</span><span>P <b>${r0(r.prot)}</b></span><span>C <b>${r0(r.carb)}</b></span><span>G <b>${r0(r.grasa)}</b></span>${r.aprox ? '<span class="chip w">aprox.</span>' : ''}${r.origen === 'foto' ? '<span class="chip">foto</span>' : ''}</div><div style="margin-top:6px"><button class="sm ghost bad" data-a="rdel" data-id="${esc(r.id)}">Quitar</button></div></div>`; });
+    R.forEach(r => { if (r.omitida) { h += `<div class="card"><div class="row"><b class="sp">${esc(r.nombre)}</b><span class="chip w">no se cumplió</span></div><div style="margin-top:6px"><button class="sm ghost" data-a="rdel" data-id="${esc(r.id)}">Deshacer</button></div></div>`; return; } h += `<div class="card"><div class="row"><b class="sp">${esc(r.nombre)}</b><span class="mut">${esc(r.hora)}</span></div><div class="macros"><span><b>${r0(r.kcal)}</b> kcal</span><span>P <b>${r0(r.prot)}</b></span><span>C <b>${r0(r.carb)}</b></span><span>G <b>${r0(r.grasa)}</b></span>${r.aprox ? '<span class="chip w">aprox.</span>' : ''}${r.origen === 'foto' ? '<span class="chip">foto</span>' : ''}${(r.desc || []).length ? '<span class="chip">bajó de tu alacena</span>' : ''}</div><div style="margin-top:6px"><button class="sm ghost bad" data-a="rdel" data-id="${esc(r.id)}">Quitar</button></div></div>`; });
     return h;
   }
   // «Registrar»: una sola entrada para anotar lo que comiste (antes estaba repartida entre Hoy y la pestaña Registro)
@@ -521,7 +553,7 @@
     abrir(`<h2>${a.e} ${esc(a.n)}</h2><label>Cuánto comiste (gramos)</label><input id="og" type="number" inputmode="decimal" value="${a.por}" data-i="og"><div class="nota">Porción típica: ${esc(a.pl)}</div><div class="macros" id="om" style="margin:10px 0"></div><label>¿Cuál comida?</label><select id="om-m">${momentosOpts(otroM || 'extra')}</select><div class="row" style="margin-top:12px"><button class="pri sp" data-a="ogok" data-id="${a.id}">Registrar</button><button data-a="cerrar">Cancelar</button></div>`, () => HG.macrosOtro(a.id));
   };
   HG.macrosOtro = id => { const g = Number($('#og').value) || 0, n = nut(id, g); $('#om').innerHTML = `<span><b>${r0(n.k)}</b> kcal</span><span>P <b>${r1(n.pr)}</b></span><span>C <b>${r1(n.c)}</b></span><span>G <b>${r1(n.gr)}</b></span>`; };
-  HG.acc.ogok = b => { const a = AM[b.dataset.id], g = Number($('#og').value) || 0, n = nut(a.id, g); guardarRegistro({ momento: $('#om-m').value, nombre: a.n.replace(/ \(.*\)/, '') + ' ' + g + ' g', kcal: r0(n.k), prot: r0(n.pr), carb: r0(n.c), grasa: r0(n.gr), items: [{ nombre: a.n, gramos: g }] }); cerrar(); toast('Registrado'); HG.render(); };
+  HG.acc.ogok = b => { const a = AM[b.dataset.id], g = Number($('#og').value) || 0, n = nut(a.id, g); guardarRegistro({ momento: $('#om-m').value, nombre: a.n.replace(/ \(.*\)/, '') + ' ' + g + ' g', kcal: r0(n.k), prot: r0(n.pr), carb: r0(n.c), grasa: r0(n.gr), items: [{ id: a.id, nombre: a.n, gramos: g }] }); cerrar(); toast('Registrado'); HG.render(); };
   HG.acc.manual = () => abrir(`<h2>Calorías a mano</h2><label>¿Qué comiste?</label><input id="mn-n"><div class="row"><div class="sp"><label>Calorías</label><input id="mn-k" type="number" inputmode="decimal"></div><div class="sp"><label>Proteína (g)</label><input id="mn-p" type="number" inputmode="decimal"></div></div><label>¿Cuál comida?</label><select id="mn-m">${momentosOpts(otroM || 'extra')}</select><div class="row" style="margin-top:12px"><button class="pri sp" data-a="mnok">Registrar</button><button data-a="cerrar">Cancelar</button></div>`);
   HG.acc.mnok = () => { const k = Number($('#mn-k').value); if (!k) { toast('Pon las calorías'); return; } guardarRegistro({ momento: $('#mn-m').value, nombre: ($('#mn-n').value || 'Comida').trim(), kcal: r0(k), prot: r0($('#mn-p').value), aprox: true, origen: 'manual', items: [] }); cerrar(); toast('Registrado'); HG.render(); };
 
