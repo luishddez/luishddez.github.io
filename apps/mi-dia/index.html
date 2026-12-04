@@ -640,6 +640,9 @@ a.btn.pri,.btn.pri{background:var(--now);border-color:var(--now);color:var(--on-
 #undoBar span{flex:1}
 #undoBar button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--now);color:#04130b;font:inherit;font-weight:800}
 :root[data-vista="escritorio"] #undoBar{left:50%;right:auto;transform:translateX(-50%);bottom:24px;min-width:340px}
+#alerta,#cap{transition:transform .2s,opacity .2s,max-height .2s,margin .2s,padding .2s}
+body.barras-off #alerta{max-height:0!important;min-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;opacity:0;overflow:hidden;border-width:0!important;pointer-events:none}
+body.barras-off #cap:not(:focus-within){transform:translateY(-140%);opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
