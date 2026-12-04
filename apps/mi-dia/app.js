@@ -468,7 +468,6 @@ function vistaDia(fecha) {
   const sinFecha = (datos.tareas || []).filter(t => !t.fecha).length;
   const rel = fecha === fechaMas(hoyKey(), 1) ? 'Mañana' : esHoy ? 'Hoy' : DIAS_C[d.getDay()];
   let top = '';
-  if (vistaSel.startsWith('d:')) top += `<button class="atras" data-a="vista" data-v="sem">‹ Semana</button>`;
   top += `<div class="dia2-t"><h2>${esc(nombreDia(fecha))}</h2><span class="dia2-chip">${esc(rel)}${dia.modo === 'finde' ? ' · fin de semana' : (MODOS[dia.modo] ? ' · ' + esc(MODOS[dia.modo]) : '')}</span></div>`;
   let rail = `<div class="dia2-res">${tira(its, esHoy)}<div class="dia2-cifras"><div><b>${nCal}</b><span>📅 en Calendar</span></div><div><b>${nTar}</b><span>🎯 tareas</span></div><div><b>${dur(carga)}</b><span>⏱ de tareas</span></div></div><button class="ghost" data-a="planDia" data-v="${fecha}">🗓 Replantear o agregar</button></div>`;
   if (dia.todoDia.length) rail += `<div class="nota dia2-nota">📅 Todo el día: ${dia.todoDia.map(esc).join(' · ')}</div>`;
@@ -508,20 +507,20 @@ function comprasHtml() {
 const listaCompras = () =>(datos.compras || []).map(c => `<div class="it2">${esc(c.articulo)} · <b>${esc(c.cantidad)}</b>${c.regla ? ` <span class="nota">· ${esc(c.regla)}</span>` : ''}</div>`).join('');
 function vistaMenu() {
   const hs = horasSueno();
+  let av = '';
   let h = `<div class="top"><h1>Menú</h1><button class="mn-x" data-a="cerrarMenu">Cerrar</button></div><div class="mn-cols">`;
   h += `<div class="card mn-aj"><div class="mn-fila"><div><b>Datos</b><div class="nota">${esc(estadoSync) || 'Se actualiza solo al abrir y al volver el internet.'}</div></div><button class="pri" data-a="actualizar">Actualizar</button></div><div class="mn-fila"><b id="mn-ap">Apariencia</b><div class="seg2" role="group" aria-labelledby="mn-ap"><button data-a="temaSet" data-v="oscuro" class="${tema === 'oscuro' ? 'on' : ''}" aria-pressed="${tema === 'oscuro'}">Oscuro</button><button data-a="temaSet" data-v="claro" class="${tema === 'claro' ? 'on' : ''}" aria-pressed="${tema === 'claro'}">Claro</button></div></div><div class="mn-fila mn-vista"><div><b id="mn-vi">Vista</b><div class="nota">Ahora: ${window.__vista ? (window.__vista.modo() === 'app' ? 'App' : 'Escritorio') : ''}. Automática la elige según tu pantalla.</div></div><div class="seg2" role="group" aria-labelledby="mn-vi">${[['auto', 'Automática'], ['app', 'App'], ['escritorio', 'Escritorio']].map(([k, t]) => `<button data-a="vistaSet" data-v="${k}" class="${(window.__vista ? window.__vista.pref() : 'auto') === k ? 'on' : ''}" aria-pressed="${(window.__vista ? window.__vista.pref() : 'auto') === k}">${t}</button>`).join('')}</div></div><div class="mn-fila"><div><b>Alerta de comida con sonido</b><div class="nota">Un pitido suave cuando sube el nivel del aviso.</div></div><button class="sw${sonidoComida ? ' on' : ''}" role="switch" aria-checked="${sonidoComida}" aria-label="Alerta de comida con sonido" data-a="sonido"></button></div></div>`;
   h += `<div class="card"><a class="btn pri" href="../hungry/">🥗 Abrir Hungry</a><div class="nota" style="margin-top:6px">Tu alimentación: régimen, alacena, compras y registro. Se sincroniza con este tablero.</div></div>`;
-  h += `<h3>Notas por acomodar (${est.inbox.length})</h3><div class="card">${est.inbox.map(n => `<div class="it2">${n.enviada ? '✓' : '⏳'} ${esc(n.t)} <span class="nota">${n.enviada ? '· enviada' : '· en cola'}</span></div>`).join('') || '<div class="nota">Nada pendiente.</div>'}${est.inbox.length ? '<div class="row" style="margin-top:8px"><button data-a="reenviar">Enviar ahora</button><button data-a="limpiaInbox">Limpiar lista</button></div><div class="nota" style="margin-top:6px">Las notas se mandan solas. Claude las organiza cuando abres una conversación con él.</div>' : ''}</div>`;
-  if ((datos.plan || []).length) h += `<h3>Tu régimen <span class="nota">· de Hungry</span></h3><div class="card">${datos.plan.map(p => `<div class="it2"><b>${esc(fmt(toMin(p.hora || '00:00')))} · ${esc(p.comida)}</b> <span class="nota">· ${esc(p.kcal)} kcal · ${esc(p.proteina)} g de proteína${p.dias === 'gym' ? ' · días de gym' : ''}</span><div class="nota">${esc(p.que_lleva)}</div></div>`).join('')}</div>`;
-  if ((datos.compras || []).length) h += `<h3>Compras de la semana</h3><div class="card">${listaCompras()}</div>`;
-  h += `<h3>Pendientes</h3>`;
-  if ((datos.objetivos_semana || []).length) h += `<div class="card"><b>Objetivos de la semana</b>${datos.objetivos_semana.map(o => `<div class="it2">${esc(o)}</div>`).join('')}</div>`;
-  Object.entries(datos.pendientes || {}).forEach(([k, v]) => { h += `<div class="card"><b>${esc(k)}</b>${v.map(x => `<div class="it2">${esc(x)}</div>`).join('') || '<div class="nota">Vacío</div>'}</div>`; });
+  av += `<h3>Notas por acomodar (${est.inbox.length})</h3><div class="card">${est.inbox.map(n => `<div class="it2">${n.enviada ? '✓' : '⏳'} ${esc(n.t)} <span class="nota">${n.enviada ? '· enviada' : '· en cola'}</span></div>`).join('') || '<div class="nota">Nada pendiente.</div>'}${est.inbox.length ? '<div class="row" style="margin-top:8px"><button data-a="reenviar">Enviar ahora</button><button data-a="limpiaInbox">Limpiar lista</button></div><div class="nota" style="margin-top:6px">Las notas se mandan solas. Claude las organiza cuando abres una conversación con él.</div>' : ''}</div>`;
+  av += `<h3>Pendientes</h3>`;
+  if ((datos.objetivos_semana || []).length) av += `<div class="card"><b>Objetivos de la semana</b>${datos.objetivos_semana.map(o => `<div class="it2">${esc(o)}</div>`).join('')}</div>`;
+  Object.entries(datos.pendientes || {}).forEach(([k, v]) => { av += `<div class="card"><b>${esc(k)}</b>${v.map(x => `<div class="it2">${esc(x)}</div>`).join('') || '<div class="nota">Vacío</div>'}</div>`; });
   h += `<h3>Modo del día</h3><div class="card"><div class="seg2" role="group" aria-label="Modo del día">${Object.entries(MODOS).map(([k, v]) => `<button class="${modoActual() === k ? 'on' : ''}" aria-pressed="${modoActual() === k}" data-a="modo" data-v="${k}">${v}</button>`).join('')}</div></div>`;
   h += `<h3>Mañana y cierre</h3><div class="card row"><button data-a="abrirFlujo" data-v="manana">Abrir mañana mínima</button><button data-a="abrirFlujo" data-v="cierre">Abrir cierre</button></div><div class="card"><label class="mn-fila"><span>Sumar el desayuno a la mañana mínima</span><input type="checkbox" class="sw-in" role="switch" data-a="desayuno" ${est.desayuno ? 'checked' : ''}></label></div>`;
   h += `<h3>Sueño</h3><div class="card"><div class="nota" style="margin-bottom:6px">Si te duermes a las:</div><input type="time" data-a="sueno" value="${est.sueno}"><p style="margin:10px 0 0"><b>${hs}</b> <span class="nota">hasta las ${datos.levantarse || '08:30'}. Tú decides.</span></p></div>`;
-  h += `<h3>Totales (nunca rachas)</h3><div class="card"><div>Poemas leídos: <b>${est.totales.poemas}</b></div><div>Veces que llegué a las 9: <b>${est.totales.llegadas_9}</b></div><div class="row" style="margin-top:8px"><button data-a="llegue">Hoy llegué a las 9:00</button></div></div>`;
-  h += `<h3>Facilitadores</h3><div class="card nota"><div class="it2">Libro junto a la cafetera</div><div class="it2">Vaso de agua listo desde la noche anterior</div><div class="it2">Celular cargando lejos de la cama</div></div>`;
+  av += `<h3>Totales (nunca rachas)</h3><div class="card"><div>Poemas leídos: <b>${est.totales.poemas}</b></div><div>Veces que llegué a las 9: <b>${est.totales.llegadas_9}</b></div><div class="row" style="margin-top:8px"><button data-a="llegue">Hoy llegué a las 9:00</button></div></div>`;
+  av += `<h3>Facilitadores</h3><div class="card nota"><div class="it2">Libro junto a la cafetera</div><div class="it2">Vaso de agua listo desde la noche anterior</div><div class="it2">Celular cargando lejos de la cama</div></div>`;
+  h += `<details class="mn-av"><summary>Más: buzón, pendientes y totales</summary>${av}</details>`;
   return h + '</div>';
 }
 function horasSueno() {
@@ -589,7 +588,7 @@ function vistaPlan() {
   if (editT && editT.id === sel) { /* el editor se pinta aparte (#editOv) */ }
   else if (sel) {
     const it = its.find(i => i.id === sel);
-    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Quitar de este día'}</button></div></div></div>`;
+    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Sacar de este día'}</button></div></div></div>`;
   }
   return h;
 }
@@ -690,8 +689,18 @@ window.addEventListener('popstate', () => { if (_hIgn) { _hIgn = false; return; 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) volverAtras(); });
 
 let menuAbierto = false;
+const agChips = vs => {
+  const man = 'd:' + fechaMas(hoyKey(), 1);
+  const on = k => k === 'hoy' ? vs === 'hoy' : k === 'man' ? (vs === 'man' || vs === man) : (vs === 'sem' || (vs.startsWith('d:') && vs !== man));
+  const b = (k, t) => `<button type="button" class="agc${on(k) ? ' on' : ''}" data-a="vista" data-v="${k}" aria-pressed="${on(k)}">${t}</button>`;
+  return `<div class="agchips" role="group" aria-label="Ver agenda">${b('hoy', 'Hoy')}${b('man', 'Mañana')}${b('sem', 'Semana')}<button type="button" class="agc" data-a="plan">🗓 Línea</button></div>`;
+};
+const menuBadge = () => { const q = (est.inbox || []).filter(x => !x.enviada).length; return q ? `<span class="mn-n" aria-label="${q} notas en cola">${q}</span>` : ''; };
 function render() {
   aplicaTema();
+  { let nv = document.getElementById('nuevoOv'); if (!nv) { nv = document.createElement('div'); nv.id = 'nuevoOv'; document.body.appendChild(nv); }
+    const sg = iniNuevo ? [iniNuevo.tipo, iniNuevo.area, iniNuevo.otra, iniNuevo.trabajo, iniNuevo.cuando].join('|') : '';   // solo se repinta si cambia algo estructural: no se pierde el cursor
+    if (nv.dataset.sig !== sg) { nv.innerHTML = iniNuevo ? iniNuevoHtml() : ''; nv.dataset.sig = sg; } }
   { let ov = document.getElementById('editOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'editOv'; document.body.appendChild(ov); }
     const sig = editT ? editT.id + '|' + !!editT.elim : '';   // solo se repinta si cambia lo estructural: así no se pierde el cursor al teclear
     if (ov.dataset.sig !== sig) { ov.innerHTML = editT ? editHtml() : ''; ov.dataset.sig = sig; } }
@@ -700,17 +709,18 @@ function render() {
   $('#fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
   $('#saludo').textContent = saludo();
   pintaSol();
-  $('#btnMenu').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span>${est.inbox.length ? `<span class="mn-n" aria-label="${est.inbox.length} notas en camino">${est.inbox.length}</span>` : ''}`;
+  $('#btnMenu').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span>${menuBadge()}`;
   if (menuAbierto) { $('#menuIn').innerHTML = vistaMenu(); $('#menu').classList.remove('hide'); }
   else $('#menu').classList.add('hide');
   const vs = vistaSel, man = fechaMas(hoyKey(), 1);
   document.body.classList.toggle('ancho', vs === 'proy' || vs === 'sal' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
   const antes = $('#vista').scrollTop;
-  $('#vista').innerHTML = vs === 'hoy' ? vistaHoy() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyectos() : vs === 'sal' ? vistaSalud() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2));
+  const ag = vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:');   // Hoy, Mañana y Semana son una sola pestaña: Agenda
+  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoy() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyectos() : vs === 'sal' ? vistaSalud() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
   if (vs === 'proy') { $('#vista').scrollTop = antes; proyPostRender(); }   // el mapa no salta al volver a pintarse
   else if (vs === 'sal') { $('#vista').scrollTop = antes; saludPostRender(); }
   else if (vs === 'ini') $('#vista').scrollTop = antes;
-  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && vs === 'hoy') || (b.dataset.v === 'man' && (vs === 'man' || vs === 'd:' + man)) || (b.dataset.v === 'sem' && vs === 'sem') || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal')));
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && ag) || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal')));
   sincronizaVolver();
   guardar();
 }
@@ -744,7 +754,7 @@ function accionBase(a, v, el, ev) {
     case 'plan': planFecha = hoyKey(); planAbierto = true; sel = null; agregando = false; render(); irAHora(); return;
     case 'planDia': planFecha = v; planAbierto = true; sel = null; agregando = false; render(); irAHora(); return;
     case 'planNav': planFecha = fechaMas(planFecha, Number(v)); sel = null; agregando = false; render(); irAHora(); return;
-    case 'abrirAgregar': agregando = true; break;
+    case 'abrirAgregar': iniNuevoDesde({ fecha: planFecha, hora: '10:00' }); break;
     case 'agrNo': agregando = false; break;
     case 'agrOk': {
       const t = $('#agrT').value.trim(); if (!t) { toast('Escribe qué quieres agregar'); return; }
