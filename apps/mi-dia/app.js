@@ -782,7 +782,7 @@ function editHtml() {
   const areas = (typeof PROY_AREAS !== 'undefined' ? PROY_AREAS : []).map(a => `<option value="${esc(a)}"${e.area === a ? ' selected' : ''}>${esc(a)}</option>`).join('');
   const botonElim = e.elim ? '' : '<button data-a="editElim" class="edel">🗑 Eliminar</button>';
   const confirma = e.elim ? `<div class="edc"><span class="nota" style="color:var(--warn)">¿Eliminar “${esc(e.titulo)}” para siempre? No se puede deshacer.</span><div class="row"><button data-a="editElimSi" data-v="${esc(e.id)}">Sí, eliminar</button><button data-a="editElimNo">No</button></div></div>` : '';
-  return `<div class="selbar"><div class="in pform edit-sheet"><b>✎ Editar actividad</b>
+  return `<div class="selbar edov"><div class="in pform edit-sheet"><b>✎ Editar actividad</b>
     <label class="pl" for="et-t">Qué es</label><input id="et-t" type="text" data-et="titulo" maxlength="200" autocomplete="off" value="${esc(e.titulo)}">
     <div class="edg"><div><label class="pl">Día</label><input type="date" data-et="fecha" value="${esc(e.fecha)}"></div><div><label class="pl">Hora</label><input type="time" data-et="hora" value="${esc(e.hora)}"></div></div>
     <div class="nota">Deja Día u Hora vacíos si no aplican.</div>
