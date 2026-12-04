@@ -23,7 +23,7 @@
 
   const macros = i => (i || []).reduce((q, [id, g]) => { const n = nut(id, g); return { k: q.k + n.k, pr: q.pr + n.pr, c: q.c + n.c, gr: q.gr + n.gr }; }, { k: 0, pr: 0, c: 0, gr: 0 });
   const porcion = a => ({ k: r0(a.k * a.por / 100), pr: r0(a.pr * a.por / 100) });
-  const disp = () => new Set(alacena().filter(disponible).map(x => x.alimento_id).filter(Boolean));
+  const disp = () => new Set(alacena().filter(disponible).flatMap(x => HG.idsDe(x)));
   const abierto = (k, def) => { const o = S().rgo || {}; return k in o ? o[k] : !!def; };
   const chips = m => `<span class="chip">🔥 ${r0(m.k)} kcal</span><span class="chip">💪 ${r0(m.pr)} g proteína</span>`;
 
@@ -220,7 +220,7 @@
 
   HG.vistas.regimen = function () {
     const modo = S().rgmodo || 'plan';
-    const h = `<div class="row"><h1 class="sp">Mi régimen</h1>${HG.pill ? HG.pill() : ''}</div><div class="rgseg">${[['plan', '📋', 'Plan'], ['platillos', '🍳', 'Platillos'], ['alimentos', '🥕', 'Alimentos']].map(([k, e, t]) => `<button data-a="rgmodo" data-v="${k}" class="${modo === k ? 'on' : ''}"><span>${e}</span>${t}</button>`).join('')}</div>`;
+    const h = `<div class="row"><h1 class="sp">Mi plan</h1><button class="sm" data-a="mpmain" data-v="config">⚙️ Configurar</button>${HG.pill ? HG.pill() : ''}</div><div class="rgseg">${[['plan', '📋', 'Plan'], ['platillos', '🍳', 'Platillos'], ['alimentos', '🥕', 'Alimentos']].map(([k, e, t]) => `<button data-a="rgmodo" data-v="${k}" class="${modo === k ? 'on' : ''}"><span>${e}</span>${t}</button>`).join('')}</div>`;
     return h + (modo === 'platillos' ? vistaPlatillos() : modo === 'alimentos' ? vistaAlimentos() : vistaPlan());
   };
 })();
