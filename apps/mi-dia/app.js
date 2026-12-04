@@ -832,6 +832,13 @@ document.addEventListener('input', e => { const t = e.target, f = t && t.dataset
 document.addEventListener('change', e => { const t = e.target, f = t && t.dataset && t.dataset.et; if (f && editT) editT[f] = t.type === 'checkbox' ? t.checked : t.value; });
 // ---------- Aviso de versión nueva: si se publicó algo mientras la app estaba abierta, ofrece actualizar (sin forzar) ----------
 let _verCarga = null, _verAviso = false;
+// UN solo aviso de versión nueva (antes había dos y se encimaban con el encabezado y el botón 💬)
+function mostrarVersionNueva() {
+  if (document.getElementById('nuevaVer')) return;
+  const el = document.createElement('div'); el.id = 'nuevaVer'; el.setAttribute('role', 'status');
+  el.innerHTML = '<span>Hay una versión nueva</span><button type="button" data-a="actualizarApp">Actualizar</button><button type="button" data-a="cerrarVer" aria-label="Ahora no">✕</button>';
+  document.body.appendChild(el);
+}
 async function revisaVersion() {
   try {
     if (navigator.onLine === false) return;
@@ -840,9 +847,7 @@ async function revisaVersion() {
     if (!_verCarga) { _verCarga = c; return; }
     if (c !== _verCarga && !_verAviso) {
       _verAviso = true;
-      const el = document.createElement('div'); el.id = 'nuevaVer'; el.setAttribute('role', 'status');
-      el.innerHTML = '<span>Hay una versión nueva de Mi día.</span><button type="button" data-a="actualizarApp">Actualizar</button><button type="button" data-a="cerrarVer" aria-label="Ahora no">✕</button>';
-      document.body.appendChild(el);
+      mostrarVersionNueva();
     }
   } catch (e) { }
 }
@@ -1258,14 +1263,7 @@ async function actualizar(manual) {
 
 // Aviso de versión nueva: "Menú > Actualizar" solo recarga datos, no el programa. Cuando se publica una versión, el programa nuevo se instala solo (sw.js cambia de número)
 // y esta página, que sigue con el código viejo, lo detecta y avisa. Solo avisa si ya había una versión controlando la página (en la primera visita no hay nada que avisar).
-function avisaVersionNueva() {
-  if (document.getElementById('verNueva')) return;
-  const d = document.createElement('div'); d.id = 'verNueva'; d.setAttribute('role', 'status');
-  d.innerHTML = '<span>Hay una versión nueva</span><button id="verBtn" class="pri">Actualizar</button><button id="verX" aria-label="Después">✕</button>';
-  document.body.appendChild(d);
-  d.querySelector('#verBtn').addEventListener('click', () => location.reload());
-  d.querySelector('#verX').addEventListener('click', () => d.remove());
-}
+function avisaVersionNueva() { mostrarVersionNueva(); }
 if ('serviceWorker' in navigator) {
   // "Ya había una versión" = al cargar esta página ya existía un service worker registrado (aunque la página haya entrado sin control, p. ej. tras una recarga forzada).
   // Solo en la primera visita de todas no hay nada que avisar.
