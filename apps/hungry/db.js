@@ -11,10 +11,15 @@
   const aviso = () => window.dispatchEvent(new Event('hdb'));
   const jwt = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
   const relee = () => { const s = lee(SK, null); if (s && (!ses || s.exp >= ses.exp || s.rt !== ses.rt)) ses = s; };
+  const OK = 'hungry.owner.v1';
   function setSes(r) {
     const now = Math.floor(Date.now() / 1000);
     ses = { at: r.access_token, rt: r.refresh_token, exp: r.expires_at || (now + (r.expires_in || 3600)), email: r.user && r.user.email };
     guarda(SK, ses);
+    // Los datos guardados en este teléfono son de UNA persona. Si entra otra, se limpian (y su cola) para no mezclar cuentas.
+    const u = jwt(ses.at).sub, dueno = lee(OK, null);
+    if (u && dueno && dueno !== u) { cache = {}; cola = []; guarda(CK, cache); guarda(QK, cola); }
+    if (u) guarda(OK, u);
   }
   async function auth(path, body) {
     const res = await fetch(C.url + '/auth/v1/' + path, { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -81,6 +86,12 @@
       cache = nuevo; ultimoOk = Date.now(); estado = cola.length ? 'error' : 'listo'; guarda(CK, cache); aviso(); return true;
     } catch (e) { estado = e.code === 'nosesion' ? 'sinsesion' : 'sininternet'; aviso(); return false; }
   }
+  // Crear cuenta (el registro con correo está activo y no pide confirmar por correo)
+  async function registrar(correo, clave) {
+    const j = await auth('signup', { email: correo, password: clave });
+    if (!j.access_token) throw err('confirmar', 'Revisa tu correo para confirmar la cuenta y luego entra.');
+    setSes(j); estado = 'listo';
+  }
   async function login(correo, clave) { setSes(await auth('token?grant_type=password', { email: correo, password: clave })); estado = 'listo'; }
   async function llamar(fn, cuerpo) {
     const res = await fetch(C.url + '/functions/v1/' + fn, { method: 'POST', headers: { apikey: C.key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
@@ -89,7 +100,7 @@
     return j;
   }
   window.HDB = {
-    C, hijos, get, set, del, cargar, vaciar, login, llamar, token, uid, rest,
+    C, hijos, get, set, del, cargar, vaciar, login, registrar, llamar, token, uid, rest,
     sesion: () => { relee(); return !!ses; }, email: () => (ses && ses.email) || '', salir: () => { ses = null; localStorage.removeItem(SK); aviso(); },
     pendientes: () => cola.length, estado: () => (cola.length && estado === 'listo' ? 'pendiente' : estado), ultimoOk: () => ultimoOk
   };

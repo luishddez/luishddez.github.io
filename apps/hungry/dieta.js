@@ -40,12 +40,15 @@
     const p = getP(), m = metas(p), g = gustos(), nsi = Object.values(g).filter(v => v === 'si').length, nno = Object.values(g).filter(v => v === 'no').length;
     const ea = HG.entAvance ? HG.entAvance() : { h: 0, t: 1, req: 1 };
     const sup = HDB.hijos('comida/suplementos').filter(x => x && x.toma).length, prop = HDB.hijos('comida/plan_propuesto').length, tarj = (t, d, ok, sx) => `<div class="card paso ${ok ? 'ok' : ''}" data-a="dsec" data-s="${sx}"><span class="pn">${ok ? '✓' : t.charAt(0)}</span><div class="sp"><b>${t.slice(4)}</b><div class="nota">${d}</div></div><span class="mut" style="font-size:20px">›</span></div>`;
-    let h = `<div class="row"><h1 class="sp">Arma tu dieta</h1>${HG.pill()}</div><div class="nota">Cuatro pasos. Puedes volver a cualquiera cuando quieras.</div><div class="bar" style="margin:10px 0 4px"><i style="width:${[ea.req === 0 && ea.h >= 8, nsi + nno > 20, sup > 0, !!prop].filter(Boolean).length * 25}%"></i></div><div class="mut" style="margin-bottom:6px">${[ea.req === 0 && ea.h >= 8, nsi + nno > 20, sup > 0, !!prop].filter(Boolean).length} de 4 pasos listos</div>`;
+    let h = `<div class="row"><h1 class="sp">Arma tu dieta</h1>${HG.pill()}</div><div class="nota">Cuatro pasos y tu régimen queda armado, sin IA. Puedes volver a cualquiera cuando quieras.</div><div class="bar" style="margin:10px 0 4px"><i style="width:${[!!m, !!p.completo_salud, nsi + nno > 20, HG.plan().length > 0 || !!prop].filter(Boolean).length * 25}%"></i></div><div class="mut" style="margin-bottom:6px">${[!!m, !!p.completo_salud, nsi + nno > 20, HG.plan().length > 0 || !!prop].filter(Boolean).length} de 4 pasos listos</div>`;
     if (m) h += `<div class="card" style="background:var(--ac2)"><b>Tu meta: ${m.kcal} kcal al día</b><div class="macros"><span>Proteína <b>${m.prot}</b> g</span><span>Carbs <b>${m.carb}</b> g</span><span>Grasa <b>${m.grasa}</b> g</span></div></div>`;
-    h += tarj('1 · Entrevista', `${ea.h} de ${ea.t} respondidas${ea.req ? ' · faltan ' + ea.req + ' importantes' : ''}`, ea.req === 0 && ea.h >= 8, 'entrevista');
-    h += tarj('2 · Mis gustos', nsi + nno ? `${nsi} sí · ${nno} no` : 'Desliza: izquierda no, derecha sí', nsi + nno > 20, 'gustos');
-    h += tarj('3 · Suplementos', sup ? sup + ' que tomas' : 'Qué tomas hoy', sup > 0, 'suples');
-    h += tarj('4 · Mi régimen', prop ? 'Hay una propuesta para revisar' : 'Claude lo arma con tu entrevista', !!prop, 'regimen');
+    h += tarj('1 · Mis datos', m ? `${p.peso} kg · ${p.estatura} cm · ${p.edad} años` : 'Edad, peso, estatura y objetivo', !!m, 'datos');
+    h += tarj('2 · Salud y alergias', p.completo_salud ? ((p.alergias || []).length ? 'Alergias: ' + p.alergias.join(', ') : 'Sin alergias anotadas') : 'Alergias y condiciones', !!p.completo_salud, 'salud');
+    h += tarj('3 · Mis gustos', nsi + nno ? `${nsi} sí · ${nno} no` : 'Marca lo que te gusta y lo que no', nsi + nno > 20, 'gustos');
+    h += tarj('4 · Mi régimen', HG.plan().length ? 'Activo · lo editas en la pestaña Régimen' : prop ? 'Hay una propuesta para revisar' : 'Se arma con tus datos, sin IA', HG.plan().length > 0 || !!prop, 'regimen');
+    h += `<div class="nota" style="margin:14px 4px 4px"><b>Para afinar (opcional)</b></div>`;
+    h += tarj('+ · Entrevista a fondo', `${ea.h} de ${ea.t} respondidas · para pasársela a tu Claude`, ea.req === 0 && ea.h >= 8, 'entrevista');
+    h += tarj('+ · Suplementos', sup ? sup + ' que tomas' : 'Qué tomas hoy', sup > 0, 'suples');
     h += `<div class="card" style="margin-top:14px"><div class="row"><b class="sp">Avisos con la app cerrada</b></div><div class="nota">Te aviso si se te pasa una comida o se acaba algo. En iPhone: Compartir → «Agregar a inicio» y abre Hungry desde ahí.</div><div style="margin-top:6px"><button data-a="push">${(() => { try { return localStorage.getItem('hungry.push') ? 'Avisos activados (tocar para reactivar)' : 'Activar avisos'; } catch (e) { return 'Activar avisos'; } })()}</button></div></div>`;
     h += `<div class="card"><div class="row"><b class="sp">Cuenta</b><span class="mut">${esc(HDB.email())}</span></div><div class="row" style="margin-top:6px"><a class="btn" href="../tablero-de-arranque/">← Mi día</a><button class="ghost" data-a="salir">Salir</button></div></div>`;
     return h;
@@ -139,17 +142,20 @@
   const txt = (pl, e) => pl.n + ': ' + e.it.map(([id, g]) => { const a = AM[id], pz = { huevo: 50, 'tortilla-maiz': 30, 'tortilla-harina': 45, 'pan-integral': 28 }[id]; return pz ? `${g / pz} ${id === 'huevo' ? 'huevo' + (g / pz > 1 ? 's' : '') : id === 'pan-integral' ? 'rebanada' + (g / pz > 1 ? 's' : '') : 'tortilla' + (g / pz > 1 ? 's' : '')}` : `${g} g de ${a.n.split(' (')[0].toLowerCase()}`; }).join(' + ') + ` (${e.k} kcal)`;
   function armar() {
     const p = getP(), m = metas(p); if (!m) return null;
-    const n = p.comidas, gym = +p.dias_gym > 0, hm = s => { const [h, mi] = String(s).split(':').map(Number); return h * 60 + mi; }, fh = x => { x = ((x % 1440) + 1440) % 1440; return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+    const n = p.comidas, gym = +p.dias_gym > 0, hm = s => { const t = String(s || '').match(/(d{1,2}):(d{2})/); return t ? +t[1] * 60 + +t[2] : null; }, fh = x => { x = ((x % 1440) + 1440) % 1440; return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
     const S = gym ? { 3: [['desayuno', 'd', .28], ['comida', 'c', .40], ['cena', 'n', .32]], 4: [['desayuno', 'd', .23], ['comida', 'c', .33], ['previa', 'p', .17], ['cena', 'n', .27]], 5: [['desayuno', 'd', .20], ['colacion', 's', .10], ['comida', 'c', .30], ['previa', 'p', .15], ['cena', 'n', .25]] }[n]
       : { 3: [['desayuno', 'd', .28], ['comida', 'c', .40], ['cena', 'n', .32]], 4: [['desayuno', 'd', .25], ['comida', 'c', .35], ['colacion', 's', .12], ['cena', 'n', .28]], 5: [['desayuno', 'd', .22], ['colacion', 's', .10], ['comida', 'c', .30], ['colacion2', 's', .10], ['cena', 'n', .28]] }[n];
-    const des = hm(p.despertar) + 10, gymT = hm(p.hora_gym), H = { desayuno: des, colacion: 11 * 60 + 30, colacion2: 17 * 60, comida: 14 * 60, previa: gymT - 75, cena: gym ? gymT + 100 : 20 * 60 + 30 };
+    const wk = hm(p.despertar), des = (wk != null && wk >= 240 && wk <= 720 ? wk : 480) + 10, gymT = hm(p.hora_gym) != null ? hm(p.hora_gym) : 19 * 60, H = { desayuno: des, colacion: 11 * 60 + 30, colacion2: 17 * 60, comida: 14 * 60, previa: gymT - 75, cena: gym ? gymT + 100 : 20 * 60 + 30 };
     const NOM = { desayuno: 'Desayuno', colacion: 'Colación', colacion2: 'Colación de la tarde', comida: 'Comida', previa: 'Previa al gym', cena: 'Cena' };
     const usados = new Set(), out = [];
     S.forEach(([id, tipo, pct], i) => {
-      const kObj = r0(m.kcal * pct), cand = HG.sugerencias(tipo, kObj).filter(s => !usados.has(s.p.id)), nOp = id === 'comida' ? 3 : id === 'previa' || id.startsWith('colacion') ? 1 : 2, sel = cand.slice(0, nOp);
+      const kObj = r0(m.kcal * pct), prT = m.prot * pct, nOp = id === 'comida' ? 4 : id.startsWith('colacion') ? 2 : 3;
+      // Primero lo que ya tienes y lo que te gusta; de ahí, lo que más se acerque a tu proteína de esta comida
+      const cand = HG.sugerencias(tipo, kObj).filter(s => !usados.has(s.p.id)).slice(0, 14).map(s => ({ s, e: escala(s.p, kObj) })), buenas = cand.filter(x => x.e.pr >= prT * 0.8);
+      const sel = (buenas.length >= nOp ? buenas : cand.slice().sort((a, b) => b.e.pr - a.e.pr)).slice(0, nOp).map(x => x.s);
       sel.forEach(s => usados.add(s.p.id));
       const es = sel.map(s => ({ s, e: escala(s.p, kObj) })), pr = es.length ? r0(es.reduce((q, x) => q + x.e.pr, 0) / es.length) : 0;
-      out.push({ id, orden: i + 1, comida: NOM[id], hora: fh(H[id]), dias: id === 'previa' ? 'gym' : 'todos', kcal: kObj, proteina_g: pr, minutos: id === 'comida' ? 40 : 10, que_lleva: es.map((x, j) => (es.length > 1 ? ['A', 'B', 'C'][j] + '. ' : '') + txt(x.s.p, x.e)).join(' · ') || 'Sin opciones que cuadren con tus gustos: marca más alimentos con ✓.', minimo: es[0] ? es[0].s.p.n + ' (versión chica, a mano)' : '', origen: 'hungry', opciones: es.map(x => ({ id: x.s.p.id, n: x.s.p.n, i: x.e.it })), id_str: id });
+      out.push({ id, orden: i + 1, comida: NOM[id], hora: fh(H[id]), dias: id === 'previa' ? 'gym' : 'todos', kcal: kObj, proteina_g: pr, minutos: id === 'comida' ? 40 : 10, que_lleva: es.map((x, j) => (es.length > 1 ? ['A', 'B', 'C', 'D', 'E'][j] + '. ' : '') + txt(x.s.p, x.e)).join(' · ') || 'Sin opciones que cuadren con tus gustos: marca más alimentos con ✓.', minimo: es.length ? es.slice().sort((a, b) => a.e.k - b.e.k)[0].s.p.n + ' (porción chica)' : '', origen: 'hungry', opciones: es.map(x => ({ id: x.s.p.id, n: x.s.p.n, i: x.e.it })), id_str: id });
     });
     return out;
   }
