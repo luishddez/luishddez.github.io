@@ -779,14 +779,18 @@ function editarTarea(id) {
 }
 function editHtml() {
   const e = editT, op = (v, t) => `<option value="${v}"${e.prioridad === v ? ' selected' : ''}>${t}</option>`;
-  return `<div class="selbar"><div class="in"><b>✎ Editar actividad</b>
+  const areas = (typeof PROY_AREAS !== 'undefined' ? PROY_AREAS : []).map(a => `<option value="${esc(a)}"${e.area === a ? ' selected' : ''}>${esc(a)}</option>`).join('');
+  const botonElim = e.elim ? '' : '<button data-a="editElim" class="edel">🗑 Eliminar</button>';
+  const confirma = e.elim ? `<div class="edc"><span class="nota" style="color:var(--warn)">¿Eliminar “${esc(e.titulo)}” para siempre? No se puede deshacer.</span><div class="row"><button data-a="editElimSi" data-v="${esc(e.id)}">Sí, eliminar</button><button data-a="editElimNo">No</button></div></div>` : '';
+  return `<div class="selbar"><div class="in pform edit-sheet"><b>✎ Editar actividad</b>
     <label class="pl" for="et-t">Qué es</label><input id="et-t" type="text" data-et="titulo" maxlength="200" autocomplete="off" value="${esc(e.titulo)}">
-    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Día <input type="date" data-et="fecha" value="${esc(e.fecha)}"></label><label>Hora <input type="time" data-et="hora" value="${esc(e.hora)}"></label></div>
-    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Minutos <input type="number" min="5" max="480" step="5" data-et="min" value="${e.min}" style="width:90px"></label><label>Prioridad <select data-et="prioridad">${op(1, '1 · Alta')}${op(2, '2 · Media')}${op(3, '3 · Normal')}</select></label></div>
-    <div class="nota" style="margin-top:6px">Deja Día u Hora vacíos si no aplican.</div>
-    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Área <select data-et="area"><option value=""${e.area ? '' : ' selected'}>Sin área</option>${(typeof PROY_AREAS !== 'undefined' ? PROY_AREAS : []).map(a => `<option value="${esc(a)}"${e.area === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></label><label class="pchk"><input type="checkbox" data-et="trabajo"${e.trabajo ? ' checked' : ''}> 💼 Es de mi trabajo en MegaGen</label></div>
-    <div class="row" style="margin-top:8px"><button class="pri" data-a="editGuardar">Guardar</button><button data-a="editCancel">Cancelar</button></div>
-    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">${e.elim ? `<span class="nota" style="color:var(--warn)">¿Eliminar “${esc(e.titulo)}” para siempre? No se puede deshacer.</span><button data-a="editElimSi" data-v="${esc(e.id)}">Sí, eliminar</button><button data-a="editElimNo">No</button>` : `<button data-a="editElim">🗑 Eliminar</button>`}</div></div></div>`;
+    <div class="edg"><div><label class="pl">Día</label><input type="date" data-et="fecha" value="${esc(e.fecha)}"></div><div><label class="pl">Hora</label><input type="time" data-et="hora" value="${esc(e.hora)}"></div></div>
+    <div class="nota">Deja Día u Hora vacíos si no aplican.</div>
+    <div class="edg"><div><label class="pl">Minutos</label><input type="number" min="5" max="480" step="5" data-et="min" value="${e.min}"></div><div><label class="pl">Prioridad</label><select data-et="prioridad">${op(1, '1 · Alta')}${op(2, '2 · Media')}${op(3, '3 · Normal')}</select></div></div>
+    <label class="pl">Área</label><select data-et="area"><option value=""${e.area ? '' : ' selected'}>Sin área</option>${areas}</select>
+    <label class="pchk"><input type="checkbox" data-et="trabajo"${e.trabajo ? ' checked' : ''}> 💼 Es de mi trabajo en MegaGen</label>
+    <div class="row edb"><button class="pri" data-a="editGuardar">Guardar</button><button data-a="editCancel">Cancelar</button>${botonElim}</div>
+    ${confirma}</div></div>`;
 }
 // Eliminar una tarea de verdad (a diferencia de ✓ Listo). Si ya está en tu cuenta, pide internet y sesión para que no reaparezca.
 async function eliminarTarea(id) {
@@ -805,7 +809,7 @@ function guardarEdicion() {
   const e = editT; if (!e) return false;
   const titulo = String(e.titulo || '').trim().slice(0, 200); if (!titulo) { toast('Ponle un nombre primero'); return false; }
   const min = Math.max(5, Math.min(480, Math.round(Number(e.min) || 30))), prioridad = [1, 2, 3].includes(Number(e.prioridad)) ? Number(e.prioridad) : 3;
-  const fecha = /^d{4}-d{2}-d{2}$/.test(e.fecha || '') ? e.fecha : '', hora = /^d{2}:d{2}$/.test(e.hora || '') ? e.hora : '';
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(e.fecha || '') ? e.fecha : '', hora = /^\d{2}:\d{2}$/.test(e.hora || '') ? e.hora : '';
   const n = (est.notasTarea || []).find(x => x.id === e.id);
   const area = String(e.area || ''), trabajo = !!e.trabajo;
   if (n) { Object.assign(n, { titulo, min, prioridad, fecha, hora, area, trabajo, sinFecha: !fecha, sinHora: !hora, enviada: false, lectura: 'entendida' }); }
