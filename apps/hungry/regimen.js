@@ -32,26 +32,115 @@
       return `<div class="rgr${x ? ' bloq' : ''}"><span class="rgem">${a.e}</span><span class="rgn">${esc(a.n.replace(/ \((cruda|crudo)\)/, ''))}${x ? ' <em>excluido</em>' : ''}${d && !d.has(id) ? ' <span class="rgf0">falta</span>' : ''}</span><span class="rgc">${m ? `<b>${esc(m)}</b> · ` : ''}${r0(g)} g</span></div>`; }).join('') + '</div>';
   }
 
-  // ---------- PLAN ----------
+  // ---------- PLAN (ver y editar) ----------
+  const propuesta = () => HDB.hijos('comida/plan_propuesto').filter(x => x && x.id).sort((a, b) => (a.orden || 0) - (b.orden || 0));
   function vistaPlan() {
-    const P = plan(), d = disp();
-    if (!P.length) return `<div class="vacio"><b>Aún no tienes un régimen activo</b><p>En <b>Dieta</b> armas el cuestionario y Claude te propone uno. Mientras tanto, mira los platillos y marca qué alimentos sí y cuáles no.</p><button class="pri" data-a="rgmodo" data-v="platillos">Ver platillos</button></div>`;
+    const prop = propuesta(), verProp = S().rgver === 'prop' && prop.length;
+    const P = verProp ? prop : plan(), d = disp(), ed = !verProp;
+    let h = '';
+    if (verProp) h += `<div class="rgban"><b>👀 Estás viendo la propuesta de Claude</b><div class="nota">Todavía no es tu régimen. Úsala o vuelve al tuyo.</div><div class="row" style="margin-top:8px"><button class="pri sp" data-a="usarreg">Usar este régimen</button><button class="ghost" data-a="rgver" data-v="">Volver al mío</button></div></div>`;
+    else if (prop.length) h += `<div class="rgban"><b>🆕 Claude te dejó una propuesta de régimen</b><div class="nota">${prop.length} comidas · ≈${r0(prop.filter(p => p.dias !== 'gym').reduce((n, p) => n + (Number(p.kcal) || 0), 0))} kcal en día sin gym. No cambia nada hasta que la uses.</div><div class="row" style="margin-top:8px"><button class="pri sp" data-a="rgver" data-v="prop">Ver propuesta</button><button class="ghost" data-a="usarreg">Usar</button></div></div>`;
+    if (!P.length) return h + `<div class="vacio"><b>Aún no tienes un régimen activo</b><p>En <b>Dieta</b> armas el cuestionario y Claude te propone uno. Mientras tanto, mira los platillos y marca qué alimentos sí y cuáles no.</p><button class="pri" data-a="rgmodo" data-v="platillos">Ver platillos</button></div>`;
     const tk = P.reduce((n, p) => n + (Number(p.kcal) || 0), 0), tp = P.reduce((n, p) => n + (Number(p.proteina_g) || 0), 0);
-    let h = `<div class="rgres"><div class="rgbig"><b>${r0(tk)}</b><span>kcal al día</span></div><div class="rgbig"><b>${r0(tp)} g</b><span>de proteína</span></div><div class="rgbig"><b>${P.length}</b><span>comidas</span></div></div><div class="nota" style="margin:2px 4px 10px">Cada comida trae opciones: toca una para ver sus ingredientes y porciones.</div>`;
+    h += `<div class="rgres"><div class="rgbig"><b>${r0(tk)}</b><span>kcal al día</span></div><div class="rgbig"><b>${r0(tp)} g</b><span>de proteína</span></div><div class="rgbig"><b>${P.length}</b><span>comidas</span></div></div><div class="nota" style="margin:2px 4px 10px">${ed ? 'Toca una comida y luego una opción para ver sus ingredientes. Con ✏️ cambias cantidades, ingredientes, horas y opciones.' : 'Toca una opción para ver sus ingredientes y porciones.'}</div>`;
     P.forEach((p, ix) => {
-      const ops = p.opciones || [], km = 'm-' + p.id;
+      const ops = p.opciones || [], km = (verProp ? 'q-' : 'm-') + p.id;
       h += `<details class="rgm" data-k="${km}" ${abierto(km, ix === 0) ? 'open' : ''}><summary><span class="rgtile">${MEMO[p.id] || '🍽️'}</span><span class="rgh"><b>${esc(p.comida)}</b><small>${esc(p.hora || '')}${p.dias === 'gym' ? ' · solo días de gym' : ''}</small></span><span class="rgk"><b>${r0(p.kcal)}</b> kcal<small>${r0(p.proteina_g)} g prot.</small></span></summary><div class="rgbody">`;
       if (p.que_lleva && !ops.length) h += `<div class="nota">${esc(p.que_lleva)}</div>`;
       ops.forEach((o, ix2) => {
         const m = macros(o.i), L = 'ABCDEFG'[ix2] || ix2 + 1, ko = km + '-' + ix2, em = (o.i || []).slice(0, 4).map(([id]) => (AM[id] || {}).e || '').join(' ');
-        h += `<details class="rgo" data-k="${ko}" ${abierto(ko, false) ? 'open' : ''}><summary><span class="rgl">${L}</span><span class="rgh"><b>${esc(o.n)}</b><small>${em}</small></span><span class="rgk">${r0(m.k)} kcal</span></summary><div class="rgbody">${chips(m)}${ingredientes(o.i || [], d)}</div></details>`;
+        h += `<details class="rgo" data-k="${ko}" ${abierto(ko, false) ? 'open' : ''}><summary><span class="rgl">${L}</span><span class="rgh"><b>${esc(o.n)}</b><small>${em}</small></span><span class="rgk">${r0(m.k)} kcal</span></summary><div class="rgbody">${chips(m)}${ingredientes(o.i || [], d)}${ed ? `<div class="rgedit"><button class="sm" data-a="edopt" data-m="${p.id}" data-ix="${ix2}">✏️ Editar opción</button><button class="sm ghost" data-a="edrmopt" data-m="${p.id}" data-ix="${ix2}">🗑️ Quitar</button></div>` : ''}</div></details>`;
       });
       if (p.minimo) h += `<div class="rgmin">⚡ <b>Versión mínima</b> (si no hay tiempo): ${esc(p.minimo)}</div>`;
       if (p.nota) h += `<div class="nota">💡 ${esc(p.nota)}</div>`;
+      if (ed) h += `<div class="rgedit"><button class="sm" data-a="ednew" data-m="${p.id}">➕ Agregar opción</button><button class="sm ghost" data-a="edmeal" data-m="${p.id}">✏️ Editar comida</button></div>`;
       h += '</div></details>';
     });
     return h;
   }
+  HG.acc.rgver = b => { S().rgver = b.dataset.v; window.scrollTo(0, 0); HG.render(); };
+
+  // ---------- Editor ----------
+  const idOp = n => slug(n) + '-' + Math.random().toString(36).slice(2, 5);
+  const slug = HG.slug;
+  const mealDoc = id => HDB.get('comida/regimen/' + id);
+  const textoOp = (o, L) => L + '. ' + o.n + ': ' + o.i.map(([x, g]) => r0(g) + ' g de ' + (AM[x] || { n: x }).n.toLowerCase().replace(/ \((cruda|crudo)\)/, '')).join(' + ') + ' (' + r0(macros(o.i).k) + ' kcal · ' + r0(macros(o.i).pr) + ' g prot)';
+  function guardarComida(m, opciones) {
+    const ms = opciones.map(o => macros(o.i)), n = ms.length || 1;
+    const nuevo = { ...m, opciones, ts: Date.now() };
+    if (opciones.length) {
+      nuevo.kcal = Math.round(ms.reduce((s, q) => s + q.k, 0) / n / 10) * 10; nuevo.proteina_g = r0(ms.reduce((s, q) => s + q.pr, 0) / n);
+      nuevo.que_lleva = opciones.map((o, i) => textoOp(o, 'ABCDEFG'[i] || String(i + 1))).join('\n');
+    }
+    HDB.set('comida/regimen/' + m.id, nuevo);
+  }
+  const paso = id => { const a = AM[id]; return a && a.gu && a.gu <= 60 ? a.gu : 10; };
+  function rowsEd(E) {
+    return E.i.map(([id, g], k) => { const a = AM[id] || { e: '❔', n: id }, m = medida(id, g);
+      return `<div class="edr"><span class="rgem">${a.e}</span><span class="rgn">${esc(a.n.replace(/ \((cruda|crudo)\)/, ''))}<small>${m ? esc(m) : '&nbsp;'}</small></span><button class="edb" data-a="edmenos" data-k="${k}" aria-label="Menos">−</button><input class="edg" type="number" inputmode="decimal" min="0" data-i="edg" data-k="${k}" value="${r0(g)}" aria-label="Gramos"><button class="edb" data-a="edmas" data-k="${k}" aria-label="Más">+</button><button class="edb x" data-a="edrm" data-k="${k}" aria-label="Quitar ingrediente">🗑️</button></div>`; }).join('') || '<div class="nota">Sin ingredientes: agrega uno abajo.</div>';
+  }
+  function edHTML() {
+    const E = S().ed, m = macros(E.i), M = mealDoc(E.m) || {};
+    return `<h2>${E.ix < 0 ? 'Nueva opción' : 'Editar opción'}</h2><div class="nota">${esc(M.comida || '')} · ${esc(M.hora || '')}</div><label>Nombre</label><input id="ed-n" data-i="edn" value="${esc(E.n)}" placeholder="Ej. Pollo con arroz"><div class="rgchips" id="edt">${chips(m)}</div><div id="edl">${rowsEd(E)}</div><label>Agregar alimento</label><input type="search" data-i="edq" placeholder="🔎 Busca (ej. pollo, arroz, aguacate)" autocomplete="off"><div id="edres"></div><div class="row" style="margin-top:14px"><button class="ghost sp" data-a="edcancel">Cancelar</button><button class="pri sp" data-a="edsave">Guardar</button></div>`;
+  }
+  const redibujaEd = () => { const el = $('#modal > div'); if (el) { const q = el.querySelector('[data-i=edq]'), v = q ? q.value : ''; el.innerHTML = edHTML(); } };
+  const refrescaTot = () => { const E = S().ed; $('#edt').innerHTML = chips(macros(E.i)); $('#edl').innerHTML = rowsEd(E); };
+  HG.acc.edopt = b => { const M = mealDoc(b.dataset.m), o = (M.opciones || [])[+b.dataset.ix]; if (!o) return; S().ed = { m: M.id, ix: +b.dataset.ix, n: o.n, i: JSON.parse(JSON.stringify(o.i)) }; HG.abrir(edHTML()); };
+  HG.acc.ednew = b => { S().ed = { m: b.dataset.m, ix: -1, n: '', i: [] }; HG.abrir(edHTML()); };
+  HG.acc.edcancel = () => { HG.cerrar(); };
+  HG.acc.edmas = b => { const E = S().ed, k = +b.dataset.k; E.i[k][1] = r0(E.i[k][1]) + paso(E.i[k][0]); refrescaTot(); };
+  HG.acc.edmenos = b => { const E = S().ed, k = +b.dataset.k; E.i[k][1] = Math.max(paso(E.i[k][0]), r0(E.i[k][1]) - paso(E.i[k][0])); refrescaTot(); };
+  HG.acc.edrm = b => { S().ed.i.splice(+b.dataset.k, 1); refrescaTot(); };
+  HG.acc.edadd = b => { const a = AM[b.dataset.id]; if (!a) return; S().ed.i.push([a.id, a.por || 100]); redibujaEd(); };
+  HG.acc.edsave = () => {
+    const E = S().ed, M = mealDoc(E.m); if (!M) return;
+    if (!E.i.length) { toast('Agrega al menos un ingrediente'); return; }
+    const n = (E.n || '').trim() || 'Opción', ops = (M.opciones || []).slice(), o = { id: E.ix >= 0 && ops[E.ix] ? ops[E.ix].id : idOp(n), n, i: E.i.map(([x, g]) => [x, Math.max(1, r0(g))]) };
+    if (E.ix >= 0 && ops[E.ix]) ops[E.ix] = o; else ops.push(o);
+    guardarComida(M, ops); HG.cerrar(); toast('Guardado: ' + n); HG.render();
+  };
+  HG.acc.edrmopt = async b => {
+    const M = mealDoc(b.dataset.m), ix = +b.dataset.ix, o = (M.opciones || [])[ix]; if (!o) return;
+    if (!(await HGdlg('¿Quitar «' + o.n + '» de ' + M.comida + '?'))) return;
+    const ops = M.opciones.slice(); ops.splice(ix, 1); guardarComida(M, ops); toast('Opción quitada'); HG.render();
+  };
+  // editar la comida (nombre, hora, días, versión mínima, nota)
+  HG.acc.edmeal = b => {
+    const M = mealDoc(b.dataset.m); if (!M) return; const hh = (M.hora || '').padStart(5, '0');
+    HG.abrir(`<h2>Editar comida</h2><label>Nombre</label><input id="em-n" value="${esc(M.comida)}"><label>Hora</label><input id="em-h" type="time" value="${esc(hh)}"><label>¿Qué días?</label><select id="em-d"><option value="todos" ${M.dias !== 'gym' ? 'selected' : ''}>Todos los días</option><option value="gym" ${M.dias === 'gym' ? 'selected' : ''}>Solo días de gym</option></select><label>Versión mínima (si no hay tiempo)</label><input id="em-m" value="${esc(M.minimo || '')}"><label>Nota</label><input id="em-t" value="${esc(M.nota || '')}"><div class="row" style="margin-top:14px"><button class="ghost sp" data-a="edcancel">Cancelar</button><button class="pri sp" data-a="edmealok" data-m="${M.id}">Guardar</button></div>`);
+  };
+  HG.acc.edmealok = b => {
+    const M = mealDoc(b.dataset.m); if (!M) return; const h = $('#em-h').value;
+    HDB.set('comida/regimen/' + M.id, { ...M, comida: ($('#em-n').value || '').trim() || M.comida, hora: h ? h.replace(/^0/, '') : M.hora, dias: $('#em-d').value, minimo: $('#em-m').value.trim(), nota: $('#em-t').value.trim(), ts: Date.now() });
+    HG.cerrar(); toast('Comida guardada'); HG.render();
+  };
+  // desde Platillos: «Al plan»
+  HG.acc.platplan = b => {
+    const p = window.HG_PLATILLOS.find(x => x.id === b.dataset.p), P = plan(); if (!p) return;
+    if (!P.length) { toast('Primero necesitas un régimen activo'); return; }
+    const t = p.t.split(''), ord = P.slice().sort((a, c) => (t.includes(tipoDe(c)) ? 0 : 1) - (t.includes(tipoDe(a)) ? 0 : 1));
+    HG.abrir(`<h2>Agregar al plan</h2><div class="nota"><b>${esc(p.n)}</b> será una opción más. ¿En cuál comida?</div>${ord.map(m => `<button class="edmeal${t.includes(tipoDe(m)) ? ' rec' : ''}" data-a="platplan2" data-p="${p.id}" data-m="${m.id}"><span class="rgtile">${MEMO[m.id] || '🍽️'}</span><span class="sp"><b>${esc(m.comida)}</b><small>${esc(m.hora || '')}${t.includes(tipoDe(m)) ? ' · encaja aquí' : ''}</small></span></button>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost sp" data-a="edcancel">Cancelar</button></div>`);
+  };
+  HG.acc.platplan2 = b => {
+    const p = window.HG_PLATILLOS.find(x => x.id === b.dataset.p), M = mealDoc(b.dataset.m); if (!p || !M) return;
+    const ops = (M.opciones || []).slice(); if (ops.some(o => o.id === p.id)) { toast('Ya está en ' + M.comida); HG.cerrar(); return; }
+    ops.push({ id: p.id, n: p.n, i: JSON.parse(JSON.stringify(p.i)) }); guardarComida(M, ops); HG.cerrar(); toast('Agregado a ' + M.comida);
+    S().rgmodo = 'plan'; S().rgo = Object.assign(S().rgo || {}, { ['m-' + M.id]: true }); HG.render();
+  };
+  document.addEventListener('input', e => {
+    const i = e.target.dataset && e.target.dataset.i; if (!i || !S().ed) return;
+    if (i === 'edn') S().ed.n = e.target.value;
+    else if (i === 'edq') {
+      const q = e.target.value.trim().toLowerCase(), res = $('#edres'); if (!res) return;
+      if (!q) { res.innerHTML = ''; return; }
+      const usados = new Set(S().ed.i.map(x => x[0]));
+      res.innerHTML = A.filter(a => a.n.toLowerCase().includes(q) && !bloqueado(a) && !usados.has(a.id)).slice(0, 12).map(a => `<div class="rgxr edres" data-a="edadd" data-id="${a.id}"><span class="rgem">${a.e}</span><span class="sp"><b>${esc(a.n)}</b><small class="mut" style="display:block">${a.pl ? esc(a.pl) + ' · ' : ''}${porcion(a).k} kcal</small></span><span class="chip">＋ Agregar</span></div>`).join('') || '<div class="nota">Nada con ese nombre (los alimentos que excluiste no salen).</div>';
+    }
+  });
+  document.addEventListener('change', e => {
+    if (!(e.target.dataset && e.target.dataset.i === 'edg') || !S().ed) return;
+    const k = +e.target.dataset.k, g = Number(e.target.value); S().ed.i[k][1] = g > 0 ? g : paso(S().ed.i[k][0]); refrescaTot();
+  });
 
   // ---------- PLATILLOS ----------
   function tarjetaPlatillo(p, d, v) {
@@ -60,7 +149,7 @@
     let h = `<div class="rgp${v === 'si' ? ' fav' : ''}"><div class="rgt"><span class="rgtile">${PEMO[p.id] || '🍽️'}</span><div class="sp"><b>${esc(p.n)}</b><small>${p.t.split('').map(x => MNOM[x]).join(' · ')}</small></div><button class="rgstar${v === 'si' ? ' on' : ''}" data-a="platvoto" data-id="${p.id}" data-v="si" aria-label="${v === 'si' ? 'Quitar de favoritos' : 'Marcar favorito'}">${v === 'si' ? '★' : '☆'}</button></div>`;
     h += `<div class="rgchips">${chips(m)}${falta.length ? `<span class="chip w">🛒 faltan ${falta.length}</span>` : '<span class="chip ok">✓ lo tienes todo</span>'}</div>`;
     h += `<details class="rgd" data-k="${kd}" ${abierto(kd, false) ? 'open' : ''}><summary><span class="rgpv">${prev}</span><span class="mut">Ingredientes (${p.i.length})</span></summary>${ingredientes(p.i, d)}${p.nota ? `<div class="nota">💡 ${esc(p.nota)}</div>` : ''}</details>`;
-    h += `<div class="rgact"><button class="pri" data-a="cocine" data-p="${p.id}" data-m="${mom ? mom.id : ''}">✓ Lo comí</button>${falta.length ? `<button class="ghost" data-a="faltaplato" data-p="${p.id}">🛒 Faltan ${falta.length}</button>` : ''}<button class="ghost" data-a="platvoto" data-id="${p.id}" data-v="no" aria-label="No me gusta este platillo">🚫</button></div></div>`;
+    h += `<div class="rgact"><button class="pri" data-a="cocine" data-p="${p.id}" data-m="${mom ? mom.id : ''}">✓ Lo comí</button>${falta.length ? `<button class="ghost" data-a="faltaplato" data-p="${p.id}">🛒 Faltan ${falta.length}</button>` : ''}<button class="ghost" data-a="platplan" data-p="${p.id}" aria-label="Agregar al plan">➕ Al plan</button><button class="ghost" data-a="platvoto" data-id="${p.id}" data-v="no" aria-label="No me gusta este platillo">🚫</button></div></div>`;
     return h;
   }
   function vistaPlatillos() {
