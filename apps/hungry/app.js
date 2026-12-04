@@ -593,16 +593,47 @@
   // ---------- avisos con la app cerrada (Web Push) ----------
   const VAPID = 'BD3m2xc05qd_0aJiRj6gyJgCY7wAjVrcsOCPcTOMnPBq3vd7J0VW2umVwrP6ocynGuePnzF7qSvQ443HNP3bXfg';
   const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
-  HG.acc.push = async () => {
+  // Estado REAL de los avisos en este teléfono (permiso, instalación, suscripción y registro en el servidor): se muestra en Configurar.
+  const instalada = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  const swListo = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('El servicio de avisos no arrancó. Cierra Hungry por completo y ábrelo otra vez.')), 5000))]);
+  async function estadoAvisos() {
+    const e = { soporta: 'serviceWorker' in navigator && 'PushManager' in window, instalada: instalada(), permiso: window.Notification ? Notification.permission : 'no', suscrito: false, servidor: null };
     try {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) { toast('Este navegador no soporta avisos. En iPhone: Compartir → Agregar a inicio y abre Hungry desde ahí'); return; }
-      if (await Notification.requestPermission() !== 'granted') { toast('No diste permiso para avisos'); return; }
-      const reg = await navigator.serviceWorker.ready;
+      if (e.soporta) {
+        const reg = await swListo(), sub = await reg.pushManager.getSubscription(); e.suscrito = !!sub;
+        if (sub) { const r = await HDB.rest('push_subs?select=endpoint&endpoint=eq.' + encodeURIComponent(sub.endpoint)); e.servidor = (await r.json()).length > 0; }
+      }
+    } catch (x) { e.error = x.message; }
+    return e;
+  }
+  HG.avisosEstado = () => {
+    if (!HG.sub.pushEst && !HG.sub.pushCargando) { HG.sub.pushCargando = true; estadoAvisos().then(e => { HG.sub.pushEst = e; HG.sub.pushCargando = false; if (HG.tab === 'miplan' && !HG.sub.dsec) HG.render(); }); }
+    return HG.sub.pushEst || null;
+  };
+  const refrescaAvisos = async () => { HG.sub.pushEst = await estadoAvisos(); HG.render(); };
+  HG.acc.push = async () => {
+    HG.sub.pushErr = '';
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) { HG.sub.pushErr = instalada() ? 'Este navegador no permite avisos.' : 'Abre Hungry desde el ícono de tu pantalla de inicio (no desde Safari). Si no lo tienes: Compartir → Agregar a inicio.'; return refrescaAvisos(); }
+      if (await Notification.requestPermission() !== 'granted') { HG.sub.pushErr = 'No diste permiso. En iPhone: Ajustes → Notificaciones → Hungry → Permitir notificaciones.'; return refrescaAvisos(); }
+      const reg = await swListo();
       const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
       await HDB.rest('push_subs?on_conflict=user_id,endpoint', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: HDB.uid(), endpoint: sub.endpoint, sub: sub.toJSON() }) });
-      HG.sub.push = true; try { localStorage.setItem('hungry.push', '1'); } catch (e) { }
-      toast('Listo: te aviso aunque la app esté cerrada'); HG.render();
-    } catch (e) { toast('No se pudo activar: ' + e.message); }
+      toast('Listo: avisos activados en este teléfono');
+    } catch (e) { HG.sub.pushErr = 'No se pudo activar: ' + e.message; }
+    await refrescaAvisos();
+  };
+  HG.acc.pushprobar = async () => {
+    HG.sub.pushErr = ''; HG.sub.pushMsg = 'Mandando aviso de prueba…'; HG.render();
+    try {
+      const r = await HDB.llamar('hungry-alertas', { probar: true });
+      HG.sub.pushMsg = r.ok ? '✅ Te mandé un aviso: debe llegar en unos segundos a este teléfono.' : (r.mensaje || 'El servidor no pudo entregar el aviso (' + (r.resultados || []).map(x => (x.servicio || '') + ' ' + (x.estado || '')).join(', ') + '). Desactiva y vuelve a activar los avisos.');
+    } catch (e) { HG.sub.pushMsg = ''; HG.sub.pushErr = 'No se pudo probar: ' + e.message; }
+    await refrescaAvisos();
+  };
+  HG.acc.pushoff = async () => {
+    try { const reg = await swListo(), sub = await reg.pushManager.getSubscription(); if (sub) { try { await HDB.rest('push_subs?endpoint=eq.' + encodeURIComponent(sub.endpoint), { method: 'DELETE' }); } catch (e) { } await sub.unsubscribe(); } HG.sub.pushMsg = 'Avisos desactivados en este teléfono.'; } catch (e) { HG.sub.pushErr = 'No se pudo desactivar: ' + e.message; }
+    await refrescaAvisos();
   };
 
   // ---------- shell ----------
