@@ -494,7 +494,7 @@
   async function analizar(id) {
     const f = (HG.fotosPend || []).find(x => x.id === id); if (!f || f.res || !navigator.onLine || !HDB.sesion()) return;
     try { const r = await HDB.llamar('analizar-foto', { imagen: f.b64, tipo: 'image/jpeg' }); f.res = r; f.err = ''; await IDB.put(f); toast('Tu foto está lista para revisar'); }
-    catch (e) { f.err = e.code === 'falta_llave' ? 'Falta activar el análisis de fotos (la llave de Claude en Supabase). La foto queda guardada.' : 'No se pudo analizar ahora: ' + e.message; await IDB.put(f); }
+    catch (e) { f.err = (e.code === 'falta_llave' || e.code === 'sin_permiso') ? 'El análisis de fotos todavía no está activo. No pasa nada: registra tu comida con "Qué comí" o "Sí comí". La foto queda guardada.' : 'No se pudo analizar ahora: ' + e.message; await IDB.put(f); }
     HG.render();
   }
   HG.acc.fanal = b => { toast('Analizando…'); analizar(b.dataset.id); };
