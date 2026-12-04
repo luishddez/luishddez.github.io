@@ -131,12 +131,19 @@ function iniCrear() {
   return true;
 }
 document.addEventListener('input', e => { const t = e.target, f = t && t.dataset && t.dataset.nf; if (f && iniNuevo && t.type !== 'checkbox') iniNuevo[f] = t.value; });
-document.addEventListener('change', e => { const t = e.target, f = t && t.dataset && t.dataset.nf; if (f && iniNuevo && t.type === 'checkbox') iniNuevo[f] = t.checked; });
+document.addEventListener('change', e => {
+  const t = e.target, f = t && t.dataset && t.dataset.nf; if (!f || !iniNuevo) return;
+  if (t.type === 'checkbox') { iniNuevo[f] = t.checked; return; }
+  if (f === 'fecha') {   // elegir un día en el calendario: si cae en hoy o mañana se marca ese botón; si no, queda "otro día"
+    const v = t.value; iniNuevo.fecha = v; iniNuevo.cuando = v === hoyKey() ? 'hoy' : v === fechaMas(hoyKey(), 1) ? 'man' : 'otro';
+    if (typeof render === 'function') render();
+  }
+});
 function iniNuevoHtml() {
   const n = iniNuevo, chip = (a, v, txt, on) => `<button type="button" class="pfil${on ? ' on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${txt}</button>`;
   const que = { tarea: 'Una sola acción, con día y hora. Aparece en Hoy y se tacha al terminar.', proyecto: 'Algo con varios pasos. Se le anota un siguiente paso.', idea: 'Una semilla. Todavía no es un proyecto; se evalúa después.' };
-  const cuando = n.tipo === 'tarea' ? `<div class="pl">Cuándo</div><div class="pfils">${chip('nfCuando', 'hoy', 'Hoy', n.cuando === 'hoy')}${chip('nfCuando', 'man', 'Mañana', n.cuando === 'man')}${chip('nfCuando', 'otro', 'Otro día', n.cuando === 'otro')}</div>
-  ${n.cuando === 'otro' ? `<label class="pl" for="nf-f">Día</label><input id="nf-f" type="date" data-nf="fecha" value="${esc(n.fecha)}">` : ''}
+  const cuando = n.tipo === 'tarea' ? `<div class="pl">Cuándo</div><div class="pfils">${chip('nfCuando', 'hoy', 'Hoy', n.cuando === 'hoy')}${chip('nfCuando', 'man', 'Mañana', n.cuando === 'man')}</div>
+  <label class="pl" for="nf-f">Día (toca para elegir en el calendario)</label><input id="nf-f" type="date" data-nf="fecha" value="${esc(n.cuando === 'hoy' ? hoyKey() : n.cuando === 'man' ? fechaMas(hoyKey(), 1) : n.fecha)}">
   <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label>Hora (opcional) <input type="time" data-nf="hora" value="${esc(n.hora)}"></label><label>Minutos <input type="number" min="5" max="480" step="5" data-nf="min" value="${esc(n.min)}" style="width:90px"></label></div>` : '';
   return `<aside class="ipanel" aria-label="Nuevo"><section class="pcard pform"><div class="ptop"><div><b class="pt">＋ Nuevo</b><div class="nota">Dos preguntas: qué es y de qué área. Lo demás lo llenas después con ✎ Editar.</div></div><button class="pcls2" data-a="iniNuevoCancel" aria-label="Cerrar">✕</button></div>
   <label class="pl" for="nf-n">Nombre</label><input id="nf-n" type="text" data-nf="nombre" maxlength="80" autocomplete="off" placeholder="Cómo lo llamas" value="${esc(n.nombre)}">
