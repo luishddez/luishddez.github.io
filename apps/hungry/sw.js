@@ -1,5 +1,5 @@
-const V = 'hungry-v9';
-const FILES = ['./', 'index.html', 'app.js', 'db.js', 'rapido-datos.js', 'rapido-vista.js', 'alimentos.js', 'platillos.js', 'dieta.js', 'entrevista.js', 'manifest.json', 'icon-192.png', 'icon-180.png', 'icon.svg'];
+const V = 'hungry-v10';
+const FILES = ['./', 'index.html', 'app.js', 'db.js', 'rapido-datos.js', 'rapido-vista.js', 'alimentos.js', 'platillos.js', 'regimen.js', 'dieta.js', 'entrevista.js', 'manifest.json', 'icon-192.png', 'icon-180.png', 'icon.svg'];
 // Los archivos comunes (../shared) se guardan aparte y sin romper la instalación si faltan: la app trae valores de respaldo.
 const COMUNES = ['../shared/tokens.css', '../shared/componentes.css'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES).then(() => Promise.all(COMUNES.map(f => c.add(f).catch(() => { })))))); self.skipWaiting(); });
