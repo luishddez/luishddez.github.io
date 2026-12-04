@@ -154,7 +154,7 @@
       const ms = momentos(); if (!ms.some(m => m.id === S.mom)) S.mom = 'extra';
       host.innerHTML = `<div class="rp-top"><div class="rp-wrap"><div class="rp-h"><h2>Qué comí</h2><button type="button" class="rp-x" data-rp="x" aria-label="Cerrar">✕</button></div>
 <div class="rp-mom" role="group" aria-label="¿Cuál comida?">${ms.map(m => `<button type="button" data-rp="mom" data-m="${esc(m.id)}" aria-pressed="${S.mom === m.id}">${esc(m.n)}<small>${esc(m.hora)}</small></button>`).join('')}</div></div></div>
-<div class="rp-body"><div class="rp-wrap">${cuerpo(S)}${!plan().length ? '<p class="sub">Aún no tienes plan de comidas: haz el cuestionario en Dieta y aquí verás tus 3 comidas.</p>' : ''}<section class="rp-card"><h3>Lo que llevas hoy</h3>${hoyHtml()}</section></div></div>
+<div class="rp-body"><div class="rp-wrap">${cuerpo(S)}${!plan().length ? '<p class="sub">Aún no tienes plan de comidas: haz el cuestionario en Mi plan y aquí verás tus 3 comidas.</p>' : ''}<section class="rp-card"><h3>Lo que llevas hoy</h3>${hoyHtml()}</section></div></div>
 <div class="rp-bar"><div class="in"><div class="rp-pie" style="border:0;padding:0">${p.tot}<button type="button" class="pri rp-go" data-rp="guardar" ${p.ok ? '' : 'disabled'}>Guardar</button></div>${aviso(S)}</div></div>`;
     } else {
       host.innerHTML = `${cuerpo(S)}<div class="rp-pie">${p.tot}<button type="button" class="pri rp-go" data-rp="guardar" ${p.ok ? '' : 'disabled'}>✓ Comí esto</button></div>${aviso(S)}`;

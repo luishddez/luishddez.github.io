@@ -220,7 +220,7 @@
 
   HG.vistas.regimen = function () {
     const modo = S().rgmodo || 'plan';
-    const h = `<div class="row"><h1 class="sp">Mi régimen</h1>${HG.pill ? HG.pill() : ''}</div><div class="rgseg">${[['plan', '📋', 'Plan'], ['platillos', '🍳', 'Platillos'], ['alimentos', '🥕', 'Alimentos']].map(([k, e, t]) => `<button data-a="rgmodo" data-v="${k}" class="${modo === k ? 'on' : ''}"><span>${e}</span>${t}</button>`).join('')}</div>`;
+    const h = `<div class="row"><h1 class="sp">Mi plan</h1><button class="sm" data-a="mpmain" data-v="config">⚙️ Configurar</button>${HG.pill ? HG.pill() : ''}</div><div class="rgseg">${[['plan', '📋', 'Plan'], ['platillos', '🍳', 'Platillos'], ['alimentos', '🥕', 'Alimentos']].map(([k, e, t]) => `<button data-a="rgmodo" data-v="${k}" class="${modo === k ? 'on' : ''}"><span>${e}</span>${t}</button>`).join('')}</div>`;
     return h + (modo === 'platillos' ? vistaPlatillos() : modo === 'alimentos' ? vistaAlimentos() : vistaPlan());
   };
 })();

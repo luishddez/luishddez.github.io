@@ -387,6 +387,9 @@
     return h + `<button class="pri" style="width:100%;margin:14px 0" data-a="cmain" data-v="lista">Listo: ver mi lista de compras</button>`;
   }
   HG.vistas.comprar = () => HG.sub.cmain === 'marcar' ? vistaMarcar() : HG.sub.cmain === 'alacena' ? HG.vistas.alacena() : HG.vistas.compras();
+  // «Mi plan» junta Régimen (ver y editar) y Dieta (datos, salud, gustos, avisos): se ve el plan y, con ⚙️, se configura
+  HG.vistas.miplan = () => { const m = HG.sub.mpmain || (plan().length || HDB.hijos('comida/plan_propuesto').length ? 'ver' : 'config'); return m === 'config' ? HG.vistas.dieta() : HG.vistas.regimen(); };
+  HG.acc.mpmain = b => { HG.sub.mpmain = b.dataset.v; if (b.dataset.v === 'config') HG.sub.dsec = null; window.scrollTo(0, 0); HG.render(); };
   HG.acc.cmain = b => { HG.sub.cmain = b.dataset.v; window.scrollTo(0, 0); HG.render(); };
   HG.acc.marcar = () => { HG.sub.cmain = 'marcar'; window.scrollTo(0, 0); HG.render(); };
   HG.acc.tengo = b => { const x = HDB.get('comida/alacena/' + b.dataset.id); if (x) guardarAlacena({ ...x, nivel: x.nivel === 'no' ? 'tengo' : 'no' }); };
@@ -571,7 +574,7 @@
   };
 
   // ---------- shell ----------
-  const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['comprar', '🛒', 'Comprar'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
+  const TABS = [['hoy', '🍽️', 'Hoy'], ['miplan', '📋', 'Mi plan'], ['comprar', '🛒', 'Comprar'], ['progreso', '📈', 'Progreso']];
   function login() {
     const crear = HG.sub.lmodo === 'crear';
     return `<div class="row" style="margin:8px 0"><img src="icon.svg" alt="" width="44" height="44" style="border-radius:11px"><h1 style="margin:0">Hungry</h1></div><div class="card"><b>${crear ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</b><div class="nota" style="margin:4px 0 8px">${crear ? 'Tu comida, tu alacena y tu régimen se guardan en tu cuenta y nadie más los ve.' : 'Con tu correo y contraseña.'}</div><input id="l-e" type="email" autocomplete="username" placeholder="Correo"><div style="height:8px"></div><input id="l-p" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" placeholder="Contraseña${crear ? ' (mínimo 6 caracteres)' : ''}">${crear ? '<label class="rgchk" style="margin-top:10px"><input type="checkbox" id="l-ok"> Entiendo que Hungry es una herramienta de apoyo y no sustituye a un médico o nutriólogo.</label>' : ''}<div id="l-m" class="nota" style="min-height:20px;color:var(--warn)"></div><button class="pri" data-a="${crear ? 'registrar' : 'login'}" style="width:100%">${crear ? 'Crear cuenta' : 'Entrar'}</button><div style="text-align:center;margin-top:10px"><button class="ghost" data-a="lmodo" data-v="${crear ? '' : 'crear'}">${crear ? 'Ya tengo cuenta' : 'Soy nuevo: crear cuenta'}</button></div></div>`;
@@ -601,6 +604,8 @@
     if (!HDB.sesion()) { app.innerHTML = login(); $('#tabs').innerHTML = ''; return; }
     pubResumen();
     const ae = document.activeElement; if (ae && app.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.type !== 'checkbox') return;
+    if (HG.tab === 'regimen') { HG.tab = 'miplan'; HG.sub.mpmain = 'ver'; }
+    if (HG.tab === 'dieta') { HG.tab = 'miplan'; HG.sub.mpmain = 'config'; }
     if (HG.tab === 'alacena' || HG.tab === 'compras') { HG.sub.cmain = HG.tab === 'alacena' ? 'alacena' : 'lista'; HG.tab = 'comprar'; }
     if (HG.tab === 'registro') { HG.tab = 'progreso'; HG.sub.pmodo = 'diario'; }
     $('#tabs').innerHTML = TABS.map(([k, e, t]) => `<button data-a="tab" data-t="${k}" class="${HG.tab === k ? 'on' : ''}"><b>${e}</b>${t}</button>`).join('');
