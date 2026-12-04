@@ -55,10 +55,11 @@
     return filas && filas[0] ? filas[0].data : null;
   }
   // Escribe un documento de TU cuenta (solo lo usa "Comprado": Mi día avisa a Hungry qué ya se compró)
-  async function guardar(path, data) {
+  // "cuando" (opcional, en milisegundos) = la hora real del cambio, para que uno hecho sin internet no parezca más nuevo de lo que fue
+  async function guardar(path, data, cuando) {
     let u = null; try { u = JSON.parse(atob(ses.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { }
     if (!u) throw err('nosesion');
-    const pedir = async () => fetch(C.url + '/rest/v1/docs?on_conflict=user_id,path', { method: 'POST', headers: { apikey: C.key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: u, path, data, updated_at: new Date().toISOString() }) });
+    const pedir = async () => fetch(C.url + '/rest/v1/docs?on_conflict=user_id,path', { method: 'POST', headers: { apikey: C.key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: u, path, data, updated_at: new Date(Number(cuando) > 0 ? Number(cuando) : Date.now()).toISOString() }) });
     let res = await pedir();
     if (res.status === 401) { if (ses) ses.exp = 0; res = await pedir(); }
     if (!res.ok) throw err(res.status === 401 ? 'nosesion' : 'http', 'HTTP ' + res.status);

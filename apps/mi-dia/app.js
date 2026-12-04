@@ -695,7 +695,7 @@ const agChips = vs => {
   const b = (k, t) => `<button type="button" class="agc${on(k) ? ' on' : ''}" data-a="vista" data-v="${k}" aria-pressed="${on(k)}">${t}</button>`;
   return `<div class="agchips" role="group" aria-label="Ver agenda">${b('hoy', 'Hoy')}${b('man', 'Mañana')}${b('sem', 'Semana')}<button type="button" class="agc" data-a="plan">🗓 Línea</button></div>`;
 };
-const menuBadge = () => { const q = (est.inbox || []).filter(x => !x.enviada).length; return q ? `<span class="mn-n" aria-label="${q} notas en cola">${q}</span>` : ''; };
+const menuBadge = () => { const q = (est.inbox || []).filter(x => !x.enviada).length + (typeof proyPend === 'function' ? proyPend().length : 0); return q ? `<span class="mn-n" aria-label="${q} cambios por enviar">${q}</span>` : ''; };
 function render() {
   aplicaTema();
   { let nv = document.getElementById('nuevoOv'); if (!nv) { nv = document.createElement('div'); nv.id = 'nuevoOv'; document.body.appendChild(nv); }
@@ -787,9 +787,17 @@ function accionBase(a, v, el, ev) {
       // Una tarea del Sheet que se marca como hecha NO debe reaparecer mañana: se recuerda aquí y se avisa a Claude para que la cierre en el Sheet
       const tareaSheet = (datos.tareas || []).find(t => t.id === v);
       if (tareaSheet) {
-        if (est.hechos[v]) { est.cerradas[v] = hoyKey(); est.inbox.push({ t: `✅ Completé: "${tareaSheet.titulo}" (${v}) el ${hoyKey()}`, ts: new Date().toISOString(), enviada: false }); }
-        else { delete est.cerradas[v]; est.inbox.push({ t: `↩️ Reabrí: "${tareaSheet.titulo}" (${v}) el ${hoyKey()}`, ts: new Date().toISOString(), enviada: false }); }
-        enviarPendientes();
+        const hecho = !!est.hechos[v];
+        if (hecho) est.cerradas[v] = hoyKey(); else delete est.cerradas[v];
+        // Un solo canal: el estado se escribe en la tarea de tu cuenta (con cola si no hay internet). Solo si no se puede (sin cuenta, o la tarea aún no se cargó) se avisa por el buzón como antes, para que nada se pierda.
+        const it = (window.SB && SB.activo() && typeof proyTareasLista === 'function') ? proyTareasLista().find(x => x.id === v) : null;
+        if (it && it.raw) {
+          proyEncola('tareas/' + v, 'tarea-' + v, { ...it.raw, estado: hecho ? 'hecho' : 'pendiente' }, { soloEstado: true });
+          if (!proyConectado()) toast('Listo en este aparato. Se enviará a tu cuenta cuando haya internet y sesión');
+        } else {
+          est.inbox.push({ t: hecho ? `✅ Completé: "${tareaSheet.titulo}" (${v}) el ${hoyKey()}` : `↩️ Reabrí: "${tareaSheet.titulo}" (${v}) el ${hoyKey()}`, ts: new Date().toISOString(), enviada: false });
+          enviarPendientes();
+        }
       }
       if (est.hechos[v]) {
         const ess = (datos.tareas || []).filter(t => t.esencial);
