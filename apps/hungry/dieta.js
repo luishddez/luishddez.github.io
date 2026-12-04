@@ -49,11 +49,21 @@
     h += `<div class="nota" style="margin:14px 4px 4px"><b>Para afinar (opcional)</b></div>`;
     h += tarj('+ · Entrevista a fondo', `${ea.h} de ${ea.t} respondidas · para pasársela a tu Claude`, ea.req === 0 && ea.h >= 8, 'entrevista');
     h += tarj('+ · Suplementos', sup ? sup + ' que tomas' : 'Qué tomas hoy', sup > 0, 'suples');
-    h += `<div class="card" style="margin-top:14px"><div class="row"><b class="sp">Avisos con la app cerrada</b></div><div class="nota">Te aviso si se te pasa una comida o se acaba algo. En iPhone: Compartir → «Agregar a inicio» y abre Hungry desde ahí.</div><div style="margin-top:6px"><button data-a="push">${(() => { try { return localStorage.getItem('hungry.push') ? 'Avisos activados (tocar para reactivar)' : 'Activar avisos'; } catch (e) { return 'Activar avisos'; } })()}</button></div></div>`;
+    h += (() => {
+      const e = HG.avisosEstado ? HG.avisosEstado() : null, S = HG.sub;
+      let est, btn;
+      if (!e) { est = 'Revisando…'; btn = ''; }
+      else if (!e.soporta) { est = e.instalada ? '⚠️ Este navegador no permite avisos.' : '⚠️ Para recibir avisos, abre Hungry desde el ícono de tu pantalla de inicio (no desde Safari). Si no lo tienes: Compartir → «Agregar a inicio».'; btn = ''; }
+      else if (e.permiso === 'denied') { est = '⛔ Los avisos están bloqueados. iPhone: Ajustes → Notificaciones → Hungry → Permitir.'; btn = ''; }
+      else if (e.suscrito && e.servidor) { est = '✅ Activados en este teléfono.'; btn = '<button data-a="pushprobar">Probar aviso</button> <button class="ghost" data-a="pushoff">Desactivar</button>'; }
+      else if (e.suscrito) { est = '⚠️ Este teléfono aún no quedó registrado en el servidor.'; btn = '<button data-a="push">Registrar de nuevo</button>'; }
+      else { est = e.error ? '⚠️ ' + e.error : 'No activados.'; btn = '<button class="pri" data-a="push">Activar avisos</button>'; }
+      return `<div class="card" style="margin-top:14px"><div class="row"><b class="sp">Avisos con la app cerrada</b></div><div class="nota">Te aviso si se te pasa una comida, si vas bajo en agua o se te está acabando algo.</div><div style="margin:8px 0"><b>${est}</b></div>${S.pushMsg ? '<div class="nota">' + esc(S.pushMsg) + '</div>' : ''}${S.pushErr ? '<div class="nota" style="color:var(--bad)">' + esc(S.pushErr) + '</div>' : ''}<div style="margin-top:6px">${btn}</div></div>`;
+    })();
     h += `<div class="card"><div class="row"><b class="sp">Cuenta</b><span class="mut">${esc(HDB.email())}</span></div><div class="row" style="margin-top:6px"><a class="btn" href="../tablero-de-arranque/">← Mi día</a><button class="ghost" data-a="salir">Salir</button></div></div>`;
     return h;
   };
-  HG.acc.salir = async () => { if (await HGdlg('¿Salir de tu cuenta en este teléfono? (Mi día también se cierra)', { si: 'Salir' })) { HDB.salir(); HG.render(); } };
+  HG.acc.salir = async () => { if (await HGdlg('¿Salir de tu cuenta en este teléfono? (Mi día también se cierra)', { si: 'Salir' })) { try { await HG.acc.pushoff(); } catch (e) { } HDB.salir(); HG.sub.pushEst = null; HG.sub.pushErr = ''; HG.sub.pushMsg = ''; HG.render(); } };
   HG.dsecs = {};
   const volver = `<button class="ghost" data-a="dsec" data-s="">‹ Volver</button>`;
 
