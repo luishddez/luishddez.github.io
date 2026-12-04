@@ -579,11 +579,14 @@ h2{font-style:italic;font-weight:800;letter-spacing:-.01em}
 .wpct.up{color:var(--gain-text)}
 @keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
 /* descanso en anillo */
-.restbar .ring{position:relative;width:58px;height:58px;flex:0 0 auto;display:grid;place-items:center}
+.restbar .ring{position:relative;width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center}
 .restbar .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .restbar .ring .rt{fill:none;stroke:currentColor;opacity:.18;stroke-width:4}
 .restbar .ring .rf{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset 1s linear}
-.restbar .ring .t{position:relative;min-width:0;font-size:18px;font-style:italic;font-weight:800}
+.restbar .ring .t{position:relative;min-width:0;font-size:14px;font-style:italic;font-weight:800}
+.restbar .in{padding:6px 10px;gap:8px}.restbar button{height:36px;min-width:42px}.restbar .lbl{font-size:12px}
+.restbar .ring{cursor:pointer}
+.restbar.mini{left:auto;right:6px;padding:0 0 6px}.restbar.mini .in{padding:4px;border-radius:99px;gap:0;box-shadow:0 2px 10px rgba(0,0,0,.35)}.restbar.mini .lbl,.restbar.mini button{display:none}
 .restbar.last .ring{animation:pulse .9s ease-in-out infinite}
 .restbar.last .rf{stroke-width:6}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
@@ -2921,14 +2924,18 @@ function renderRest(){
   const left=(U.rest.end-Date.now())/1000,done=left<=0,frac=done?0:Math.max(0,Math.min(1,left/U.rest.total)),key=U.rest.end+'|'+(done?'d':'r');
   if(el.dataset.k!==key||!el.querySelector('.ring')){
     el.dataset.k=key;el.className='restbar'+(done?' done':'');
-    el.innerHTML=`<div class="in"><span class="ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="19"/><circle class="rf" cx="22" cy="22" r="19" pathLength="100" style="stroke-dashoffset:${(100-frac*100).toFixed(1)}"/></svg><span class="t">${done?'Va':fmtT(left)}</span></span><span class="lbl">${done?'Siguiente serie':'Descanso'}<br><span style="opacity:.75">${esc(U.rest.label)}</span></span>${done?'':'<button data-a="rest-" aria-label="Menos 30 segundos">−30</button><button data-a="rest+" aria-label="Más 30 segundos">+30</button>'}<button data-a="restSkip" aria-label="Cerrar descanso">${done?'Ok':'Saltar'}</button></div>`;
+    el.innerHTML=`<div class="in"><span class="ring" data-a="restToggle" role="button" aria-label="Minimizar o abrir el descanso"><svg viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="19"/><circle class="rf" cx="22" cy="22" r="19" pathLength="100" style="stroke-dashoffset:${(100-frac*100).toFixed(1)}"/></svg><span class="t">${done?'Va':fmtT(left)}</span></span><span class="lbl">${done?'Siguiente serie':'Descanso'}<br><span style="opacity:.75">${esc(U.rest.label)}</span></span>${done?'':'<button data-a="rest-" aria-label="Menos 30 segundos">−30</button><button data-a="rest+" aria-label="Más 30 segundos">+30</button>'}<button data-a="restSkip" aria-label="Cerrar descanso">${done?'Ok':'Saltar'}</button></div>`;
     const inr=el.querySelector('.in');document.documentElement.style.setProperty('--restH',(inr?inr.offsetHeight+12:0)+'px');
   }else{
     el.querySelector('.t').textContent=fmtT(left);
     el.querySelector('.rf').style.strokeDashoffset=(100-frac*100).toFixed(1);
   }
+  const mini=!!U.restMini&&!done;
+  if(el.classList.contains('mini')!==mini){el.classList.toggle('mini',mini);const inr2=el.querySelector('.in');document.documentElement.style.setProperty('--restH',(inr2?inr2.offsetHeight+12:0)+'px')}
   el.classList.toggle('last',!done&&left<=10);
 }
+// El descanso se hace chico solo cuando bajas o subes la pantalla; toca el reloj para abrirlo o cerrarlo
+(function(){let y=0;window.addEventListener('scroll',()=>{if(!U||!U.rest||U.restMini)return;if(Math.abs(window.scrollY-y)>60){U.restMini=true;renderRest()}},{passive:true});setInterval(()=>{if(!U.rest||U.restMini)y=window.scrollY},400)})();
 
 /* 4. deslizar entre ejercicios */
 let SW=null,SWNC=0;
@@ -3165,7 +3172,7 @@ document.addEventListener('click',e=>{
         const topRange=allDone&&!A.deload&&en.sets.every(x=>x.r>=it.hi&&(x.rir==null||x.rir>=1));
         if(it.ss&&A.pos<A.order.length-1){U.rest=null;save(false);toast(rkMsg||'Superserie: pasa directo al siguiente');return}
         const nextName=allDone&&A.pos<A.order.length-1?'Sigue: '+(EX[A.entries[A.order[A.pos+1]].ex]||{}).n:'Serie '+(Math.min(i+2,en.sets.length))+' de '+en.sets.length;
-        U.rest={end:Date.now()+restOf(it,en.ex)*1000,total:restOf(it,en.ex),label:nextName};
+        U.rest={end:Date.now()+restOf(it,en.ex)*1000,total:restOf(it,en.ex),label:nextName};U.restMini=false;
         if(rkMsg){save(false);render();celebrate({k:'rank',t:rkT,sub:ex.n});return}
         if(s.pr){save(false);render();celebrate(kg>0?{k:'pr',ex:ex.n,big:num(s.w)+' '+en.unit,sub:num(s.w)+' '+en.unit+(ex.db?' c/u':'')+' × '+s.r+' · tu mejor 1RM estimado'}:{k:'pr',ex:ex.n,big:s.r+' reps',sub:'Tu mejor serie: '+s.r+' repeticiones'});return}
         if(topRange){save(false);toast('Tope de rango en las '+en.sets.length+' series. La próxima '+(ex.as?'baja asistencia':'sube peso')+'.');return}
@@ -3190,7 +3197,8 @@ document.addEventListener('click',e=>{
     case 'closeSummary':U.summary=null;break;
     case 'rest-':if(U.rest)U.rest.end-=30000;renderRest();return;
     case 'rest+':if(U.rest){U.rest.end+=30000;U.rest.total+=30}renderRest();return;
-    case 'restSkip':U.rest=null;renderRest();return;
+    case 'restSkip':U.rest=null;U.restMini=false;renderRest();return;
+    case 'restToggle':U.restMini=!U.restMini;renderRest();return;
     case 'deloadOn':S.config.deload=true;break;
     case 'deloadOff':S.config.deload=false;S.config.lastDeload=todayStr();break;
     case 'openReview':U.tab='progress';U.review=true;U.pex=null;break;
