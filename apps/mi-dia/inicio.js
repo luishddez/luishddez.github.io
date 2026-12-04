@@ -49,6 +49,10 @@ function iniAccion(a, v) {
     case 'iniMantener': iniMantener(v); return true;
     case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
+    case 'sinSubir': {   // reintento manual de lo que no ha subido a tu cuenta (si no hay sesión, pide entrar)
+      if (!(window.SB && SB.activo() && SB.conSesion())) { if (window.SB && SB.activo()) SB.pedirLogin('Entra para subir lo pendiente a tu cuenta'); return true; }
+      toast('Subiendo…'); enviarNotasTarea().then(() => proyEnviar()).then(() => render()); return true;
+    }
     case 'nfTipo': if (iniNuevo) iniNuevo.tipo = ['idea', 'tarea'].includes(v) ? v : 'proyecto'; return true;
     case 'nfCuando': if (iniNuevo && ['hoy', 'man', 'otro'].includes(v)) iniNuevo.cuando = v; return true;
     case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) { iniNuevo.area = v; iniNuevo.otra = false; } return true;
@@ -318,6 +322,14 @@ function iniHero(real, m) {
   return `<section class="ihero">${anillo}<div><div class="ieb">EMPIEZA AQUÍ · ${c.trab ? 'TRABAJO' : 'PROYECTOS'}</div><h2>${esc(p.siguiente_paso)}</h2><div class="nota">${esc(p.nombre)} · ${esc(p.area)}</div></div><div class="iacts"><button class="pri" data-a="pasoListo" data-v="${esc(p.id)}">✓ Listo</button>${sig ? `<button data-a="pasoLuego" data-v="${esc(p.id)}">Ahora no</button>` : ''}</div></section>`;
 }
 
+// Aviso fijo: lo que todavía NO está en tu cuenta (tareas nuevas y cambios en cola). Se queda visible hasta que suba; no depende de un aviso breve.
+function sinSubirHtml() {
+  const t = (est.notasTarea || []).filter(n => !n.enviada).length, p = (typeof proyPend === 'function') ? proyPend().length : 0, n = t + p;
+  if (!n) return '';
+  const sesion = !!(window.SB && SB.activo() && SB.conSesion()), off = navigator.onLine === false;
+  const motivo = !sesion ? 'Entra a tu cuenta para subirlas.' : off ? 'Sin internet: se suben solas al volver.' : 'Se reintenta sola cada pocos segundos.';
+  return `<section class="bcard" role="status" aria-label="Pendientes por subir"><div class="bc-h"><b>⏳ ${n} sin subir a tu cuenta</b> <span class="nota">Están solo en este aparato. ${motivo}</span></div><div class="acc"><button class="pri" data-a="sinSubir">${sesion ? 'Subir ahora' : 'Entrar a mi cuenta'}</button></div></section>`;
+}
 function vistaInicio() {
   const m = ahoraMin(), dia = construirDia(m), real = dia.items.filter(i => i.tipo !== 'ctx');
   const todos = proyLista(), hechos = est.proyHechos || {};
@@ -363,7 +375,7 @@ function vistaInicio() {
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b>${iniUndo ? ` <button class="ideshacer" data-a="iniDeshacer">↶ Deshacer el último movimiento</button>` : ''}<button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
-  if (!iniFoco) { const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
+  if (!iniFoco) { h += sinSubirHtml(); const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
