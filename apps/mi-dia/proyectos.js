@@ -33,9 +33,11 @@ const proyPendiente = id => proyPend().some(x => x.id === id && proyEsDeProyecto
 const proyEsDeProyecto = x => !x.path || x.path.startsWith('proyectos/');
 const proyRuta = x => x.path || 'proyectos/' + x.id;
 // Pone el cambio en la cola (se ve ya) y lo manda en cuanto se pueda
-function proyEncola(path, id, doc) {
-  if (!path.startsWith('tareas/')) doc.actualizado = Date.now();   // en las tareas NO se agrega ningún campo: solo se toca "proyecto"
+// opts.soloEstado = true: "hecho" o reabrir una tarea. Al mandarlo solo se cambia el estado y se respeta lo que otro aparato haya cambiado; la hora del toque queda en x.ts (fuera del documento).
+function proyEncola(path, id, doc, opts) {
+  if (!path.startsWith('tareas/')) doc.actualizado = Date.now();   // en las tareas NO se agrega ningún campo: solo se toca "proyecto" (y "estado" con hecho/reabrir)
   const x = path.startsWith('proyectos/') ? { id, data: doc } : { id, path, data: doc };
+  if (opts && opts.soloEstado) { x.soloEstado = true; x.ts = Date.now(); }
   proySetPend(proyPend().filter(y => y.id !== id).concat([x]));
   return proyEnviar();
 }
@@ -56,11 +58,19 @@ async function proyEnviar() {
     const srv = new Map(), perdidos = []; let fallo = false;
     const prefs = new Set(proyPend().map(x => proyRuta(x).split('/').slice(0, -1).join('/')));
     for (const pf of prefs) (await SB.coleccion(pf)).forEach(d => { if (d && d.id) srv.set(pf + '/' + d.id, d); });
-    const quita = (id, ts) => proySetPend(proyPend().filter(x => !(x.id === id && x.data.actualizado === ts)));   // solo si no lo volviste a editar mientras se mandaba
+    const quita = (id, ts, its) => proySetPend(proyPend().filter(x => !(x.id === id && x.data.actualizado === ts && (x.ts || 0) === (its || 0))));   // solo si no lo volviste a editar (o a tocar "hecho") mientras se mandaba
+    const esHecho = e => ['hecho', 'hecha'].includes(String(e || '').toLowerCase());
     for (const it of proyPend().slice()) {
       const ruta = proyRuta(it), s = srv.get(ruta);
-      if (s && Number(s.actualizado || 0) > Number(it.data.actualizado || 0)) { perdidos.push(it.data.nombre || it.data.titulo || 'El orden de tu Inicio'); quita(it.id, it.data.actualizado); continue; }
-      try { await SB.guardar(ruta, it.data); srv.set(ruta, it.data); quita(it.id, it.data.actualizado); } catch (e) { fallo = true; break; }
+      if (s && Number(s.actualizado || 0) > Number(it.data.actualizado || 0)) { perdidos.push(it.data.nombre || it.data.titulo || 'El orden de tu Inicio'); quita(it.id, it.data.actualizado, it.ts); continue; }
+      let dato = it.data;
+      if (ruta.startsWith('tareas/')) {
+        // Una tarea que se borró en la cuenta no resucita por un "hecho" que quedó en cola.
+        if (it.soloEstado && !s) { quita(it.id, it.data.actualizado, it.ts); continue; }
+        if (s && it.soloEstado) dato = { ...s, estado: it.data.estado };   // hecho/reabrir: solo cambia el estado, lo demás queda como está en la cuenta
+        else if (s && esHecho(s.estado) && !esHecho(it.data.estado)) dato = { ...it.data, estado: s.estado };   // una edición con copia vieja NO reabre sola una tarea ya hecha
+      }
+      try { await SB.guardar(ruta, dato, it.ts); srv.set(ruta, dato); quita(it.id, it.data.actualizado, it.ts); } catch (e) { fallo = true; break; }
     }
     if (prefs.has('proyectos')) datos.proyectos = Array.from(srv.entries()).filter(([k]) => k.startsWith('proyectos/')).map(([, v]) => v);   // solo si se leyó esa colección
     if (srv.has('inicio/orden')) datos.inicioOrden = srv.get('inicio/orden');
