@@ -32,15 +32,9 @@ function cat(i) {
   return 'otro';
 }
 // Facilitador (💡 lo hace fácil, amarillo) o fricción (🚧 lo hace difícil, naranja): el ícono y el color dicen cuál es, sin repetirlo con palabras
-function opcionesHtml(t) {   // un texto con varias líneas (A., B., C.…) se ve como lista de opciones, no como un párrafo
-  return '<div class="opcs">' + String(t).split('\n').map(l => {
-    const m = l.match(/^([A-Z])\.\s*([^:]+):\s*(.*?)\s*\((\d+)\s*kcal\s*·\s*(\d+)\s*g prot\)\s*$/);
-    return m ? '<div class="opc"><div class="opc-h"><b>' + esc(m[1] + '. ' + m[2]) + '</b><span class="opc-k">' + m[4] + ' kcal · ' + m[5] + ' g prot</span></div><div class="opc-i">' + esc(m[3]) + '</div></div>' : '<div class="opc-i">' + esc(l) + '</div>';
-  }).join('') + '</div>';
-}
 function chipsFac(lista) {
   if (!lista || !lista.length) return '';
-  return `<div class="chips">${lista.map(f => `<div class="chip ${f.tipo === 'friccion' ? 'r' : 'f'}" role="note" aria-label="${f.tipo === 'friccion' ? 'Fricción' : 'Facilitador'}"><span aria-hidden="true">${f.tipo === 'friccion' ? '🚧' : '💡'}</span><span>${String(f.t).includes('\n') ? opcionesHtml(f.t) : esc(f.t)}</span></div>`).join('')}</div>`;
+  return `<div class="chips">${lista.map(f => `<div class="chip ${f.tipo === 'friccion' ? 'r' : 'f'}" role="note" aria-label="${f.tipo === 'friccion' ? 'Fricción' : 'Facilitador'}"><span aria-hidden="true">${f.tipo === 'friccion' ? '🚧' : '💡'}</span><span>${String(f.t).includes('\n') ? '<a class="btn" href="../hungry/">🥗 Ver qué comer en Hungry →</a>' : esc(f.t)}</span></div>`).join('')}</div>`;
 }
 // De tu brief. Los de cada tarea se escriben en la columna "facilitador" del Sheet (varios separados por ;  y "fricción: ..." para poner fricción).
 const FAC_BASE = {
