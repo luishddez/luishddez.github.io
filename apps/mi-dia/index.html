@@ -628,6 +628,12 @@ a.btn.pri,.btn.pri{background:var(--now);border-color:var(--now);color:var(--on-
 .ppar button{min-height:44px;padding:0 14px}
 :where(:root[data-vista="app"]) .ppar{flex-direction:column;align-items:stretch;padding:10px 0}
 :where(:root[data-vista="app"]) .ppar-b button{flex:1}
+.selbar.edov{top:0;padding:0;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none;z-index:30}
+.selbar.edov .edit-sheet{width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;background:var(--card);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:16px 16px 0;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.edit-sheet .edg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.edit-sheet .edg>div{min-width:0}
+.edit-sheet input[type=date],.edit-sheet input[type=time],.edit-sheet input[type=number]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+.edit-sheet .edb{position:sticky;bottom:0;background:var(--card);margin:14px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
