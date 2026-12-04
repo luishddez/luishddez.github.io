@@ -231,7 +231,7 @@
     }
     return h;
   };
-  HG.acc.empezar = () => { HG.tab = 'dieta'; HG.sub.dsec = 'entrevista'; HG.render(); window.scrollTo(0, 0); };
+  HG.acc.empezar = () => { HG.tab = 'dieta'; HG.sub.dsec = 'datos'; HG.render(); window.scrollTo(0, 0); };
   HG.acc.alregimen = () => {
     const ya = new Set(alacena().map(x => x.id)); let n = 0;
     plan().forEach(p => (p.opciones || []).forEach(o => (o.i || []).forEach(([id]) => { const a = AM[id]; if (!a || ya.has(id)) return; ya.add(id); n++; HDB.set('comida/alacena/' + id, { id, alimento_id: id, nombre: a.n.replace(/ \(.*\)/, ''), emoji: a.e, modo: 'aprox', nivel: 'no', cantidad: 0, unidad: a.u, minimo: 0, categoria: '', pasillo: a.p, donde: '', ts: Date.now() }); })));
@@ -411,7 +411,7 @@
   function aguaCard(compacto) {
     const meta = aguaMeta(gymHoy()), ml = Number(aguaDoc().ml) || 0, pct = Math.min(100, ml / meta * 100), rit = aguaRitmo(), falta = rit - ml;
     if (compacto) return `<div class="card agua c"><div class="row"><span class="sp"><b>💧 ${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></span><button class="sm" data-a="agua" data-ml="250">+250</button><button class="sm" data-a="agua" data-ml="500">+500</button></div><div class="bar agua" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`;
-    return `<div class="card agua"><div class="row"><b class="sp">💧 Agua de hoy</b><span class="mut">meta ${litros(meta)} L</span></div><div class="agbig"><b>${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></div><div class="bar agua"><i style="width:${pct}%"></i></div><div class="${falta > 250 ? '' : 'mut'}" style="margin:8px 0">${ml >= meta ? '🎉 Meta cumplida' : falta > 250 ? '⏰ A esta hora deberías ir en <b>' + litros(rit) + ' L</b>: toma ≈' + (Math.ceil(falta / 50) * 50) + ' ml ahora' : 'Vas al ritmo. A esta hora toca ir en ' + litros(rit) + ' L'}</div><div class="row" style="gap:6px"><button class="pri sm" data-a="agua" data-ml="250">+ Vaso 250</button><button class="sm" data-a="agua" data-ml="500">+ Botella 500</button><button class="sm" data-a="agua" data-ml="750">+ 750</button><span class="sp"></span><button class="sm ghost" data-a="aguaundo">Deshacer</button></div><div class="nota" style="margin-top:8px">Meta: 35 ml por kg de peso${kgActual() ? ' (${r0(kgActual())} kg)' : ''}, +500 ml si entrenas. Te aviso aunque la app esté cerrada si vas atrasado.</div></div>`;
+    return `<div class="card agua"><div class="row"><b class="sp">💧 Agua de hoy</b><span class="mut">meta ${litros(meta)} L</span></div><div class="agbig"><b>${litros(ml)}</b> <span class="mut">de ${litros(meta)} L</span></div><div class="bar agua"><i style="width:${pct}%"></i></div><div class="${falta > 250 ? '' : 'mut'}" style="margin:8px 0">${ml >= meta ? '🎉 Meta cumplida' : falta > 250 ? '⏰ A esta hora deberías ir en <b>' + litros(rit) + ' L</b>: toma ≈' + (Math.ceil(falta / 50) * 50) + ' ml ahora' : 'Vas al ritmo. A esta hora toca ir en ' + litros(rit) + ' L'}</div><div class="row" style="gap:6px"><button class="pri sm" data-a="agua" data-ml="250">+ Vaso 250</button><button class="sm" data-a="agua" data-ml="500">+ Botella 500</button><button class="sm" data-a="agua" data-ml="750">+ 750</button><span class="sp"></span><button class="sm ghost" data-a="aguaundo">Deshacer</button></div><div class="nota" style="margin-top:8px">Meta: 35 ml por kg de peso${kgActual() ? ` (${r0(kgActual())} kg)` : ''}, +500 ml si entrenas. Te aviso aunque la app esté cerrada si vas atrasado.</div></div>`;
   }
   HG.acc.agua = b => { const ml = Number(b.dataset.ml) || 250, d = JSON.parse(JSON.stringify(aguaDoc())); d.log = (d.log || []).concat([{ ts: Date.now(), ml }]); d.ml = (Number(d.ml) || 0) + ml; HDB.set('comida/agua/' + d.id, d); toast('💧 +' + ml + ' ml'); HG.render(); };
   HG.acc.aguaundo = () => { const d = JSON.parse(JSON.stringify(aguaDoc())), u = (d.log || []).pop(); if (!u) return; d.ml = Math.max(0, (Number(d.ml) || 0) - u.ml); HDB.set('comida/agua/' + d.id, d); HG.render(); };
@@ -423,18 +423,37 @@
   HG.vistas.progreso = function () {
     const modo = HG.sub.pmodo || 'resumen';
     let h = `<div class="row"><h1 class="sp">Progreso</h1>${pill()}</div><div class="seg"><button data-a="pmodo" data-v="resumen" class="${modo === 'resumen' ? 'on' : ''}">Resumen</button><button data-a="pmodo" data-v="peso" class="${modo === 'peso' ? 'on' : ''}">⚖️ Peso</button></div>`;
+    h += heroProgreso(modo);
     if (modo === 'peso') return h + vistaPeso();
     return h + aguaCard(false) + '<h3>Esta semana</h3>' + aguaSemana() + resumenSemana();
   };
   HG.acc.pmodo = b => { HG.sub.pmodo = b.dataset.v; HG.render(); };
   HG.acc.pesodel = b => { HDB.del('comida/peso/' + b.dataset.id); HG.render(); };
   HG.acc.rdel = b => { HDB.del('comida/registro/' + b.dataset.id); HG.render(); };
-  function resumenSemana() {
+  function semanaStats() {
     const dias = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(fechaK(d)); }
     const meta = metaKcal() || 1, R = registro(), filas = dias.map(f => { const l = R.filter(r => r.fecha === f), s = suma(l); return { f, s, n: l.length }; });
     const con = filas.filter(x => x.n > 0), prom = con.length ? con.reduce((n, x) => n + x.s.k, 0) / con.length : 0, promP = con.length ? con.reduce((n, x) => n + x.s.pr, 0) / con.length : 0;
     const cumple = filas.filter(x => x.n > 0 && Math.abs(x.s.k - meta) <= meta * 0.15).length;
     const omit = R.filter(r => r.omitida && dias.includes(r.fecha)).length;
+    return { dias, meta, filas, con, prom, promP, cumple, omit };
+  }
+  // Héroe de Progreso: mismo estilo que el de Hoy
+  function heroProgreso(modo) {
+    const aguaCh = () => { const meta = aguaMeta(gymHoy()), ml = Number(aguaDoc().ml) || 0; return `<span>💧 ${litros(ml)} de ${litros(meta)} L hoy</span>`; };
+    if (modo === 'peso') {
+      const L = pesos(), u = L[L.length - 1];
+      if (!u) return `<div class="hero"><div class="ring" style="--p:0"><div><b>—</b><span>sin peso aún</span></div></div><div class="hs"><div class="hl">Registra tu primer peso</div><div class="hmut">Lo ideal: en ayunas, 3 veces por semana.</div></div><div class="hch">${aguaCh()}</div></div>`;
+      const pr = L[0], dif = r1(u.kg - pr.kg), s7 = L.filter(x => (new Date(u.fecha) - new Date(x.fecha)) / 864e5 < 7).length;
+      return `<div class="hero"><div class="ring" style="--p:${Math.min(100, s7 / 3 * 100)}"><div><b>${r1(u.kg)}</b><span>kg · último</span></div></div><div class="hs"><div class="hl">Desde el inicio <b>${dif > 0 ? '+' : ''}${dif} kg</b></div><div class="hmut">Pesaste el ${esc(fCorta(u.fecha))}</div></div><div class="hch"><span>⚖️ ${Math.min(s7, 3)} de 3 pesadas esta semana</span>${aguaCh()}</div></div>`;
+    }
+    const W = semanaStats();
+    if (!W.con.length) return `<div class="hero"><div class="ring" style="--p:0"><div><b>0/7</b><span>días en meta</span></div></div><div class="hs"><div class="hl">Aún sin registros esta semana</div><div class="hmut">Anota tus comidas en Hoy y aquí verás cómo vas.</div></div><div class="hch">${aguaCh()}</div></div>`;
+    const mp = metaProt();
+    return `<div class="hero"><div class="ring" style="--p:${W.cumple / 7 * 100}"><div><b>${W.cumple}/7</b><span>días en meta</span></div></div><div class="hs"><div class="hl">Promedio <b>${r0(W.prom)} kcal</b></div><div class="hl">Proteína <b>${r0(W.promP)} g</b>${mp ? ` <span class="hmut">de ${r0(mp)} g</span>` : ''}</div></div><div class="hch">${aguaCh()}${W.omit ? `<span>⏭️ ${W.omit} sin cumplir</span>` : '<span>✅ Sin comidas omitidas</span>'}</div></div>`;
+  }
+  function resumenSemana() {
+    const { dias, meta, filas, con, prom, promP, cumple, omit } = semanaStats();
     let h = `<div class="card"><div class="macros"><span>Promedio <b>${r0(prom)}</b> kcal</span><span>Proteína <b>${r0(promP)}</b> g</span><span>Comidas que no se cumplieron <b>${omit}</b></span></div><div style="margin-top:6px"><b>${cumple}</b> de ${con.length || 0} días registrados dentro de ±15% de tu meta (${r0(meta)} kcal)</div></div>`;
     filas.forEach(x => { const p = Math.min(130, x.s.k / meta * 100), dd = new Date(x.f + 'T12:00:00'); h += `<div class="it"><div style="width:42px" class="mut">${dd.toLocaleDateString('es-MX', { weekday: 'short' })}</div><div class="sp"><div class="bar ${x.s.k > meta * 1.15 ? 'over' : ''}"><i style="width:${Math.min(100, p)}%"></i></div></div><div style="width:92px;text-align:right">${x.n ? r0(x.s.k) + ' kcal' : '<span class="mut">sin registro</span>'}</div></div>`; });
     return h + `<div class="nota" style="margin-top:8px">Los días con comidas marcadas «aprox.» son estimaciones; mientras más foto o alimento exacto, más confiable el resumen.</div>`;
@@ -511,9 +530,13 @@
   // ---------- shell ----------
   const TABS = [['hoy', '🍽️', 'Hoy'], ['regimen', '📋', 'Régimen'], ['alacena', '🥫', 'Alacena'], ['compras', '🛒', 'Compras'], ['registro', '📓', 'Registro'], ['progreso', '📈', 'Progreso'], ['dieta', '🥗', 'Dieta']];
   function login() {
-    return `<div class="row" style="margin:8px 0"><img src="icon.svg" alt="" width="44" height="44" style="border-radius:11px"><h1 style="margin:0">Hungry</h1></div><div class="card"><b>Entra a tu cuenta</b><div class="nota" style="margin:4px 0 8px">El mismo correo y contraseña de Temple y Mi día.</div><input id="l-e" type="email" autocomplete="username" placeholder="Correo"><div style="height:8px"></div><input id="l-p" type="password" autocomplete="current-password" placeholder="Contraseña"><div id="l-m" class="nota" style="min-height:20px;color:var(--warn)"></div><button class="pri" data-a="login" style="width:100%">Entrar</button></div>`;
+    const crear = HG.sub.lmodo === 'crear';
+    return `<div class="row" style="margin:8px 0"><img src="icon.svg" alt="" width="44" height="44" style="border-radius:11px"><h1 style="margin:0">Hungry</h1></div><div class="card"><b>${crear ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</b><div class="nota" style="margin:4px 0 8px">${crear ? 'Tu comida, tu alacena y tu régimen se guardan en tu cuenta y nadie más los ve.' : 'Con tu correo y contraseña.'}</div><input id="l-e" type="email" autocomplete="username" placeholder="Correo"><div style="height:8px"></div><input id="l-p" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" placeholder="Contraseña${crear ? ' (mínimo 6 caracteres)' : ''}">${crear ? '<label class="rgchk" style="margin-top:10px"><input type="checkbox" id="l-ok"> Entiendo que Hungry es una herramienta de apoyo y no sustituye a un médico o nutriólogo.</label>' : ''}<div id="l-m" class="nota" style="min-height:20px;color:var(--warn)"></div><button class="pri" data-a="${crear ? 'registrar' : 'login'}" style="width:100%">${crear ? 'Crear cuenta' : 'Entrar'}</button><div style="text-align:center;margin-top:10px"><button class="ghost" data-a="lmodo" data-v="${crear ? '' : 'crear'}">${crear ? 'Ya tengo cuenta' : 'Soy nuevo: crear cuenta'}</button></div></div>`;
   }
-  HG.acc.login = async () => { const e = $('#l-e').value.trim(), p = $('#l-p').value; if (!e || !p) { $('#l-m').textContent = 'Escribe correo y contraseña'; return; } $('#l-m').textContent = 'Un momento…'; try { await HDB.login(e, p); await HDB.cargar(); afterLoad(); HG.render(); } catch (x) { $('#l-m').textContent = /Invalid login/i.test(x.message) ? 'Correo o contraseña incorrectos' : 'No se pudo conectar: ' + x.message; } };
+  HG.acc.lmodo = b => { HG.sub.lmodo = b.dataset.v; HG.render(); };
+  const errAuth = x => /Invalid login/i.test(x.message) ? 'Correo o contraseña incorrectos' : /already|registered/i.test(x.message) ? 'Ese correo ya tiene cuenta: usa «Ya tengo cuenta»' : /password/i.test(x.message) ? 'La contraseña debe tener al menos 6 caracteres' : x.code === 'confirmar' ? x.message : 'No se pudo conectar: ' + x.message;
+  HG.acc.login = async () => { const e = $('#l-e').value.trim(), p = $('#l-p').value; if (!e || !p) { $('#l-m').textContent = 'Escribe correo y contraseña'; return; } $('#l-m').textContent = 'Un momento…'; try { await HDB.login(e, p); await HDB.cargar(); afterLoad(); HG.render(); } catch (x) { $('#l-m').textContent = errAuth(x); } };
+  HG.acc.registrar = async () => { const e = $('#l-e').value.trim(), p = $('#l-p').value; if (!e || !p) { $('#l-m').textContent = 'Escribe correo y contraseña'; return; } if (p.length < 6) { $('#l-m').textContent = 'La contraseña debe tener al menos 6 caracteres'; return; } if (!$('#l-ok').checked) { $('#l-m').textContent = 'Marca la casilla para continuar'; return; } $('#l-m').textContent = 'Creando tu cuenta…'; try { await HDB.registrar(e, p); await HDB.cargar(); afterLoad(); HG.tab = 'hoy'; HG.render(); } catch (x) { $('#l-m').textContent = errAuth(x); } };
   function afterLoad() { aplicarComprados(); sincronizarFaltantes(); cargarFotos().then(() => { (HG.fotosPend || []).forEach(f => analizar(f.id)); }); }
   // Resumen para el ecosistema (Fase 5.3): resumen/hungry lo escribe solo Hungry y lo leen Temple y Mi día. Máximo una vez cada 10 minutos (o al cambiar de día); sale por la misma cola sin internet.
   function pubResumen() {
