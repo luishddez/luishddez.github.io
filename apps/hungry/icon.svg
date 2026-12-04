@@ -2,15 +2,21 @@
   <defs>
     <mask id="mordida">
       <rect width="512" height="512" fill="#fff"/>
-      <circle cx="396" cy="228" r="50" fill="#000"/>
+      <circle cx="398" cy="222" r="52" fill="#000"/>
     </mask>
   </defs>
   <rect width="512" height="512" fill="#000"/>
-  <g transform="translate(256 262) scale(1.2) translate(-256 -264)">
+  <ellipse cx="256" cy="452" rx="110" ry="14" fill="#0df2a6" opacity=".5"/>
+  <ellipse cx="256" cy="452" rx="62" ry="8" fill="#0df2a6"/>
+  <g transform="translate(256 252) rotate(-12) scale(1.12) translate(-256 -264)">
     <g mask="url(#mordida)">
-      <path d="M256 190C222 160 140 166 130 256C122 338 180 410 224 402C242 398 248 393 256 393C264 393 270 398 288 402C332 410 390 338 382 256C372 166 290 160 256 190Z" fill="none" stroke="#f2f2f2" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M256 190C222 160 140 166 130 256C122 338 180 410 224 402C242 398 248 393 256 393C264 393 270 398 288 402C332 410 390 338 382 256C372 166 290 160 256 190Z" fill="#f2f2f2"/>
     </g>
     <path d="M256 188C256 164 262 146 276 130" fill="none" stroke="#f2f2f2" stroke-width="20" stroke-linecap="round"/>
-    <path fill="#0df2a6" d="M292 146C304 106 344 98 368 112C358 150 326 164 292 146Z"/>
+    <path fill="#0df2a6" d="M288 148C294 100 346 84 382 100C376 146 336 170 288 148Z"/>
+    <path d="M296 142C324 126 350 116 372 108" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" opacity=".5"/>
   </g>
+  <circle cx="452" cy="150" r="11" fill="#0df2a6"/>
+  <circle cx="476" cy="200" r="7" fill="#0df2a6" opacity=".7"/>
+  <circle cx="436" cy="108" r="6" fill="#0df2a6" opacity=".5"/>
 </svg>
