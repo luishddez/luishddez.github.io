@@ -636,6 +636,14 @@ document.addEventListener('pointerup', () => {
 document.addEventListener('pointercancel', () => { if (drag) { drag = null; render(); } });
 
 // ---------- render y eventos ----------
+// ---------- Barras que no estorban: al bajar la pantalla, la barra de notas y el aviso de comida se esconden; al subir, vuelven ----------
+const _scrollPrev = new WeakMap();
+document.addEventListener('scroll', e => {
+  const t = e.target; if (!t || !t.matches || !t.matches('#vista, .ipanel, #menu')) return;
+  const y = t.scrollTop, antes = _scrollPrev.get(t) || 0; _scrollPrev.set(t, y);
+  if (y < 30 || y < antes - 6) document.body.classList.remove('barras-off');
+  else if (y > 80 && y > antes + 10) document.body.classList.add('barras-off');
+}, true);
 // ---------- Volver (cualquier pantalla o panel abierto se cierra de a uno, de arriba hacia abajo) ----------
 // Botón ‹ Volver, tecla Esc y gesto/botón atrás del teléfono hacen lo mismo. Nunca saca de la app: solo cierra la última capa abierta.
 let vistaPila = [];   // vistas anteriores cuando se entra a un día suelto (d:AAAA-MM-DD)
@@ -840,6 +848,17 @@ function accion(a, v, el, ev) {
     const old = t && { id, titulo: t.titulo || '', fecha: t.fecha || '', hora: t.hora || '', min: t.min || 30, prioridad: t.prioridad || 3, area: t.area || '', trabajo: !!t.trabajo, elim: false };
     const r = accionBase(a, v, el, ev);
     if (!editT && old) undoOfrece('Cambios guardados', () => { editT = { ...old }; guardarEdicion(); editT = null; });
+    return r;
+  }
+  if (a === 'compro') {
+    const lista = datos.faltantes || [], idx = lista.findIndex(x => x.id === v), f = lista[idx];
+    const r = accionBase(a, v, el, ev);
+    if (f) undoOfrece('Comprado: ' + f.articulo, async () => {
+      est.comprasPend = (est.comprasPend || []).filter(x => x.id !== f.id);
+      if (!(datos.faltantes || []).some(x => x.id === f.id)) { datos.faltantes = datos.faltantes || []; datos.faltantes.splice(Math.min(idx, datos.faltantes.length), 0, f); }
+      if (f.raw && window.SB && SB.activo() && SB.conSesion()) await SB.guardar('comida/faltantes/' + f.id, f.raw);   // si ya se había subido como comprado, vuelve a "por comprar"
+      safe.set('tablero-datos', datos);
+    });
     return r;
   }
   if (a === 'proyArchivar') {
