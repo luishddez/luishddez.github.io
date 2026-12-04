@@ -25,7 +25,8 @@ function iniMover(id, destino) {
   iniUndo = { col, antes: Array.isArray(doc[col]) ? doc[col].slice() : null };
   doc[col] = ids;
   proyEncola('inicio/orden', 'inicio-orden', doc);
-  toast(`Ahora es la ${destino + 1}.ª de ${ids.length} · ↶ Deshacer arriba`);
+  toast(`Ahora es la ${destino + 1}.ª de ${ids.length}`);
+  if (typeof undoOfrece === 'function') undoOfrece('Columna acomodada', async () => iniDeshacer());
 }
 function iniDeshacer() {
   if (!iniUndo) return;
@@ -103,6 +104,11 @@ const INI_COLS = ['trabajo', 'proyectos', 'personal', 'ideas'];
 let iniAbierto = {};      // qué columnas tienen abierto el "+ N más" (no se guarda: al recargar vuelven a mostrar 3)
 let iniCompAb = false;    // el panel de Compras está abierto
 // 5.2b: panel "Nuevo" (proyecto o idea) y panel "Archivados". Un solo panel a la vez.
+function iniNuevoDesde(o) {   // abre ＋ Nuevo como tarea, ya con día y hora (lo usa ＋ Agregar del planificador)
+  proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false;
+  const hoy = hoyKey(), f = o.fecha || hoy;
+  iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: f === hoy ? 'hoy' : f === fechaMas(hoy, 1) ? 'man' : 'otro', fecha: f, hora: o.hora || '', min: '30' };
+}
 let iniNuevo = null;      // { nombre, tipo, area, trabajo } mientras el formulario está abierto (vive en variable: sobrevive a cualquier pintado)
 let iniArchAb = false;
 const iniSlug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'nuevo';
@@ -374,7 +380,7 @@ function vistaInicio() {
     ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea), 'Sin ideas por elegir.', res.ideas, fk)
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b>${iniUndo ? ` <button class="ideshacer" data-a="iniDeshacer">↶ Deshacer el último movimiento</button>` : ''}<button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
+  let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b><button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
   if (!iniFoco) { h += sinSubirHtml(); const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
@@ -382,7 +388,7 @@ function vistaInicio() {
   const nArch = proyLista().filter(p => p.estado === 'archivado').length;
   const nPar = iniParados().length;
   h += `<div class="iarch">${nPar ? `<button data-a="iniPar" aria-expanded="${iniParAb}">⏳ Parados (${nPar})</button> ` : ''}<button data-a="iniArch" aria-expanded="${iniArchAb}">🗄 Archivados (${nArch})</button></div>`;
-  if (iniNuevo) h += iniNuevoHtml();
+  if (iniNuevo) { /* ＋ Nuevo se pinta aparte (#nuevoOv), disponible desde cualquier pantalla */ }
   else if (iniArchAb) h += iniArchHtml();
   else if (iniParAb) h += iniParHtml();
   else if (iniCompAb) h +=`<aside class="ipanel" aria-label="Compras"><section class="pcard"><div class="ptop"><div><b class="pt">🛒 Compras</b><div class="nota">${toca ? 'Hoy toca el súper' : 'El súper es el domingo'}</div></div><button class="pcls2" data-a="iniCompras" aria-label="Cerrar">✕</button></div>${comprasHtml()}</section></aside>`;
