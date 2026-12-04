@@ -236,6 +236,7 @@ function proyElimHtml(p) {
 }
 async function proyEliminar(id) {
   const p = proyPorId(id); if (!p) return;
+  const _doc = JSON.parse(JSON.stringify(p)), _lig = (typeof proyTareasLista === 'function' ? proyTareasLista() : []).filter(t => t.proyecto === id).map(t => t.id);
   if (!proyConectado()) { toast('Para eliminar necesitas internet y tu sesión iniciada'); return; }
   try {
     (typeof proyTareasLista === 'function' ? proyTareasLista() : []).filter(t => t.proyecto === id).forEach(t => proyLigaTarea(t.id, ''));
@@ -246,6 +247,7 @@ async function proyEliminar(id) {
   proyMemo = { base: null, firma: '', v: [] };
   if (proySel === id) proySel = null;
   proyElimId = null; toast('Eliminado'); if (typeof render === 'function') render();
+  if (typeof undoOfrece === 'function') undoOfrece('Proyecto eliminado', async () => { await proyGuardaDoc(_doc); _lig.forEach(tid => proyLigaTarea(tid, id)); proyMemo = { base: null, firma: '', v: [] }; });
 }
 function proyTarjetaArchivada(p) {
   return `<section class="pcard" aria-live="polite"><div class="ptop"><div><b class="pt">${esc(p.nombre)}</b><div class="nota">${esc(p.area)} · 🗄 archivado${p.archivado_fecha ? ' el ' + esc(p.archivado_fecha) : ''}</div></div><button class="pcls2" data-a="proyCerrar" aria-label="Cerrar">✕</button></div>
