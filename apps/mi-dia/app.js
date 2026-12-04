@@ -543,11 +543,13 @@ function congelar() {
   s.congelado = true;
 }
 function fijar(id, min) {
+  const _f = planFecha, _snap = undoSnapDia();
   congelar(); const s = S();
   const d = planDur[id] || 30;
   const ini = Math.max(T0, Math.min(T1 - d, Math.round(min / SNAP) * SNAP));   // el bloque siempre cabe entre 6:00 y 24:00
   s.mov[id] = ini; s.tocado[id] = true;
   sel = id; toast('Movido a las ' + fmt(ini)); render();
+  undoOfrece('Movido a las ' + fmt(ini), () => undoRestauraDia(_snap, _f));
 }
 function vistaPlan() {
   const hoy = hoyKey(), esHoyP = planFecha === hoy, m = ahoraMin(), s = S();
@@ -634,6 +636,51 @@ document.addEventListener('pointerup', () => {
 document.addEventListener('pointercancel', () => { if (drag) { drag = null; render(); } });
 
 // ---------- render y eventos ----------
+// ---------- Volver (cualquier pantalla o panel abierto se cierra de a uno, de arriba hacia abajo) ----------
+// Botón ‹ Volver, tecla Esc y gesto/botón atrás del teléfono hacen lo mismo. Nunca saca de la app: solo cierra la última capa abierta.
+let vistaPila = [];   // vistas anteriores cuando se entra a un día suelto (d:AAAA-MM-DD)
+function capaTop() {
+  if (typeof editT !== 'undefined' && editT) return 'edit';
+  if (agregando) return 'agr';
+  if (planAbierto && sel) return 'sel';
+  if (planAbierto) return 'plan';
+  if (menuAbierto) return 'menu';
+  if (est.forzar) return 'flujo';
+  if (typeof iniFoco !== 'undefined' && iniFoco && vistaSel === 'ini') return 'foco';
+  if (typeof iniNuevo !== 'undefined' && iniNuevo) return 'nuevo';
+  if ((typeof iniCompAb !== 'undefined' && iniCompAb) || (typeof iniArchAb !== 'undefined' && iniArchAb) || (typeof iniParAb !== 'undefined' && iniParAb)) return 'panel';
+  if (typeof proySel !== 'undefined' && proySel) return 'proy';
+  if (vistaPila.length) return 'vista';
+  return null;
+}
+function volverAtras() {
+  const c = capaTop();
+  switch (c) {
+    case 'edit': if (editT.elim) editT.elim = false; else editT = null; break;
+    case 'agr': agregando = false; break;
+    case 'sel': sel = null; break;
+    case 'plan': planAbierto = false; sel = null; break;
+    case 'menu': menuAbierto = false; break;
+    case 'flujo': est.forzar = null; break;
+    case 'foco': iniFoco = false; break;
+    case 'nuevo': iniNuevo = null; break;
+    case 'panel': iniCompAb = false; iniArchAb = false; iniParAb = false; break;
+    case 'proy': if (typeof proyAccion === 'function') proyAccion('proyCerrar'); if (proySel && typeof proyBloquea === 'function' && proyBloquea()) return true; proySel = null; break;
+    case 'vista': vistaSel = vistaPila.pop() || 'ini'; render(); $('#vista').scrollTop = 0; return true;
+    default: return false;
+  }
+  render(); return true;
+}
+let _hPush = false, _hIgn = false;
+function sincronizaVolver() {
+  const hay = !!capaTop(), b = document.getElementById('btnVolver');
+  if (b) b.classList.toggle('hide', !hay || capaTop() === 'edit');
+  if (hay && !_hPush) { try { history.pushState({ mdv: 1 }, ''); _hPush = true; } catch (e) { } }
+  else if (!hay && _hPush) { _hPush = false; _hIgn = true; setTimeout(() => { _hIgn = false; }, 600); try { history.back(); } catch (e) { _hIgn = false; } }
+}
+window.addEventListener('popstate', () => { if (_hIgn) { _hIgn = false; return; } if (_hPush) { _hPush = false; volverAtras(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) volverAtras(); });
+
 let menuAbierto = false;
 function render() {
   aplicaTema();
@@ -653,10 +700,11 @@ function render() {
   else if (vs === 'sal') { $('#vista').scrollTop = antes; saludPostRender(); }
   else if (vs === 'ini') $('#vista').scrollTop = antes;
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && vs === 'hoy') || (b.dataset.v === 'man' && (vs === 'man' || vs === 'd:' + man)) || (b.dataset.v === 'sem' && vs === 'sem') || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal')));
+  sincronizaVolver();
   guardar();
 }
 
-function accion(a, v, el, ev) {
+function accionBase(a, v, el, ev) {
   switch (a) {
     case 'editarT': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); planFecha = t.fecha || hoyKey(); planAbierto = true; sel = v; agregando = false; break; }
     case 'editGuardar': if (!guardarEdicion()) return; break;
@@ -678,8 +726,10 @@ function accion(a, v, el, ev) {
     case 'sonido': sonidoComida = !sonidoComida; safe.set('tablero-sonido', sonidoComida); if (sonidoComida) pitido(); break;
     case 'salCita': saludCita(true); return;
     case 'salDeshacer': saludCita(false); return;
-    case 'vista': vistaSel = v; render(); $('#vista').scrollTop = 0; return;
-    case 'dia': vistaSel = 'd:' + v; render(); $('#vista').scrollTop = 0; return;
+    case 'vista': vistaPila = []; vistaSel = v; render(); $('#vista').scrollTop = 0; return;
+    case 'volver': volverAtras(); return;
+    case 'undoGen': undoEjecuta(); return;
+    case 'dia': if (vistaSel !== 'd:' + v) vistaPila.push(vistaSel); vistaSel = 'd:' + v; render(); $('#vista').scrollTop = 0; return;
     case 'plan': planFecha = hoyKey(); planAbierto = true; sel = null; agregando = false; render(); irAHora(); return;
     case 'planDia': planFecha = v; planAbierto = true; sel = null; agregando = false; render(); irAHora(); return;
     case 'planNav': planFecha = fechaMas(planFecha, Number(v)); sel = null; agregando = false; render(); irAHora(); return;
@@ -756,6 +806,47 @@ function accion(a, v, el, ev) {
   }
   render();
 }
+// ---------- Deshacer general: después de una acción, 10 segundos para arrepentirte ----------
+let _undoFn = null, _undoT = null;
+function undoOfrece(texto, fn) {
+  _undoFn = fn;
+  let el = document.getElementById('undoBar');
+  if (!el) { el = document.createElement('div'); el.id = 'undoBar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = '<span></span><button type="button" data-a="undoGen">↶ Deshacer</button>';
+  el.firstChild.textContent = texto;
+  clearTimeout(_undoT); _undoT = setTimeout(undoCierra, 10000);
+}
+function undoCierra() { _undoFn = null; clearTimeout(_undoT); const el = document.getElementById('undoBar'); if (el) el.remove(); }
+async function undoEjecuta() {
+  const f = _undoFn; undoCierra(); if (!f) return;
+  try { await f(); toast('Deshecho ↶'); } catch (e) { toast('No se pudo deshacer'); }
+  render();
+}
+const undoSnapDia = () => { const s = S(); return JSON.stringify({ mov: s.mov, oculto: s.oculto, tocado: s.tocado, congelado: s.congelado, extra: est.extra, hechos: est.hechos, cerradas: est.cerradas }); };
+function undoRestauraDia(txt, fecha) {
+  const o = JSON.parse(txt), s = fecha === hoyKey() ? est : PS(fecha);
+  s.mov = o.mov || {}; s.oculto = o.oculto || {}; s.tocado = o.tocado || {}; s.congelado = !!o.congelado;
+  est.extra = o.extra || []; est.hechos = o.hechos || {}; est.cerradas = o.cerradas || {};
+}
+const UNDO_DIA = { quitar: 'Quitada de este día', traer: 'De vuelta en tu día', reiniciaPlan: 'Todo en automático', auto: 'Horario automático' };
+function accion(a, v, el, ev) {
+  if (a === 'ok') { const antes = !!est.hechos[v], r = accionBase(a, v, el, ev); undoOfrece(antes ? 'Reabierta' : 'Marcada como lista', () => accionBase('ok', v)); return r; }
+  if (UNDO_DIA[a]) { const f = planFecha, snap = undoSnapDia(), r = accionBase(a, v, el, ev); undoOfrece(UNDO_DIA[a], () => undoRestauraDia(snap, f)); return r; }
+  if (a === 'editGuardar' && editT) {
+    const t = tareasConLocales().find(x => x.id === editT.id), id = editT.id;
+    const old = t && { id, titulo: t.titulo || '', fecha: t.fecha || '', hora: t.hora || '', min: t.min || 30, prioridad: t.prioridad || 3, area: t.area || '', trabajo: !!t.trabajo, elim: false };
+    const r = accionBase(a, v, el, ev);
+    if (!editT && old) undoOfrece('Cambios guardados', () => { editT = { ...old }; guardarEdicion(); editT = null; });
+    return r;
+  }
+  if (a === 'proyArchivar') {
+    const p = typeof proyPorId === 'function' && proyPorId(v), ok = p && p.estado !== 'archivado', r = accionBase(a, v, el, ev);
+    if (ok) undoOfrece('Archivado', () => proyAccion('proyRecuperar', v));
+    return r;
+  }
+  return accionBase(a, v, el, ev);
+}
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (b && b.type !== 'checkbox' && b.tagName !== 'INPUT') return accion(b.dataset.a, b.dataset.v, b, e);
   if (e.target.closest && e.target.closest('#btnMenu')) { menuAbierto = true; render(); }
@@ -796,6 +887,7 @@ function editHtml() {
 async function eliminarTarea(id) {
   const n = (est.notasTarea || []).find(x => x.id === id);
   const enCuenta = !!(n ? n.enviada : true);
+  const _n = n ? JSON.parse(JSON.stringify(n)) : null, _it = (typeof proyTareasLista === 'function') ? proyTareasLista().find(x => x.id === id) : null, _raw = _it && _it.raw ? JSON.parse(JSON.stringify(_it.raw)) : null;
   if (enCuenta && !proyConectado()) { toast('Para eliminar necesitas internet y tu sesión iniciada'); return; }
   if (enCuenta) { try { await SB.borrar('tareas/' + id); } catch (e) { toast('No se pudo eliminar. Intenta de nuevo'); return; } }
   est.notasTarea = (est.notasTarea || []).filter(x => x.id !== id);
@@ -804,6 +896,11 @@ async function eliminarTarea(id) {
   try { proySetPend(proyPend().filter(x => x.id !== 'tarea-' + id)); } catch (_) { }
   safe.set('tablero-datos', datos);
   editT = null; sel = null; guardar(); toast('Tarea eliminada'); render();
+  undoOfrece('Tarea eliminada', async () => {
+    if (_n) { est.notasTarea = (est.notasTarea || []).filter(x => x.id !== id).concat([{ ..._n, enviada: !!_raw }]); }
+    if (_raw) await SB.guardar('tareas/' + id, _raw); else if (_n) await enviarNotasTarea();
+    guardar();
+  });
 }
 function guardarEdicion() {
   const e = editT; if (!e) return false;

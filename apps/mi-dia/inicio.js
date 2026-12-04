@@ -205,7 +205,7 @@ function iniPlegar(key, foco) {
 }
 // Modo enfoque (i4): atenúa todo menos el bloque "Empieza aquí", para cuando se satura. No se guarda: al recargar vuelve a verse todo. Escape también sale.
 let iniFoco = false;
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && iniFoco && vistaSel === 'ini') { iniFoco = false; render(); } });
+// Escape ahora lo maneja volverAtras() en app.js
 function iniColOrden() {
   const d = proyOrdenDoc(), l = d && Array.isArray(d.columnas) ? d.columnas.filter(k => INI_COLS.includes(k)) : [];
   return l.concat(INI_COLS.filter(k => !l.includes(k)));
