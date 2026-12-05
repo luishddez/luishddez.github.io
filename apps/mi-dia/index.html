@@ -253,6 +253,27 @@ section.bcard,details.bcard{position:relative;border-radius:var(--r-2xl);padding
 .bc-p .bc-ok{background:color-mix(in srgb,var(--now) 14%,transparent);color:var(--now-t);border-color:color-mix(in srgb,var(--now) 45%,transparent);font-weight:700;box-shadow:none}
 .bcard button.pri{background:color-mix(in srgb,var(--now) 16%,var(--card));color:var(--now-t);border:1px solid color-mix(in srgb,var(--now) 45%,transparent);box-shadow:none}
 .bc-p .bc-i{background:color-mix(in srgb,var(--card) 60%,transparent);border-color:color-mix(in srgb,var(--now) 22%,var(--line))}
+
+/* Ojo (2026-12-04): en celular el logo queda solo en la esquina; el saludo y el Menú salen al tocarlo */
+.ojopan{display:none}
+.sol-ojo{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform .35s cubic-bezier(.3,.7,.3,1)}
+.sol-par{transform-box:fill-box;transform-origin:center;transition:transform .12s}
+.sol.parp .sol-par{transform:scaleY(.1)}
+.sol{position:relative}
+.sol.pend::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--now);box-shadow:0 0 0 2px var(--bg,#000)}
+:root[data-vista="app"] #topbar{position:relative}
+:root[data-vista="app"] #topbar header{position:absolute;top:6px;right:16px;left:auto;padding:0;z-index:12;width:44px}
+:root[data-vista="app"] #topbar header .hdr>div,:root[data-vista="app"] #topbar #btnMenu{display:none}
+:root[data-vista="app"] #alerta{margin-right:68px}
+:root[data-vista="app"] #alerta.hide + #zona #cap{right:68px}
+:root[data-vista="app"] .ojopan{display:flex;position:absolute;right:16px;top:6px;z-index:11;height:44px;align-items:center;padding:0 58px 0 16px;border-radius:999px;background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid color-mix(in srgb,var(--now) 28%,var(--line));box-shadow:0 8px 22px -10px color-mix(in srgb,var(--now) 30%,transparent),0 2px 6px rgba(0,0,0,.25);opacity:0;transform:translateX(14px) scale(.96);transform-origin:right center;pointer-events:none;transition:opacity .3s,transform .3s}
+:root[data-vista="app"] .ojopan.peek{opacity:1;transform:none}
+:root[data-vista="app"] .ojopan.abre{opacity:1;transform:none;pointer-events:auto;top:56px;height:auto;width:min(310px,calc(100% - 32px));flex-direction:column;align-items:stretch;gap:6px;padding:14px;border-radius:var(--r-2xl)}
+.ojo-sal{font-weight:700;font-size:15px;white-space:nowrap}
+.ojo-menu{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--now) 14%,transparent);border:1px solid color-mix(in srgb,var(--now) 45%,transparent);color:var(--now-t);font-weight:700;box-shadow:none}
+.ojo-menu svg{width:18px;height:18px}
+.ojo-menu .mn-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--now);color:var(--on-now);font-size:12px}
+@media (prefers-reduced-motion:reduce){.sol-ojo,.sol-par,.ojopan{transition:none}}
 button.bc-sum b{font-size:15px}
 button.bc-sum{border:0;background:none;border-radius:0;box-shadow:none;padding:0}
 .bc-p .bc-l{flex:0 0 100%;min-width:0;margin-bottom:-2px}.bc-p .bc-r{margin-top:10px}.bc-p input.bc-i{width:150px;max-width:100%}.bc-p select.bc-i{width:110px}
@@ -680,7 +701,7 @@ body.barras-off #cap:not(:focus-within){transform:translateY(-140%);opacity:0;po
 </style>
 </head>
 <body>
-<div id="topbar"><header><div class="hdr"><button id="sol" class="sol" data-a="sol" aria-label="Sol del día: toca para ver a qué hora sale y se pone"></button><div><div class="saludo" id="saludo">Hola</div><div class="fechaTxt" id="fecha"></div></div></div><button id="btnMenu" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span></button></header>
+<div id="topbar"><header><div class="hdr"><button id="sol" class="sol" data-a="sol" aria-label="Ojo del día: toca para ver el resumen y abrir el menú"></button><div><div class="saludo" id="saludo">Hola</div><div class="fechaTxt" id="fecha"></div></div></div><button id="btnMenu" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span></button></header><div id="ojoPan" class="ojopan" role="region" aria-label="Resumen del día y menú"></div>
 <nav class="seg" id="seg" aria-label="Ver día"><button data-a="vista" data-v="ini"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Inicio</span></button><button data-a="vista" data-v="hoy" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg><span>Agenda</span></button><button data-a="vista" data-v="proy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M7.8 8.2l3 6.8M16.2 8.2l-3 6.8M8.2 7h7.6"/></svg><span>Proyectos</span></button><button data-a="vista" data-v="sal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v7M8 10.5h8M12 15l-3 6M12 15l3 6"/></svg><span>Salud</span></button></nav></div>
 <div id="alerta" class="hide" role="alert" aria-live="assertive"></div>
 <div id="zona">
