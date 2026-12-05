@@ -42,3 +42,6 @@ De los 33 ingredientes del régimen, 28 ya están en crudo en el catálogo (USDA
 3. Cada cantidad tiene su desglose.
 4. Funciona sin internet.
 5. Luis lo usa en una compra real con el iPhone y la lista le alcanzó.
+
+## Decisión de Luis (2026-12-05, voz)
+Lo crudo vive en alacena y lista de compras (en crudo). En las comidas se muestra **crudo y cocido** juntos: cuánto servirse cocido y a cuánto crudo equivale, para saber qué y cuánto servirse. Sustituye la opción "≈ por confirmar". Pendiente: "APRUEBO fase 3" y verificar factores cocido→crudo.
