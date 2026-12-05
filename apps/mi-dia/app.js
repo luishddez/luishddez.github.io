@@ -107,15 +107,16 @@ function solMini(d) {
   if (dia) p = (m - s.sale) / (s.pone - s.sale);
   else { const noche = 1440 - (s.pone - s.sale); p = (m >= s.pone ? m - s.pone : m + 1440 - s.pone) / noche; }
   p = Math.max(0, Math.min(1, p));
-  const x = (20 - 13 * Math.cos(Math.PI * p)).toFixed(1), y = (dia ? 26 - 13 * Math.sin(Math.PI * p) : 26 + 9 * Math.sin(Math.PI * p)).toFixed(1);
-  const punto = dia ? `<circle class="sol-halo" cx="${x}" cy="${y}" r="6.5"/><circle class="sol-p" cx="${x}" cy="${y}" r="3.4"/>` : `<circle class="sol-l" cx="${x}" cy="${y}" r="3.2"/>`;
+  const x0 = 20 - 13 * Math.cos(Math.PI * p), y0 = dia ? 26 - 13 * Math.sin(Math.PI * p) : 26 + 9 * Math.sin(Math.PI * p);
+  const x = (20 + (x0 - 20) * 0.4).toFixed(1), y = (22 + (y0 - 22) * 0.4).toFixed(1);   // cerca del centro del ojo: así tiene espacio para mirar hacia cualquier lado
+  const punto = dia ? `<circle class="sol-halo" cx="${x}" cy="${y}" r="8"/><circle class="sol-p" cx="${x}" cy="${y}" r="4.2"/><circle class="sol-brillo" cx="${(+x + 1.4).toFixed(1)}" cy="${(+y - 1.4).toFixed(1)}" r="1.1"/>` : `<circle class="sol-l" cx="${x}" cy="${y}" r="3.2"/>`;
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="sol-hz" d="M4 26h32"/><path class="sol-arco" d="M7 26a13 13 0 0 1 26 0"/><path class="sol-noche" d="M7 26a13 9 0 0 0 26 0"/><g class="sol-ojo"><g class="sol-par">${punto}</g></g></svg>`;
 }
 function pintaSol() {
   const d = new Date();
   const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const e = solEscena(d, !reducir);
-  const el = $('#sol'); if (el) el.innerHTML = solMini(d);
+  const el = $('#sol'); if (el) { el.innerHTML = solMini(d); el.classList.toggle('noche', !e.dia); OJO.g = null; ojoAplica(); }
   // Color de la barra del navegador (el ícono de la pestaña y del acceso directo es fijo: icon.svg, estilo sol de línea)
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = tema === 'oscuro' ? '#000000' : '#fbf7ef';   // la barra del navegador sigue el tema, no el cielo
 }
@@ -123,7 +124,21 @@ function pintaSol() {
 const enCelular = () => document.documentElement.dataset.vista === 'app';
 const ojoReducir = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let ojoAb = false, ojoTCierra = 0, ojoUlt = 0;
-function ojoMira(dx, dy) { const b = $('#sol'); if (!b) return; b.style.setProperty('--ox', dx.toFixed(1) + 'px'); b.style.setProperty('--oy', dy.toFixed(1) + 'px'); }
+// Animación cuadro por cuadro (requestAnimationFrame): la pupila persigue el punto objetivo con suavizado que no depende de la velocidad de la pantalla (60 o 120 cuadros por segundo)
+const OJO = { x: 0, y: 0, tx: 0, ty: 0, tau: 120, raf: 0, t0: 0, g: null };
+function ojoAplica() {
+  const g = OJO.g && OJO.g.isConnected ? OJO.g : (OJO.g = document.querySelector('#sol .sol-ojo')); if (!g) return;
+  g.style.transform = `translate(${OJO.x.toFixed(2)}px,${OJO.y.toFixed(2)}px)`;
+}
+function ojoCuadro(t) {
+  OJO.raf = 0;
+  const dt = Math.min(64, OJO.t0 ? t - OJO.t0 : 16.7); OJO.t0 = t;
+  const k = 1 - Math.exp(-dt / OJO.tau), dx = OJO.tx - OJO.x, dy = OJO.ty - OJO.y;
+  if (Math.abs(dx) < 0.03 && Math.abs(dy) < 0.03) { OJO.x = OJO.tx; OJO.y = OJO.ty; OJO.t0 = 0; ojoAplica(); return; }
+  OJO.x += dx * k; OJO.y += dy * k; ojoAplica();
+  OJO.raf = requestAnimationFrame(ojoCuadro);
+}
+function ojoMira(dx, dy) { OJO.tx = dx; OJO.ty = dy; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); }
 function ojoTexto(abierto) {
   const e = solEscena(new Date(), false), s = e.s, m = e.m;
   const luz = e.dia ? `Faltan ${dur(s.pone - m)} de luz` : `Amanece en ${dur(m < s.sale ? s.sale - m : 1440 - m + s.sale)}`;
@@ -138,29 +153,46 @@ function ojoCierra() {
 function ojoAbre() {
   const p = $('#ojoPan'), b = $('#sol'); if (!p || !b) return;
   clearTimeout(ojoTCierra); ojoAb = true; p.innerHTML = ojoTexto(true); p.classList.remove('peek'); p.classList.add('abre'); b.setAttribute('aria-expanded', 'true');
-  ojoMira(-3, 1.5); ojoTCierra = setTimeout(ojoCierra, 9000);
+  ojoMiraRapido(5, 2, 250); ojoTCierra = setTimeout(ojoCierra, 9000);
 }
 function ojoPeek() {   // de vez en cuando se transforma en el saludo y vuelve a su lugar
   const p = $('#ojoPan'); if (!p || ojoAb || document.hidden || !enCelular() || menuAbierto) return;
-  p.innerHTML = ojoTexto(false); p.classList.add('peek'); ojoMira(-4, 0);
+  p.innerHTML = ojoTexto(false); p.classList.add('peek'); ojoMiraRapido(7, 0, 300);
   setTimeout(() => { if (!ojoAb) { p.classList.remove('peek'); ojoMira(0, 0); } }, 3600);
 }
-function ojoParpadea() { const b = $('#sol'); if (!b || ojoReducir()) return; b.classList.add('parp'); setTimeout(() => b.classList.remove('parp'), 170); }
+function ojoParpadea(doble) { const b = $('#sol'); if (!b) return; b.classList.add('parp'); setTimeout(() => b.classList.remove('parp'), 150); if (doble) setTimeout(() => ojoParpadea(false), 330); }
+function ojoMiraRapido(dx, dy, ms) { OJO.tau = Math.max(14, (ms || 350) / 3); ojoMira(dx, dy); }
+function ojoReacciona() { const b = $('#sol'); if (!b) return; b.classList.remove('sorp'); void b.offsetWidth; b.classList.add('sorp'); setTimeout(() => b.classList.remove('sorp'), 450); }
 function ojoInit() {
   const b = $('#sol'); if (!b) return;
   b.setAttribute('aria-expanded', 'false');
   document.addEventListener('click', e => { if (ojoAb && !e.target.closest('#ojoPan') && !e.target.closest('#sol')) ojoCierra(); });
-  if (ojoReducir()) return;
+  // El ojo se mueve siempre (son movimientos chicos dentro del logo); "reducir movimiento" solo quita las transiciones grandes de la tarjeta.
+  const centro = () => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const sigue = e => {
     if (ojoAb) return;
     const p = e.touches ? e.touches[0] : e; if (!p) return;
-    const r = b.getBoundingClientRect(), dx = p.clientX - (r.left + r.width / 2), dy = p.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 160);
-    ojoMira(dx / d * 4 * k, dy / d * 3 * k); ojoUlt = Date.now();
+    const [cx, cy] = centro(), dx = p.clientX - cx, dy = p.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 60);
+    ojoMiraRapido(dx / d * 9 * k, dy / d * 7 * k, 50); ojoUlt = Date.now();
   };
-  addEventListener('pointermove', sigue, { passive: true }); addEventListener('pointerdown', sigue, { passive: true });
-  setInterval(() => { if (document.hidden || ojoAb || Date.now() - ojoUlt < 3500) return; ojoMira((Math.random() * 2 - 1) * 4, (Math.random() * 2 - 1) * 2.5); }, 2800);
-  (function parp() { setTimeout(() => { if (!document.hidden) ojoParpadea(); parp(); }, 5000 + Math.random() * 6000); })();
-  (function peek() { setTimeout(() => { ojoPeek(); peek(); }, 45000 + Math.random() * 30000); })();
+  ['pointermove', 'pointerdown', 'touchstart', 'touchmove'].forEach(ev => addEventListener(ev, sigue, { passive: true }));
+  document.addEventListener('scroll', e => {   // al bajar o subir la pantalla, el ojo la sigue con la mirada
+    if (ojoAb || !e.target || !e.target.matches || !e.target.matches('#vista, .ipanel, #menu')) return;
+    const y = e.target.scrollTop, antes = e.target._ojoY || 0; e.target._ojoY = y;
+    if (Math.abs(y - antes) > 2) { ojoMiraRapido(0, y > antes ? 5 : -5, 140); ojoUlt = Date.now() - 1500; }
+  }, true);
+  b.addEventListener('click', ojoReacciona);
+  (function mira() {   // mira a su alrededor a ratos; a veces se queda quieto en el centro
+    setTimeout(() => {
+      if (!document.hidden && !ojoAb && Date.now() - ojoUlt > 5000) {
+        if (Math.random() < 0.25) ojoMiraRapido(0, 0, 500);
+        else ojoMiraRapido((Math.random() * 2 - 1) * 8, (Math.random() * 2 - 1) * 5.5, Math.random() < 0.5 ? 160 : 420);
+      }
+      mira();
+    }, 1000 + Math.random() * 1700);
+  })();
+  (function parp() { setTimeout(() => { if (!document.hidden) ojoParpadea(Math.random() < 0.2); parp(); }, 2200 + Math.random() * 3800); })();
+  (function peek() { setTimeout(() => { ojoPeek(); peek(); }, 30000 + Math.random() * 25000); })();
 }
 function tocaSol() {
   if (enCelular()) { ojoAb ? ojoCierra() : ojoAbre(); return; }
