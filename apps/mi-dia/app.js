@@ -116,7 +116,7 @@ function pintaSol() {
   const d = new Date();
   const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const e = solEscena(d, !reducir);
-  const el = $('#sol'); if (el) { el.innerHTML = solMini(d); el.classList.toggle('noche', !e.dia); }
+  const el = $('#sol'); if (el) { el.innerHTML = solMini(d); el.classList.toggle('noche', !e.dia); OJO.g = null; ojoAplica(); }
   // Color de la barra del navegador (el ícono de la pestaña y del acceso directo es fijo: icon.svg, estilo sol de línea)
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = tema === 'oscuro' ? '#000000' : '#fbf7ef';   // la barra del navegador sigue el tema, no el cielo
 }
@@ -124,7 +124,21 @@ function pintaSol() {
 const enCelular = () => document.documentElement.dataset.vista === 'app';
 const ojoReducir = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let ojoAb = false, ojoTCierra = 0, ojoUlt = 0;
-function ojoMira(dx, dy) { const b = $('#sol'); if (!b) return; b.style.setProperty('--ox', dx.toFixed(1) + 'px'); b.style.setProperty('--oy', dy.toFixed(1) + 'px'); }
+// Animación cuadro por cuadro (requestAnimationFrame): la pupila persigue el punto objetivo con suavizado que no depende de la velocidad de la pantalla (60 o 120 cuadros por segundo)
+const OJO = { x: 0, y: 0, tx: 0, ty: 0, tau: 120, raf: 0, t0: 0, g: null };
+function ojoAplica() {
+  const g = OJO.g && OJO.g.isConnected ? OJO.g : (OJO.g = document.querySelector('#sol .sol-ojo')); if (!g) return;
+  g.style.transform = `translate(${OJO.x.toFixed(2)}px,${OJO.y.toFixed(2)}px)`;
+}
+function ojoCuadro(t) {
+  OJO.raf = 0;
+  const dt = Math.min(64, OJO.t0 ? t - OJO.t0 : 16.7); OJO.t0 = t;
+  const k = 1 - Math.exp(-dt / OJO.tau), dx = OJO.tx - OJO.x, dy = OJO.ty - OJO.y;
+  if (Math.abs(dx) < 0.03 && Math.abs(dy) < 0.03) { OJO.x = OJO.tx; OJO.y = OJO.ty; OJO.t0 = 0; ojoAplica(); return; }
+  OJO.x += dx * k; OJO.y += dy * k; ojoAplica();
+  OJO.raf = requestAnimationFrame(ojoCuadro);
+}
+function ojoMira(dx, dy) { OJO.tx = dx; OJO.ty = dy; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); }
 function ojoTexto(abierto) {
   const e = solEscena(new Date(), false), s = e.s, m = e.m;
   const luz = e.dia ? `Faltan ${dur(s.pone - m)} de luz` : `Amanece en ${dur(m < s.sale ? s.sale - m : 1440 - m + s.sale)}`;
@@ -147,7 +161,7 @@ function ojoPeek() {   // de vez en cuando se transforma en el saludo y vuelve a
   setTimeout(() => { if (!ojoAb) { p.classList.remove('peek'); ojoMira(0, 0); } }, 3600);
 }
 function ojoParpadea(doble) { const b = $('#sol'); if (!b) return; b.classList.add('parp'); setTimeout(() => b.classList.remove('parp'), 150); if (doble) setTimeout(() => ojoParpadea(false), 330); }
-function ojoMiraRapido(dx, dy, ms) { const b = $('#sol'); if (!b) return; b.style.setProperty('--od', (ms || 350) + 'ms'); ojoMira(dx, dy); }
+function ojoMiraRapido(dx, dy, ms) { OJO.tau = Math.max(14, (ms || 350) / 3); ojoMira(dx, dy); }
 function ojoReacciona() { const b = $('#sol'); if (!b) return; b.classList.remove('sorp'); void b.offsetWidth; b.classList.add('sorp'); setTimeout(() => b.classList.remove('sorp'), 450); }
 function ojoInit() {
   const b = $('#sol'); if (!b) return;
@@ -159,7 +173,7 @@ function ojoInit() {
     if (ojoAb) return;
     const p = e.touches ? e.touches[0] : e; if (!p) return;
     const [cx, cy] = centro(), dx = p.clientX - cx, dy = p.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 60);
-    ojoMiraRapido(dx / d * 9 * k, dy / d * 7 * k, 90); ojoUlt = Date.now();
+    ojoMiraRapido(dx / d * 9 * k, dy / d * 7 * k, 50); ojoUlt = Date.now();
   };
   ['pointermove', 'pointerdown', 'touchstart', 'touchmove'].forEach(ev => addEventListener(ev, sigue, { passive: true }));
   document.addEventListener('scroll', e => {   // al bajar o subir la pantalla, el ojo la sigue con la mirada

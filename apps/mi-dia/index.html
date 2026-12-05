@@ -256,7 +256,7 @@ section.bcard,details.bcard{position:relative;border-radius:var(--r-2xl);padding
 
 /* Ojo (2026-12-04): en celular el logo queda solo en la esquina; el saludo y el Menú salen al tocarlo */
 .ojopan{display:none}
-.sol-ojo{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform var(--od,.35s) cubic-bezier(.3,.7,.3,1)}
+.sol-ojo{will-change:transform}
 .sol-par{transform-box:fill-box;transform-origin:center;transition:transform .12s}
 .sol.parp .sol-par{transform:scaleY(.08)}
 .sol-arco,.sol-noche,.sol-hz{transform-origin:20px 26px;transition:transform .12s}
