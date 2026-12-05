@@ -897,6 +897,7 @@ document.addEventListener('change', e => {
   if (t.dataset.a === 'horaExacta' && sel && t.value) fijar(sel, toMin(t.value));
   if (t.dataset.a === 'bcFin' && t.value) { bcAccion('bcF', t.dataset.id, t.value); render(); }
   if (t.dataset.a === 'bcHin' && t.value) { bcAccion('bcH', t.dataset.id, t.value); render(); }
+  if (t.dataset.a === 'bcMin' && t.value) { bcAccion('bcM', t.dataset.id, t.value); render(); }
   if (t.dataset.a === 'sueno') { est.sueno = t.value || '00:00'; render(); }
   if (t.dataset.a === 'desayuno') { est.desayuno = t.checked; render(); }
   if (t.dataset.a === 'compro' && t.checked) accion('compro', t.dataset.v, t, e);
