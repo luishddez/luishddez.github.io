@@ -256,13 +256,19 @@ section.bcard,details.bcard{position:relative;border-radius:var(--r-2xl);padding
 
 /* Ojo (2026-12-04): en celular el logo queda solo en la esquina; el saludo y el Menú salen al tocarlo */
 .ojopan{display:none}
-.sol-ojo{will-change:transform}
+.sol-ojo,.sol-lid,.sol-est{will-change:transform}
+.sol-est{transform-box:fill-box;transform-origin:center}
 .sol-par{transform-box:fill-box;transform-origin:center;transition:transform .12s}
 .sol.parp .sol-par{transform:scaleY(.08)}
 .sol-arco,.sol-noche,.sol-hz{transform-origin:20px 26px;transition:transform .12s}
 .sol.parp .sol-arco{transform:scaleY(.2)}
 .sol.noche .sol-arco{transform:scaleY(.72)}
 .sol.noche.parp .sol-arco{transform:scaleY(.15)}
+.sol.an-feliz:not(.parp) .sol-arco{transform:scaleY(.6);stroke:var(--now)}
+.sol.an-sorpresa:not(.parp) .sol-arco{transform:scaleY(1.22)}
+.sol.an-preocupado:not(.parp) .sol-arco{transform:scaleY(.78);stroke:#ff8a5c}
+.sol.sueno:not(.parp) .sol-arco{transform:scaleY(.42)}
+.sol.sueno .sol-arco,.sol.sueno .sol-par{transition-duration:.4s}
 .sol-brillo{fill:#fff;opacity:.85}
 .sol-halo{transform-box:fill-box;transform-origin:center;animation:ojoLat 3.4s ease-in-out infinite}
 @keyframes ojoLat{0%,100%{transform:scale(1);opacity:.2}50%{transform:scale(1.3);opacity:.38}}
