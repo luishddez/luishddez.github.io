@@ -107,7 +107,8 @@ function solMini(d) {
   if (dia) p = (m - s.sale) / (s.pone - s.sale);
   else { const noche = 1440 - (s.pone - s.sale); p = (m >= s.pone ? m - s.pone : m + 1440 - s.pone) / noche; }
   p = Math.max(0, Math.min(1, p));
-  const x = (20 - 13 * Math.cos(Math.PI * p)).toFixed(1), y = (dia ? 26 - 13 * Math.sin(Math.PI * p) : 26 + 9 * Math.sin(Math.PI * p)).toFixed(1);
+  const x0 = 20 - 13 * Math.cos(Math.PI * p), y0 = dia ? 26 - 13 * Math.sin(Math.PI * p) : 26 + 9 * Math.sin(Math.PI * p);
+  const x = (20 + (x0 - 20) * 0.4).toFixed(1), y = (22 + (y0 - 22) * 0.4).toFixed(1);   // cerca del centro del ojo: así tiene espacio para mirar hacia cualquier lado
   const punto = dia ? `<circle class="sol-halo" cx="${x}" cy="${y}" r="8"/><circle class="sol-p" cx="${x}" cy="${y}" r="4.2"/><circle class="sol-brillo" cx="${(+x + 1.4).toFixed(1)}" cy="${(+y - 1.4).toFixed(1)}" r="1.1"/>` : `<circle class="sol-l" cx="${x}" cy="${y}" r="3.2"/>`;
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="sol-hz" d="M4 26h32"/><path class="sol-arco" d="M7 26a13 13 0 0 1 26 0"/><path class="sol-noche" d="M7 26a13 9 0 0 0 26 0"/><g class="sol-ojo"><g class="sol-par">${punto}</g></g></svg>`;
 }
@@ -157,8 +158,8 @@ function ojoInit() {
   const sigue = e => {
     if (ojoAb) return;
     const p = e.touches ? e.touches[0] : e; if (!p) return;
-    const [cx, cy] = centro(), dx = p.clientX - cx, dy = p.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 120);
-    ojoMiraRapido(dx / d * 7 * k, dy / d * 5 * k, 160); ojoUlt = Date.now();
+    const [cx, cy] = centro(), dx = p.clientX - cx, dy = p.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 60);
+    ojoMiraRapido(dx / d * 9 * k, dy / d * 7 * k, 90); ojoUlt = Date.now();
   };
   ['pointermove', 'pointerdown', 'touchstart', 'touchmove'].forEach(ev => addEventListener(ev, sigue, { passive: true }));
   document.addEventListener('scroll', e => {   // al bajar o subir la pantalla, el ojo la sigue con la mirada
@@ -169,9 +170,9 @@ function ojoInit() {
   b.addEventListener('click', ojoReacciona);
   (function mira() {   // mira a su alrededor a ratos; a veces se queda quieto en el centro
     setTimeout(() => {
-      if (!document.hidden && !ojoAb && Date.now() - ojoUlt > 3000) {
+      if (!document.hidden && !ojoAb && Date.now() - ojoUlt > 5000) {
         if (Math.random() < 0.25) ojoMiraRapido(0, 0, 500);
-        else ojoMiraRapido((Math.random() * 2 - 1) * 7, (Math.random() * 2 - 1) * 4.5, Math.random() < 0.5 ? 160 : 420);
+        else ojoMiraRapido((Math.random() * 2 - 1) * 8, (Math.random() * 2 - 1) * 5.5, Math.random() < 0.5 ? 160 : 420);
       }
       mira();
     }, 1000 + Math.random() * 1700);
