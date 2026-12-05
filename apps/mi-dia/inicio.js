@@ -59,6 +59,7 @@ function iniAccion(a, v) {
     case 'nfArea': if (iniNuevo && PROY_AREAS.includes(v)) { iniNuevo.area = v; iniNuevo.otra = false; } return true;
     case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
     case 'nfTrabajo': if (iniNuevo) { iniNuevo.trabajo = v === '1'; if (iniNuevo.trabajo && iniNuevo.area === 'Yo' && !iniNuevo.otra) iniNuevo.area = 'Profesional'; } return true;   // MegaGen es de tu vida profesional: se sugiere esa área, pero se puede cambiar
+    case 'iniHeroTog': iniHeroAb = !iniHeroAb; return true;
     case 'iniNuevoCrear': return iniCrear();
     case 'bcAbre': bcAbre = bcAbre === v ? null : v; return true;
     case 'bcPleg': bcPleg = v === 'cerrar'; return true;
@@ -326,13 +327,17 @@ function iniColumna(key, titulo, icono, color, tarjetas, vacio, resumen, foco) {
 }
 const iniTarjetaIdea = p => `<button class="iidea" data-a="proySel" data-v="${esc(p.id)}"><span>${esc(p.nombre)}</span><span class="ibadge" title="Camino a proyecto">${proyIdeaN(p)}/3</span></button>`;
 
+let iniHeroAb = false;   // la banda de "siguiente paso" vacía arranca plegada
 function iniHero(real, m) {
   const c = proyCola(m), p = c.cola[0], { D, N } = proyAvance(real, m), C = 213.6, off = N ? Math.round(C * (1 - D / N)) : C;
   const anillo = `<div class="iring" role="img" aria-label="${D} de ${N} actividades de hoy"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--now)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><b>${D}<small>de ${N}</small></b></div>`;
   if (!p) {
     const t = c.trab ? 'No tienes pasos de trabajo anotados' : c.hechos ? 'Hiciste los pasos de hoy' : 'Ningún proyecto activo tiene siguiente paso';
     const s = (c.trab ? 'Toca un proyecto de Trabajo y escribe su siguiente paso. Aquí saldrá primero.' : c.hechos ? 'Lo demás es tiempo tuyo, sin culpa.' : 'Toca un proyecto y escribe su siguiente paso.') + ` El aro: actividades de hoy.`;
-    return `<section class="ihero">${anillo}<div><div class="ieb">${c.hechos && !c.trab ? 'DESCANSA' : c.trab ? 'HORARIO DE TRABAJO' : 'SIN PASO ANOTADO'}</div><h2>${t}</h2><div class="nota">${s}</div></div></section>`;
+    const eb = c.hechos && !c.trab ? 'DESCANSA' : c.trab ? 'HORARIO DE TRABAJO' : 'SIN PASO ANOTADO';
+    // Sin siguiente paso la banda no se usa: queda en una línea y se despliega al tocarla
+    if (!iniHeroAb) return `<button type="button" class="ihero-min" data-a="iniHeroTog" aria-expanded="false"><span class="ieb">${eb}</span><span class="nota">${D} de ${N} actividades de hoy</span><span class="him-f" aria-hidden="true">▾</span></button>`;
+    return `<section class="ihero">${anillo}<div><div class="ieb">${eb}</div><h2>${t}</h2><div class="nota">${s}</div><button type="button" class="pfil ihero-ocultar" data-a="iniHeroTog" aria-expanded="true">Ocultar ▴</button></div></section>`;
   }
   const sig = c.cola[1];
   return `<section class="ihero">${anillo}<div><div class="ieb">EMPIEZA AQUÍ · ${c.trab ? 'TRABAJO' : 'PROYECTOS'}</div><h2>${esc(p.siguiente_paso)}</h2><div class="nota">${esc(p.nombre)} · ${esc(p.area)}</div></div><div class="iacts"><button class="pri" data-a="pasoListo" data-v="${esc(p.id)}">✓ Listo</button>${sig ? `<button data-a="pasoLuego" data-v="${esc(p.id)}">Ahora no</button>` : ''}</div></section>`;
