@@ -110,13 +110,13 @@ function solMini(d) {
   const x0 = 20 - 13 * Math.cos(Math.PI * p), y0 = dia ? 26 - 13 * Math.sin(Math.PI * p) : 26 + 9 * Math.sin(Math.PI * p);
   const x = (20 + (x0 - 20) * 0.4).toFixed(1), y = (22 + (y0 - 22) * 0.4).toFixed(1);   // cerca del centro del ojo: así tiene espacio para mirar hacia cualquier lado
   const punto = dia ? `<circle class="sol-halo" cx="${x}" cy="${y}" r="8"/><circle class="sol-p" cx="${x}" cy="${y}" r="4.2"/><circle class="sol-brillo" cx="${(+x + 1.4).toFixed(1)}" cy="${(+y - 1.4).toFixed(1)}" r="1.1"/>` : `<circle class="sol-l" cx="${x}" cy="${y}" r="3.2"/>`;
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="sol-hz" d="M4 26h32"/><path class="sol-arco" d="M7 26a13 13 0 0 1 26 0"/><path class="sol-noche" d="M7 26a13 9 0 0 0 26 0"/><g class="sol-ojo"><g class="sol-par">${punto}</g></g></svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="sol-hz" d="M4 26h32"/><g class="sol-lid"><path class="sol-arco" d="M7 26a13 13 0 0 1 26 0"/></g><path class="sol-noche" d="M7 26a13 9 0 0 0 26 0"/><g class="sol-ojo"><g class="sol-est"><g class="sol-par">${punto}</g></g></g></svg>`;
 }
 function pintaSol() {
   const d = new Date();
   const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const e = solEscena(d, !reducir);
-  const el = $('#sol'); if (el) { el.innerHTML = solMini(d); el.classList.toggle('noche', !e.dia); OJO.g = null; ojoAplica(); }
+  const el = $('#sol'); if (el) { el.innerHTML = solMini(d); el.classList.toggle('noche', !e.dia); OJO.g = null; ojoAplica(performance.now()); }
   // Color de la barra del navegador (el ícono de la pestaña y del acceso directo es fijo: icon.svg, estilo sol de línea)
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = tema === 'oscuro' ? '#000000' : '#fbf7ef';   // la barra del navegador sigue el tema, no el cielo
 }
@@ -125,20 +125,47 @@ const enCelular = () => document.documentElement.dataset.vista === 'app';
 const ojoReducir = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let ojoAb = false, ojoTCierra = 0, ojoUlt = 0;
 // Animación cuadro por cuadro (requestAnimationFrame): la pupila persigue el punto objetivo con suavizado que no depende de la velocidad de la pantalla (60 o 120 cuadros por segundo)
-const OJO = { x: 0, y: 0, tx: 0, ty: 0, tau: 120, raf: 0, t0: 0, g: null };
-function ojoAplica() {
-  const g = OJO.g && OJO.g.isConnected ? OJO.g : (OJO.g = document.querySelector('#sol .sol-ojo')); if (!g) return;
-  g.style.transform = `translate(${OJO.x.toFixed(2)}px,${OJO.y.toFixed(2)}px)`;
+const OJO = { base: 1, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, fx: 0, fy: 0, f: 3.2, z: 0.7, s: 1, sT: 1, raf: 0, t0: 0, fin: 0, tocando: false, g: null, lid: null, est: null, ini: 0 };
+// Resorte subamortiguado: la pupila arranca con una "sacada" rápida, se pasa un poquito y se asienta, como un ojo de verdad. Mientras te mira tiene un temblor mínimo.
+function ojoEls() { if (!OJO.g || !OJO.g.isConnected) { OJO.g = document.querySelector('#sol .sol-ojo'); OJO.lid = document.querySelector('#sol .sol-lid'); OJO.est = document.querySelector('#sol .sol-est'); } }
+function ojoAplica(t) {
+  ojoEls(); if (!OJO.g) return;
+  const tx = 0.16 * Math.sin(t * 0.013 + 1.7) + 0.1 * Math.sin(t * 0.037), ty = 0.14 * Math.cos(t * 0.011) + 0.09 * Math.sin(t * 0.029 + 0.5);
+  OJO.g.style.transform = `translate(${(OJO.x + tx).toFixed(2)}px,${(OJO.y + ty).toFixed(2)}px)`;
+  if (OJO.lid) OJO.lid.style.transform = `translateY(${(OJO.y * 0.32).toFixed(2)}px)`;   // el párpado acompaña la mirada
+  if (OJO.est) OJO.est.style.transform = `scale(${OJO.s.toFixed(3)})`;
+  const br = OJO.g.querySelector('.sol-brillo'); if (br) br.style.transform = `translate(${(-OJO.x * 0.6).toFixed(2)}px,${(-OJO.y * 0.6).toFixed(2)}px)`;                    // la pupila se dilata cuando el dedo está cerca
 }
 function ojoCuadro(t) {
   OJO.raf = 0;
-  const dt = Math.min(64, OJO.t0 ? t - OJO.t0 : 16.7); OJO.t0 = t;
-  const k = 1 - Math.exp(-dt / OJO.tau), dx = OJO.tx - OJO.x, dy = OJO.ty - OJO.y;
-  if (Math.abs(dx) < 0.03 && Math.abs(dy) < 0.03) { OJO.x = OJO.tx; OJO.y = OJO.ty; OJO.t0 = 0; ojoAplica(); return; }
-  OJO.x += dx * k; OJO.y += dy * k; ojoAplica();
-  OJO.raf = requestAnimationFrame(ojoCuadro);
+  const dt = Math.min(32, OJO.t0 ? t - OJO.t0 : 16.7); OJO.t0 = t;
+  const kf = OJO.tocando ? 1 - Math.exp(-dt / 55) : 1;   // con el dedo puesto, la mirada lo persigue con un poco de retraso natural
+  OJO.fx += (OJO.tx - OJO.fx) * kf; OJO.fy += (OJO.ty - OJO.fy) * kf;
+  const w = 2 * Math.PI * OJO.f, kk = w * w, c = 2 * OJO.z * w;
+  for (let rest = dt / 1000; rest > 0;) { const h = Math.min(rest, 0.008); rest -= h; OJO.vx += (kk * (OJO.fx - OJO.x) - c * OJO.vx) * h; OJO.vy += (kk * (OJO.fy - OJO.y) - c * OJO.vy) * h; OJO.x += OJO.vx * h; OJO.y += OJO.vy * h; }
+  OJO.s += (OJO.sT - OJO.s) * (1 - Math.exp(-dt / 110));
+  ojoAplica(t);
+  const quieto = Math.abs(OJO.fx - OJO.x) < 0.02 && Math.abs(OJO.fy - OJO.y) < 0.02 && Math.abs(OJO.vx) < 0.05 && Math.abs(OJO.vy) < 0.05 && Math.abs(OJO.sT - OJO.s) < 0.003;
+  if (!quieto || OJO.tocando || t < OJO.fin) OJO.raf = requestAnimationFrame(ojoCuadro); else OJO.t0 = 0;
 }
-function ojoMira(dx, dy) { OJO.tx = dx; OJO.ty = dy; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); }
+function ojoMira(dx, dy) { OJO.tx = dx; OJO.ty = dy; if (!OJO.tocando) { OJO.fx = dx; OJO.fy = dy; } OJO.fin = performance.now() + 1600; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); }
+// ---- Ánimos y atención (2026-12-04): contento al terminar una tarea, sorpresa con lo nuevo, preocupación con el aviso de comida urgente, curiosidad, sueño y sobresalto ----
+function ojoAnimo(tipo, ms) {
+  const b = $('#sol'); if (!b) return;
+  ['feliz', 'sorpresa', 'preocupado'].forEach(c => b.classList.remove('an-' + c)); b.classList.add('an-' + tipo);
+  OJO.base = tipo === 'sorpresa' ? 1.45 : tipo === 'feliz' ? 1.2 : 0.85; OJO.sT = OJO.base; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro);
+  clearTimeout(b._an); b._an = setTimeout(() => { b.classList.remove('an-' + tipo); OJO.base = 1; OJO.sT = 1; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); }, ms || 1500);
+}
+function ojoMirarEl(sel) {   // mira hacia algo que cambió en la pantalla
+  const b = $('#sol'), e = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!b || !e || ojoAb || OJO.tocando) return;
+  const r = e.getBoundingClientRect(), s = b.getBoundingClientRect(); if (!r.width && !r.height) return;
+  const dx = r.left + r.width / 2 - (s.left + s.width / 2), dy = r.top + r.height / 2 - (s.top + s.height / 2), d = Math.hypot(dx, dy) || 1, g = Math.tanh(d / 70);
+  ojoMiraRapido(dx / d * g * 9, dy / d * g * 6.5, 160); ojoUlt = Date.now() - 2500;
+}
+function ojoDespertar() {   // si estaba dormitando, se sobresalta
+  const b = $('#sol'); if (!b || !b.classList.contains('sueno')) return;
+  b.classList.remove('sueno'); ojoAnimo('sorpresa', 700); ojoParpadea(true);
+}
 function ojoTexto(abierto) {
   const e = solEscena(new Date(), false), s = e.s, m = e.m;
   const luz = e.dia ? `Faltan ${dur(s.pone - m)} de luz` : `Amanece en ${dur(m < s.sale ? s.sale - m : 1440 - m + s.sale)}`;
@@ -161,7 +188,7 @@ function ojoPeek() {   // de vez en cuando se transforma en el saludo y vuelve a
   setTimeout(() => { if (!ojoAb) { p.classList.remove('peek'); ojoMira(0, 0); } }, 3600);
 }
 function ojoParpadea(doble) { const b = $('#sol'); if (!b) return; b.classList.add('parp'); setTimeout(() => b.classList.remove('parp'), 150); if (doble) setTimeout(() => ojoParpadea(false), 330); }
-function ojoMiraRapido(dx, dy, ms) { OJO.tau = Math.max(14, (ms || 350) / 3); ojoMira(dx, dy); }
+function ojoMiraRapido(dx, dy, ms) { ms = ms || 350; OJO.f = ms <= 100 ? 7 : ms <= 200 ? 5 : ms <= 400 ? 2.8 : 1.8; OJO.z = ms <= 200 ? 0.55 : 0.8; ojoMira(dx, dy); }
 function ojoReacciona() { const b = $('#sol'); if (!b) return; b.classList.remove('sorp'); void b.offsetWidth; b.classList.add('sorp'); setTimeout(() => b.classList.remove('sorp'), 450); }
 function ojoInit() {
   const b = $('#sol'); if (!b) return;
@@ -169,15 +196,38 @@ function ojoInit() {
   document.addEventListener('click', e => { if (ojoAb && !e.target.closest('#ojoPan') && !e.target.closest('#sol')) ojoCierra(); });
   // El ojo se mueve siempre (son movimientos chicos dentro del logo); "reducir movimiento" solo quita las transiciones grandes de la tarjeta.
   const centro = () => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  const sigue = e => {
-    if (ojoAb) return;
+  const objetivo = p => { const [cx, cy] = centro(), dx = p.clientX - cx, dy = p.clientY - cy, d = Math.hypot(dx, dy) || 1, g = Math.tanh(d / 70); return { tx: dx / d * g * 9, ty: dy / d * g * 6.5, d }; };
+  let tVolver = 0;
+  const empieza = e => {   // el dedo toca la pantalla: tarda ~80 ms en reaccionar, gira rápido hacia él (sacada) y luego lo persigue
+    if (ojoAb || (e.pointerType && e.pointerType !== 'mouse')) return;   // el dedo se sigue con eventos táctiles: los de puntero se cancelan al deslizar
     const p = e.touches ? e.touches[0] : e; if (!p) return;
-    const [cx, cy] = centro(), dx = p.clientX - cx, dy = p.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 60);
-    ojoMiraRapido(dx / d * 9 * k, dy / d * 7 * k, 50); ojoUlt = Date.now();
+    const ahora = performance.now(); if (ahora - OJO.ini < 60) return; OJO.ini = ahora;
+    clearTimeout(tVolver); const o = objetivo(p);
+    OJO.tocando = true; OJO.sT = OJO.base * (1 + 0.42 * (1 - Math.min(1, o.d / 260))); ojoUlt = Date.now(); ojoDespertar();
+    setTimeout(() => { OJO.f = 7; OJO.z = 0.4; OJO.fx = OJO.tx = o.tx; OJO.fy = OJO.ty = o.ty; ojoMira(o.tx, o.ty); setTimeout(() => { OJO.f = 3.8; OJO.z = 0.75; }, 320); }, 80);
+    if (o.d < 50) ojoParpadea(false);   // le tocas el ojo: parpadea del susto
+    if (Math.hypot(o.tx - OJO.x, o.ty - OJO.y) > 6 && Math.random() < 0.5) setTimeout(() => ojoParpadea(false), 140);   // a veces parpadea al cambiar la mirada de golpe
   };
-  ['pointermove', 'pointerdown', 'touchstart', 'touchmove'].forEach(ev => addEventListener(ev, sigue, { passive: true }));
+  const mueve = e => {
+    if (ojoAb) return;
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (e.type === 'pointermove' && e.pointerType === 'mouse' && e.buttons === 0 && OJO.tocando) return;
+    const p = e.touches ? e.touches[0] : e; if (!p) return;
+    const o = objetivo(p); ojoUlt = Date.now();
+    OJO.sT = OJO.base * (1 + 0.42 * (1 - Math.min(1, o.d / 260)));
+    if (OJO.tocando) { OJO.tx = o.tx; OJO.ty = o.ty; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); } else { OJO.f = 4; OJO.z = 0.7; ojoMira(o.tx, o.ty); }
+  };
+  const suelta = e => {   // levanta el dedo:
+    // levanta el dedo: se queda mirando ahí un momento, parpadea y vuelve a mirar al frente despacio
+    if (e && ((e.pointerType && e.pointerType !== 'mouse') || (e.touches && e.touches.length))) return;
+    OJO.tocando = false; OJO.sT = OJO.base; clearTimeout(tVolver);
+    tVolver = setTimeout(() => { if (OJO.tocando) return; ojoParpadea(false); setTimeout(() => ojoMiraRapido(0, 0, 700), 120); }, 1400);
+  };
+  ['pointerdown', 'touchstart'].forEach(ev => addEventListener(ev, empieza, { passive: true }));
+  ['pointermove', 'touchmove'].forEach(ev => addEventListener(ev, mueve, { passive: true }));
+  ['pointerup', 'touchend', 'pointercancel', 'touchcancel'].forEach(ev => addEventListener(ev, suelta, { passive: true }));
   document.addEventListener('scroll', e => {   // al bajar o subir la pantalla, el ojo la sigue con la mirada
-    if (ojoAb || !e.target || !e.target.matches || !e.target.matches('#vista, .ipanel, #menu')) return;
+    if (ojoAb || OJO.tocando || !e.target || !e.target.matches || !e.target.matches('#vista, .ipanel, #menu')) return;
     const y = e.target.scrollTop, antes = e.target._ojoY || 0; e.target._ojoY = y;
     if (Math.abs(y - antes) > 2) { ojoMiraRapido(0, y > antes ? 5 : -5, 140); ojoUlt = Date.now() - 1500; }
   }, true);
@@ -185,12 +235,18 @@ function ojoInit() {
   (function mira() {   // mira a su alrededor a ratos; a veces se queda quieto en el centro
     setTimeout(() => {
       if (!document.hidden && !ojoAb && Date.now() - ojoUlt > 5000) {
-        if (Math.random() < 0.25) ojoMiraRapido(0, 0, 500);
+        const cand = Array.from(document.querySelectorAll('#vista .bcard, #vista .ihero, #vista .ihero-min, #vista .icol-h, #vista .card, #cap, #alerta:not(.hide)')).filter(e => { const r = e.getBoundingClientRect(); return r.width && r.top > 0 && r.bottom < innerHeight; });
+        if (cand.length && Math.random() < 0.4) ojoMirarEl(cand[Math.floor(Math.random() * cand.length)]);   // curiosidad: mira alguna tarjeta
+        else if (Math.random() < 0.25) ojoMiraRapido(0, 0, 500);
         else ojoMiraRapido((Math.random() * 2 - 1) * 8, (Math.random() * 2 - 1) * 5.5, Math.random() < 0.5 ? 160 : 420);
       }
       mira();
     }, 1000 + Math.random() * 1700);
   })();
+  setInterval(() => {   // si nadie lo toca en 90 s, se adormila: párpado caído y mirada baja
+    const so = $('#sol'); if (!so || document.hidden || ojoAb || OJO.tocando) return;
+    if (Date.now() - ojoUlt > 90000 && !so.classList.contains('sueno')) { so.classList.add('sueno'); ojoMiraRapido(0, 3, 700); }
+  }, 5000);
   (function parp() { setTimeout(() => { if (!document.hidden) ojoParpadea(Math.random() < 0.2); parp(); }, 2200 + Math.random() * 3800); })();
   (function peek() { setTimeout(() => { ojoPeek(); peek(); }, 30000 + Math.random() * 25000); })();
 }
@@ -609,7 +665,7 @@ function horasSueno() {
 const PPM = 1.6, T0 = 6 * 60, T1 = 24 * 60, SNAP = 15;   // 1.6 px por minuto; de 6:00 a 24:00; ajusta de 15 en 15 min
 let planAbierto = false, sel = null, drag = null, planIts = [], planDur = {}, planFecha = hoyKey(), agregando = false;
 const S = () => planFecha === hoyKey() ? est : PS(planFecha);   // los cambios hechos a mano del día que se está viendo
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 4000); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); try { ojoMirarEl(t); } catch (_) { } clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 4000); }
 // Al mover un bloque, los demás se quedan donde están (lo que Luis ve es lo que queda). "Volver todo a automático" los suelta.
 function congelar() {
   const s = S(); if (s.congelado) return;
@@ -937,7 +993,7 @@ function undoRestauraDia(txt, fecha) {
 }
 const UNDO_DIA = { quitar: 'Quitada de este día', traer: 'De vuelta en tu día', reiniciaPlan: 'Todo en automático', auto: 'Horario automático' };
 function accion(a, v, el, ev) {
-  if (a === 'ok') { const antes = !!est.hechos[v], r = accionBase(a, v, el, ev); undoOfrece(antes ? 'Reabierta' : 'Marcada como lista', () => accionBase('ok', v)); return r; }
+  if (a === 'ok') { const antes = !!est.hechos[v], r = accionBase(a, v, el, ev); if (!antes) { try { ojoAnimo('feliz', 1800); } catch (_) { } } undoOfrece(antes ? 'Reabierta' : 'Marcada como lista', () => accionBase('ok', v)); return r; }
   if (UNDO_DIA[a]) { const f = planFecha, snap = undoSnapDia(), r = accionBase(a, v, el, ev); undoOfrece(UNDO_DIA[a], () => undoRestauraDia(snap, f)); return r; }
   if (a === 'editGuardar' && editT) {
     const t = tareasConLocales().find(x => x.id === editT.id), id = editT.id;
@@ -1546,6 +1602,7 @@ function pintaAlerta() {
   // insistencia: un pulso (vibración y sonido) al subir de nivel y luego cada 10 min (urgente) o cada 5 min (rojo), solo si la app está a la vista
   const cada = n === 3 ? 5 * 60000 : n === 2 ? 10 * 60000 : 0;
   if (!document.hidden && (n > alertaNivel || (cada && Date.now() - ultimoPulso >= cada))) pulsoComida();
+  if (n > alertaNivel) { try { ojoAnimo(n >= 2 ? 'preocupado' : 'sorpresa', 6000); ojoMirarEl('#alerta'); } catch (_) { } }
   alertaNivel = n;
 }
 setInterval(pintaAlerta, 30000);
