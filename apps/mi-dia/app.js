@@ -771,12 +771,15 @@ document.addEventListener('pointercancel', () => { if (drag) { drag = null; rend
 
 // ---------- render y eventos ----------
 // ---------- Barras que no estorban: al bajar la pantalla, la barra de notas y el aviso de comida se esconden; al subir, vuelven ----------
-const _scrollPrev = new WeakMap();
+// (2026-12-05) Antes se escondía con 10 px de movimiento y la barra salía disparada hacia arriba. Ahora se acumula lo que baja el dedo
+// en una sola dirección: se esconde hasta pasar BARRAS_BAJA px seguidos; vuelve con BARRAS_SUBE px hacia arriba o al llegar al inicio.
+const _scrollPrev = new WeakMap(), _scrollAcc = new WeakMap(), BARRAS_BAJA = 140, BARRAS_SUBE = 40;
 document.addEventListener('scroll', e => {
   const t = e.target; if (!t || !t.matches || !t.matches('#vista, .ipanel, #menu')) return;
-  const y = t.scrollTop, antes = _scrollPrev.get(t) || 0; _scrollPrev.set(t, y);
-  if (y < 30 || y < antes - 6) document.body.classList.remove('barras-off');
-  else if (y > 80 && y > antes + 10) document.body.classList.add('barras-off');
+  const y = t.scrollTop, antes = _scrollPrev.get(t) || 0, dy = y - antes; _scrollPrev.set(t, y);
+  let a = _scrollAcc.get(t) || 0; a = (a * dy < 0) ? dy : a + dy; _scrollAcc.set(t, a);   // cambio de dirección: se empieza de cero
+  if (y < 30 || a <= -BARRAS_SUBE) document.body.classList.remove('barras-off');
+  else if (y > 80 && a >= BARRAS_BAJA) document.body.classList.add('barras-off');
 }, true);
 // ---------- Volver (cualquier pantalla o panel abierto se cierra de a uno, de arriba hacia abajo) ----------
 // Botón ‹ Volver, tecla Esc y gesto/botón atrás del teléfono hacen lo mismo. Nunca saca de la app: solo cierra la última capa abierta.
