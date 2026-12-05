@@ -203,8 +203,9 @@ function ojoInit() {
     const p = e.touches ? e.touches[0] : e; if (!p) return;
     const ahora = performance.now(); if (ahora - OJO.ini < 60) return; OJO.ini = ahora;
     clearTimeout(tVolver); const o = objetivo(p);
+    OJO.atento = Math.random() < 0.4; clearTimeout(OJO.tAt); if (OJO.atento) OJO.tAt = setTimeout(() => { OJO.atento = false; }, 700 + Math.random() * 1500);   // a veces te mira, y se distrae solo
     OJO.tocando = true; OJO.sT = OJO.base * (1 + 0.42 * (1 - Math.min(1, o.d / 260))); ojoUlt = Date.now(); ojoDespertar();
-    setTimeout(() => { OJO.f = 7; OJO.z = 0.4; OJO.fx = OJO.tx = o.tx; OJO.fy = OJO.ty = o.ty; ojoMira(o.tx, o.ty); setTimeout(() => { OJO.f = 3.8; OJO.z = 0.75; }, 320); }, 80);
+    setTimeout(() => { if (!OJO.atento) return; OJO.f = 7; OJO.z = 0.4; OJO.fx = OJO.tx = o.tx; OJO.fy = OJO.ty = o.ty; ojoMira(o.tx, o.ty); setTimeout(() => { OJO.f = 3.8; OJO.z = 0.75; }, 320); }, 80);
     if (o.d < 50) ojoParpadea(false);   // le tocas el ojo: parpadea del susto
     if (Math.hypot(o.tx - OJO.x, o.ty - OJO.y) > 6 && Math.random() < 0.5) setTimeout(() => ojoParpadea(false), 140);   // a veces parpadea al cambiar la mirada de golpe
   };
@@ -215,6 +216,7 @@ function ojoInit() {
     const p = e.touches ? e.touches[0] : e; if (!p) return;
     const o = objetivo(p); ojoUlt = Date.now();
     OJO.sT = OJO.base * (1 + 0.42 * (1 - Math.min(1, o.d / 260)));
+    if (OJO.tocando && !OJO.atento) return;
     if (OJO.tocando) { OJO.tx = o.tx; OJO.ty = o.ty; if (!OJO.raf) OJO.raf = requestAnimationFrame(ojoCuadro); } else { OJO.f = 4; OJO.z = 0.7; ojoMira(o.tx, o.ty); }
   };
   const suelta = e => {   // levanta el dedo:
@@ -234,14 +236,14 @@ function ojoInit() {
   b.addEventListener('click', ojoReacciona);
   (function mira() {   // mira a su alrededor a ratos; a veces se queda quieto en el centro
     setTimeout(() => {
-      if (!document.hidden && !ojoAb && Date.now() - ojoUlt > 5000) {
+      if (!document.hidden && !ojoAb && !(OJO.tocando && OJO.atento) && (OJO.tocando || Date.now() - ojoUlt > 5000)) {
         const cand = Array.from(document.querySelectorAll('#vista .bcard, #vista .ihero, #vista .ihero-min, #vista .icol-h, #vista .card, #cap, #alerta:not(.hide)')).filter(e => { const r = e.getBoundingClientRect(); return r.width && r.top > 0 && r.bottom < innerHeight; });
         if (cand.length && Math.random() < 0.4) ojoMirarEl(cand[Math.floor(Math.random() * cand.length)]);   // curiosidad: mira alguna tarjeta
         else if (Math.random() < 0.25) ojoMiraRapido(0, 0, 500);
         else ojoMiraRapido((Math.random() * 2 - 1) * 8, (Math.random() * 2 - 1) * 5.5, Math.random() < 0.5 ? 160 : 420);
       }
       mira();
-    }, 1000 + Math.random() * 1700);
+    }, 900 + Math.random() * 1600);
   })();
   setInterval(() => {   // si nadie lo toca en 90 s, se adormila: párpado caído y mirada baja
     const so = $('#sol'); if (!so || document.hidden || ojoAb || OJO.tocando) return;
