@@ -1,4 +1,4 @@
-const V = 'hungry-v20';
+const V = 'hungry-v21';
 const FILES = ['./', 'index.html', 'app.js', 'db.js', 'rapido-datos.js', 'rapido-vista.js', 'alimentos.js', 'platillos.js', 'regimen.js', 'dieta.js', 'entrevista.js', 'conectar.js', 'manifest.json', 'icon-192.png', 'icon-180.png', 'icon.svg'];
 // Los archivos comunes (../shared) se guardan aparte y sin romper la instalación si faltan: la app trae valores de respaldo.
 const COMUNES = ['../shared/tokens.css', '../shared/componentes.css'];
