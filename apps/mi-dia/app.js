@@ -654,6 +654,7 @@ function vistaMenu() {
   h += `<h3>Sueño</h3><div class="card"><div class="nota" style="margin-bottom:6px">Si te duermes a las:</div><input type="time" data-a="sueno" value="${est.sueno}"><p style="margin:10px 0 0"><b>${hs}</b> <span class="nota">hasta las ${datos.levantarse || '08:30'}. Tú decides.</span></p></div>`;
   av += `<h3>Totales (nunca rachas)</h3><div class="card"><div>Poemas leídos: <b>${est.totales.poemas}</b></div><div>Veces que llegué a las 9: <b>${est.totales.llegadas_9}</b></div><div class="row" style="margin-top:8px"><button data-a="llegue">Hoy llegué a las 9:00</button></div></div>`;
   av += `<h3>Facilitadores</h3><div class="card nota"><div class="it2">Libro junto a la cafetera</div><div class="it2">Vaso de agua listo desde la noche anterior</div><div class="it2">Celular cargando lejos de la cama</div></div>`;
+  h += `<h3>Papelera</h3><div class="card">${papeleraHtml()}</div>`;
   h += `<details class="mn-av"><summary>Más: buzón, pendientes y totales</summary>${av}</details>`;
   return h + '</div>';
 }
@@ -963,9 +964,11 @@ function accionBase(a, v, el, ev) {
     case 'copiaInbox': copiarNotas(); return;
     case 'reenviar': enviarPendientes(); return;
     case 'sol': tocaSol(); return;
-    case 'ojoMenu': ojoCierra(); menuAbierto = true; render(); return;
+    case 'ojoMenu': ojoCierra(); menuAbierto = true; papeleraCarga(); render(); return;
     case 'actualizar': return actualizar(true);
     case 'cerrarMenu': menuAbierto = false; break;
+    case 'papRecupera': papeleraRecupera(v); return;
+    case 'papVacia': papeleraVacia(); return;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
     default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
   }
@@ -1025,7 +1028,7 @@ function accion(a, v, el, ev) {
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (b && b.type !== 'checkbox' && b.tagName !== 'INPUT') return accion(b.dataset.a, b.dataset.v, b, e);
-  if (e.target.closest && e.target.closest('#btnMenu')) { menuAbierto = true; render(); }
+  if (e.target.closest && e.target.closest('#btnMenu')) { menuAbierto = true; papeleraCarga(); render(); }
   else if (e.target.closest('#capBtn')) capClick();
 });
 document.addEventListener('change', e => {
@@ -1060,13 +1063,56 @@ function editHtml() {
     <div class="row edb"><button class="pri" data-a="editGuardar">Guardar</button><button data-a="editCancel">Cancelar</button>${botonElim}</div>
     ${confirma}</div></div>`;
 }
+// ---- Papelera (2026-12-04): lo eliminado se guarda 30 días en papelera/* antes de borrarse de verdad ----
+const PAP_DIAS = 30;
+async function papeleraGuarda(tipo, id, ruta, data, ligadas) {   // si falla, NO se borra el original
+  if (!data) return;
+  const ahora = Date.now();
+  await SB.guardar('papelera/' + tipo + '-' + id, { id, tipo, ruta, data, ligadas: ligadas || [], eliminado: new Date(ahora).toISOString(), vence: new Date(ahora + PAP_DIAS * 864e5).toISOString() });
+}
+const papeleraQuita = (tipo, id) => SB.borrar('papelera/' + tipo + '-' + id).catch(() => { });
+let papelera = [], papelCargada = false;
+async function papeleraCarga() {   // al abrir el Menú: lee la papelera y tira lo que ya venció
+  if (!(window.SB && SB.conSesion())) return;
+  try {
+    const todo = (await SB.coleccion('papelera')).filter(x => x && x.id && x.ruta), ya = Date.now();
+    for (const x of todo.filter(x => Date.parse(x.vence) < ya)) await SB.borrar('papelera/' + x.tipo + '-' + x.id).catch(() => { });
+    papelera = todo.filter(x => !(Date.parse(x.vence) < ya)).sort((p, q) => (q.eliminado || '').localeCompare(p.eliminado || '')); papelCargada = true;
+  } catch (e) { }
+  if (menuAbierto) render();
+}
+function papeleraHtml() {
+  if (!papelCargada) return '<div class="nota">Cargando…</div>';
+  if (!papelera.length) return '<div class="nota">Vacía. Lo que elimines aparece aquí 30 días por si te equivocaste.</div>';
+  return papelera.map(x => { const d = x.data || {}, nom = d.nombre || d.titulo || d.t || d.texto || x.id, dias = Math.max(0, Math.ceil((Date.parse(x.vence) - Date.now()) / 864e5));
+    return `<div class="it2"><b>${esc(String(nom))}</b> <span class="nota">· ${x.tipo === 'proyecto' ? 'proyecto' : 'tarea'} · se borra en ${dias} d</span> <button data-a="papRecupera" data-v="${esc(x.tipo + '-' + x.id)}">Recuperar</button></div>`; }).join('')
+    + `<div class="row" style="margin-top:8px"><button data-a="papVacia">Vaciar papelera</button></div>`;
+}
+async function papeleraRecupera(clave) {
+  const x = papelera.find(p => p.tipo + '-' + p.id === clave); if (!x) return;
+  if (!proyConectado()) { toast('Para recuperar necesitas internet y tu sesión iniciada'); return; }
+  try {
+    await SB.guardar(x.ruta, x.data);
+    if (x.tipo === 'proyecto') (x.ligadas || []).forEach(tid => { try { proyLigaTarea(tid, x.id); } catch (_) { } });
+    await SB.borrar('papelera/' + clave);
+    papelera = papelera.filter(p => p !== x);
+    datos = await desdeSupabase(); safe.set('tablero-datos', datos); aplicaComido(); toast('Recuperado ✓');
+  } catch (e) { toast('No se pudo recuperar. Intenta de nuevo'); }
+  render();
+}
+async function papeleraVacia() {
+  if (!proyConectado() || !papelera.length) return;
+  if (!confirm('¿Vaciar la papelera? Ya no se podrá recuperar nada.')) return;
+  for (const x of papelera) await SB.borrar('papelera/' + x.tipo + '-' + x.id).catch(() => { });
+  papelera = []; toast('Papelera vacía'); render();
+}
 // Eliminar una tarea de verdad (a diferencia de ✓ Listo). Si ya está en tu cuenta, pide internet y sesión para que no reaparezca.
 async function eliminarTarea(id) {
   const n = (est.notasTarea || []).find(x => x.id === id);
   const enCuenta = !!(n ? n.enviada : true);
   const _n = n ? JSON.parse(JSON.stringify(n)) : null, _it = (typeof proyTareasLista === 'function') ? proyTareasLista().find(x => x.id === id) : null, _raw = _it && _it.raw ? JSON.parse(JSON.stringify(_it.raw)) : null;
   if (enCuenta && !proyConectado()) { toast('Para eliminar necesitas internet y tu sesión iniciada'); return; }
-  if (enCuenta) { try { await SB.borrar('tareas/' + id); } catch (e) { toast('No se pudo eliminar. Intenta de nuevo'); return; } }
+  if (enCuenta) { try { const doc = _raw || await SB.documento('tareas/' + id); await papeleraGuarda('tarea', id, 'tareas/' + id, doc); await SB.borrar('tareas/' + id); } catch (e) { toast('No se pudo eliminar. Intenta de nuevo'); return; } }
   est.notasTarea = (est.notasTarea || []).filter(x => x.id !== id);
   est.inbox = (est.inbox || []).filter(x => x.ya !== id);
   datos.tareas = (datos.tareas || []).filter(t => t.id !== id); datos.tareasLista = (datos.tareasLista || []).filter(t => t.id !== id);
@@ -1076,6 +1122,7 @@ async function eliminarTarea(id) {
   undoOfrece('Tarea eliminada', async () => {
     if (_n) { est.notasTarea = (est.notasTarea || []).filter(x => x.id !== id).concat([{ ..._n, enviada: !!_raw }]); }
     if (_raw) await SB.guardar('tareas/' + id, _raw); else if (_n) await enviarNotasTarea();
+    papeleraQuita('tarea', id); papelera = papelera.filter(p => !(p.tipo === 'tarea' && p.id === id));
     guardar();
   });
 }
