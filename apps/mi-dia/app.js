@@ -109,7 +109,7 @@ function solMini(d) {
   p = Math.max(0, Math.min(1, p));
   const x = (20 - 13 * Math.cos(Math.PI * p)).toFixed(1), y = (dia ? 26 - 13 * Math.sin(Math.PI * p) : 26 + 9 * Math.sin(Math.PI * p)).toFixed(1);
   const punto = dia ? `<circle class="sol-halo" cx="${x}" cy="${y}" r="6.5"/><circle class="sol-p" cx="${x}" cy="${y}" r="3.4"/>` : `<circle class="sol-l" cx="${x}" cy="${y}" r="3.2"/>`;
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="sol-hz" d="M4 26h32"/><path class="sol-arco" d="M7 26a13 13 0 0 1 26 0"/><path class="sol-noche" d="M7 26a13 9 0 0 0 26 0"/>${punto}</svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="sol-hz" d="M4 26h32"/><path class="sol-arco" d="M7 26a13 13 0 0 1 26 0"/><path class="sol-noche" d="M7 26a13 9 0 0 0 26 0"/><g class="sol-ojo"><g class="sol-par">${punto}</g></g></svg>`;
 }
 function pintaSol() {
   const d = new Date();
@@ -119,7 +119,51 @@ function pintaSol() {
   // Color de la barra del navegador (el ícono de la pestaña y del acceso directo es fijo: icon.svg, estilo sol de línea)
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = tema === 'oscuro' ? '#000000' : '#fbf7ef';   // la barra del navegador sigue el tema, no el cielo
 }
+// ---------- Ojo (2026-12-04): el logo mira donde tocas, parpadea y de vez en cuando se transforma en el saludo; al tocarlo abre el resumen y el Menú ----------
+const enCelular = () => document.documentElement.dataset.vista === 'app';
+const ojoReducir = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let ojoAb = false, ojoTCierra = 0, ojoUlt = 0;
+function ojoMira(dx, dy) { const b = $('#sol'); if (!b) return; b.style.setProperty('--ox', dx.toFixed(1) + 'px'); b.style.setProperty('--oy', dy.toFixed(1) + 'px'); }
+function ojoTexto(abierto) {
+  const e = solEscena(new Date(), false), s = e.s, m = e.m;
+  const luz = e.dia ? `Faltan ${dur(s.pone - m)} de luz` : `Amanece en ${dur(m < s.sale ? s.sale - m : 1440 - m + s.sale)}`;
+  if (!abierto) return `<span class="ojo-sal">${esc(saludo())}</span>`;
+  return `<div class="ojo-sal">${esc(saludo())}</div><div class="nota">${esc($('#fecha').textContent)}</div><div class="nota">Sale ${fmt(Math.round(s.sale))} · se pone ${fmt(Math.round(s.pone))}. ${luz}.</div><button type="button" class="ojo-menu" data-a="ojoMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span>${menuBadge()}</button>`;
+}
+function ojoCierra() {
+  clearTimeout(ojoTCierra); ojoAb = false;
+  const p = $('#ojoPan'), b = $('#sol'); if (p) p.classList.remove('abre', 'peek'); if (b) b.setAttribute('aria-expanded', 'false');
+  ojoMira(0, 0);
+}
+function ojoAbre() {
+  const p = $('#ojoPan'), b = $('#sol'); if (!p || !b) return;
+  clearTimeout(ojoTCierra); ojoAb = true; p.innerHTML = ojoTexto(true); p.classList.remove('peek'); p.classList.add('abre'); b.setAttribute('aria-expanded', 'true');
+  ojoMira(-3, 1.5); ojoTCierra = setTimeout(ojoCierra, 9000);
+}
+function ojoPeek() {   // de vez en cuando se transforma en el saludo y vuelve a su lugar
+  const p = $('#ojoPan'); if (!p || ojoAb || document.hidden || !enCelular() || menuAbierto) return;
+  p.innerHTML = ojoTexto(false); p.classList.add('peek'); ojoMira(-4, 0);
+  setTimeout(() => { if (!ojoAb) { p.classList.remove('peek'); ojoMira(0, 0); } }, 3600);
+}
+function ojoParpadea() { const b = $('#sol'); if (!b || ojoReducir()) return; b.classList.add('parp'); setTimeout(() => b.classList.remove('parp'), 170); }
+function ojoInit() {
+  const b = $('#sol'); if (!b) return;
+  b.setAttribute('aria-expanded', 'false');
+  document.addEventListener('click', e => { if (ojoAb && !e.target.closest('#ojoPan') && !e.target.closest('#sol')) ojoCierra(); });
+  if (ojoReducir()) return;
+  const sigue = e => {
+    if (ojoAb) return;
+    const p = e.touches ? e.touches[0] : e; if (!p) return;
+    const r = b.getBoundingClientRect(), dx = p.clientX - (r.left + r.width / 2), dy = p.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 160);
+    ojoMira(dx / d * 4 * k, dy / d * 3 * k); ojoUlt = Date.now();
+  };
+  addEventListener('pointermove', sigue, { passive: true }); addEventListener('pointerdown', sigue, { passive: true });
+  setInterval(() => { if (document.hidden || ojoAb || Date.now() - ojoUlt < 3500) return; ojoMira((Math.random() * 2 - 1) * 4, (Math.random() * 2 - 1) * 2.5); }, 2800);
+  (function parp() { setTimeout(() => { if (!document.hidden) ojoParpadea(); parp(); }, 5000 + Math.random() * 6000); })();
+  (function peek() { setTimeout(() => { ojoPeek(); peek(); }, 45000 + Math.random() * 30000); })();
+}
 function tocaSol() {
+  if (enCelular()) { ojoAb ? ojoCierra() : ojoAbre(); return; }
   const d = new Date(), e = solEscena(d, false), m = e.m, s = e.s;
   const txt = e.dia ? `Faltan ${dur(s.pone - m)} de luz.` : `Amanece en ${dur(m < s.sale ? s.sale - m : 1440 - m + s.sale)}.`;
   const t = $('#toast'); t.textContent = `Sale ${fmt(Math.round(s.sale))} · se pone ${fmt(Math.round(s.pone))}. ${txt}`;
@@ -709,6 +753,7 @@ function render() {
   $('#fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
   $('#saludo').textContent = saludo();
   pintaSol();
+  { const so = $('#sol'); if (so) so.classList.toggle('pend', !!menuBadge()); if (ojoAb) { const po = $('#ojoPan'); if (po) po.innerHTML = ojoTexto(true); } }
   $('#btnMenu').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span>${menuBadge()}`;
   if (menuAbierto) { $('#menuIn').innerHTML = vistaMenu(); $('#menu').classList.remove('hide'); }
   else $('#menu').classList.add('hide');
@@ -828,6 +873,7 @@ function accionBase(a, v, el, ev) {
     case 'copiaInbox': copiarNotas(); return;
     case 'reenviar': enviarPendientes(); return;
     case 'sol': tocaSol(); return;
+    case 'ojoMenu': ojoCierra(); menuAbierto = true; render(); return;
     case 'actualizar': return actualizar(true);
     case 'cerrarMenu': menuAbierto = false; break;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
@@ -897,6 +943,7 @@ document.addEventListener('change', e => {
   if (t.dataset.a === 'horaExacta' && sel && t.value) fijar(sel, toMin(t.value));
   if (t.dataset.a === 'bcFin' && t.value) { bcAccion('bcF', t.dataset.id, t.value); render(); }
   if (t.dataset.a === 'bcHin' && t.value) { bcAccion('bcH', t.dataset.id, t.value); render(); }
+  if (t.dataset.a === 'bcMin' && t.value) { bcAccion('bcM', t.dataset.id, t.value); render(); }
   if (t.dataset.a === 'sueno') { est.sueno = t.value || '00:00'; render(); }
   if (t.dataset.a === 'desayuno') { est.desayuno = t.checked; render(); }
   if (t.dataset.a === 'compro' && t.checked) accion('compro', t.dataset.v, t, e);
@@ -1479,6 +1526,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !r
 enviarPendientes();
 setInterval(() => { if (revisaDia()) return; if (!menuAbierto && !planAbierto && !editT && vistaSel !== 'proy' && vistaSel !== 'sal' && !document.querySelector('details[open]')) proyRenderSeguro(); }, 60000);
 setInterval(pintaSol, 60000);   // el sol se mueve aunque haya algo abierto
+ojoInit();
 // Mi día y Hungry se hablan en menos de 1 minuto: con la app a la vista se revisa tu cuenta cada 5 s (sin tocar lo que estés editando)
 setInterval(async () => {
   if (document.hidden || planAbierto || menuAbierto || editT || !(window.SB && SB.activo() && SB.conSesion()) || navigator.onLine === false) return;

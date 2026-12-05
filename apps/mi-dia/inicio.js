@@ -60,6 +60,8 @@ function iniAccion(a, v) {
     case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
     case 'nfTrabajo': if (iniNuevo) { iniNuevo.trabajo = v === '1'; if (iniNuevo.trabajo && iniNuevo.area === 'Yo' && !iniNuevo.otra) iniNuevo.area = 'Profesional'; } return true;   // MegaGen es de tu vida profesional: se sugiere esa área, pero se puede cambiar
     case 'iniNuevoCrear': return iniCrear();
+    case 'bcAbre': bcAbre = bcAbre === v ? null : v; return true;
+    case 'bcPleg': bcPleg = v === 'cerrar'; return true;
     case 'bcF': case 'bcH': case 'bcM': case 'bcOk': { const [id, x] = String(v).split('|'); bcAccion(a, id, x); return true; }
   }
   return false;
@@ -88,15 +90,23 @@ function sinHoraHtml(dia, plegado) {
   if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
   return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
 }
+let bcAbre = null, bcPleg = null;   // nota con su panel abierto; tarjeta plegada (null = por defecto: plegada si hay más de una nota)
 function bcHtml() {
   const l = bcPend(); if (!l.length) return '';
   const hoy = hoyKey(), man = fechaMas(hoy, 1);
   const ch = (a, id, v, txt, on) => `<button type="button" class="pfil${on ? ' on' : ''}" data-a="${a}" data-v="${id}|${v}" aria-pressed="${on}">${txt}</button>`;
-  const una = n => `<div class="bc-n"><div class="bc-t">${esc(n.titulo)}</div>
-    <div class="bc-r"><span class="bc-l">Cuándo</span>${ch('bcF', n.id, 'hoy', 'Hoy', n.fecha === hoy)}${ch('bcF', n.id, 'man', 'Mañana', n.fecha === man)}<input type="date" class="bc-i" data-a="bcFin" data-id="${n.id}" value="${esc(n.fecha || '')}" aria-label="Otro día">${ch('bcF', n.id, 'sin', 'Sin fecha', !!n.sinFecha)}</div>
-    <div class="bc-r"><span class="bc-l">Hora</span>${[['09:00', 'Mañana'], ['12:00', 'Mediodía'], ['16:00', 'Tarde'], ['20:00', 'Noche']].map(([v, t]) => ch('bcH', n.id, v, t, n.hora === v)).join('')}<input type="time" class="bc-i" data-a="bcHin" data-id="${n.id}" value="${esc(n.hora || '')}" aria-label="Hora exacta">${ch('bcH', n.id, 'sin', 'Sin hora', !!n.sinHora)}</div>
-    <div class="bc-r"><span class="bc-l">Cuánto</span>${[15, 30, 60, 90].map(m => ch('bcM', n.id, m, m + ' min', (n.min || 30) === m)).join('')}<button type="button" class="pfil bc-ok" data-a="bcOk" data-v="${n.id}|1">Dejar así</button></div></div>`;
-  return `<section class="bcard" aria-label="Notas por completar"><div class="bc-h"><b>📝 Por completar</b> <span class="nota">${l.length} nota${l.length > 1 ? 's' : ''} sin fecha u hora. Dime cuándo y la acomodo.</span></div>${l.slice(0, 3).map(una).join('')}${l.length > 3 ? `<div class="nota">+ ${l.length - 3} más al terminar estas</div>` : ''}</section>`;
+  const una = n => {
+    const ab = bcAbre === n.id;
+    const panel = !ab ? '' : `<div class="bc-p">
+      <div class="bc-r"><span class="bc-l">¿Cuándo?</span>${ch('bcF', n.id, 'hoy', 'Hoy', n.fecha === hoy)}${ch('bcF', n.id, 'man', 'Mañana', n.fecha === man)}<input type="date" class="bc-i" data-a="bcFin" data-id="${n.id}" value="${esc(n.fecha || '')}" aria-label="Otro día">${ch('bcF', n.id, 'sin', 'Sin fecha', !!n.sinFecha)}</div>
+      <div class="bc-r"><span class="bc-l">¿A qué hora?</span>${[['09:00', 'Mañana'], ['16:00', 'Tarde'], ['20:00', 'Noche']].map(([v, t]) => ch('bcH', n.id, v, t, n.hora === v)).join('')}<input type="time" class="bc-i" data-a="bcHin" data-id="${n.id}" value="${esc(n.hora || '')}" aria-label="Hora exacta">${ch('bcH', n.id, 'sin', 'Sin hora', !!n.sinHora)}</div>
+      <div class="bc-r"><span class="bc-l">Dura</span><select class="bc-i" data-a="bcMin" data-id="${n.id}" aria-label="Cuánto dura">${[15, 30, 60, 90].map(m => `<option value="${m}"${(n.min || 30) === m ? ' selected' : ''}>${m} min</option>`).join('')}</select><button type="button" class="pfil bc-ok" data-a="bcOk" data-v="${n.id}|1">Dejar así</button></div></div>`;
+    return `<div class="bc-n"><div class="bc-f"><span class="bc-t">${esc(n.titulo)}</span><button type="button" class="pfil" data-a="bcAbre" data-v="${n.id}" aria-expanded="${ab}">${ab ? 'Cerrar' : 'Acomodar'}</button></div>${panel}</div>`;
+  };
+  const abierta = bcPleg === null ? l.length === 1 : bcPleg === false;
+  const tit = `📝 ${l.length} nota${l.length > 1 ? 's' : ''} por acomodar`;
+  if (!abierta) return `<section class="bcard" aria-label="Notas por completar"><button type="button" class="bc-sum" data-a="bcPleg" data-v="abrir" aria-expanded="false"><b>${tit}</b><span class="nota">Ver ▾</span></button></section>`;
+  return `<section class="bcard" aria-label="Notas por completar"><button type="button" class="bc-sum" data-a="bcPleg" data-v="cerrar" aria-expanded="true"><b>${tit}</b><span class="nota">Ocultar ▴</span></button>${l.slice(0, 3).map(una).join('')}${l.length > 3 ? `<div class="nota">+ ${l.length - 3} más al terminar estas</div>` : ''}</section>`;
 }
 
 // ---------- Orden de las columnas (lo mueve Luis; Trabajo va primero por defecto). Se guarda en inicio/orden, campo "columnas" ----------
@@ -321,7 +331,7 @@ function iniHero(real, m) {
   const anillo = `<div class="iring" role="img" aria-label="${D} de ${N} actividades de hoy"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--now)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><b>${D}<small>de ${N}</small></b></div>`;
   if (!p) {
     const t = c.trab ? 'No tienes pasos de trabajo anotados' : c.hechos ? 'Hiciste los pasos de hoy' : 'Ningún proyecto activo tiene siguiente paso';
-    const s = c.trab ? 'Toca un proyecto de Trabajo y escribe su siguiente paso. Aquí saldrá primero.' : c.hechos ? 'Lo demás es tiempo tuyo, sin culpa.' : 'Toca un proyecto y escribe su siguiente paso.';
+    const s = (c.trab ? 'Toca un proyecto de Trabajo y escribe su siguiente paso. Aquí saldrá primero.' : c.hechos ? 'Lo demás es tiempo tuyo, sin culpa.' : 'Toca un proyecto y escribe su siguiente paso.') + ` El aro: actividades de hoy.`;
     return `<section class="ihero">${anillo}<div><div class="ieb">${c.hechos && !c.trab ? 'DESCANSA' : c.trab ? 'HORARIO DE TRABAJO' : 'SIN PASO ANOTADO'}</div><h2>${t}</h2><div class="nota">${s}</div></div></section>`;
   }
   const sig = c.cola[1];
