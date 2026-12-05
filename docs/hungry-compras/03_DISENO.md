@@ -1,6 +1,6 @@
 # Hungry · Asistente "Planear mi compra" · Fase 3 · Diseño (borrador 2026-12-05)
 
-Estado: BORRADOR, espera "APRUEBO fase 3" de Luis. Nada construido. Fases 0 a 2 resumidas en la conversación del 5 dic:
+Estado: APROBADO por Luis (fase 3, 2026-12-05) y construido en dev/hungry (sw v22). Sin publicar hasta su "publícalo".
 - Problema (Luis, por voz): la lista dice QUÉ comprar pero no CUÁNTO (hoy 18 de 18 faltantes dicen solo "comprar").
 - Idea de Luis: una serie de decisiones: qué quiero comer en la semana, si quiero opciones extra, y que me diga cuánto comprar.
 - Estética: la de Mi día (ya publicada en Hungry). Se abre desde Comprar con el botón "Planear mi compra".

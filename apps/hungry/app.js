@@ -50,7 +50,8 @@
       if (baja(x)) {
         if (f && f.estado === 'comprado') return;
         const n = { id: x.id, alacena_id: x.id, articulo: x.nombre, emoji: x.emoji || '', estado: 'falta', pasillo: x.pasillo || 'Otros', categoria: x.categoria || '', donde: x.donde || '', ts: Date.now() };
-        if (x.modo === 'exacto') { n.reponer = repo(x); n.unidad = x.unidad || ''; n.cantidad_texto = n.reponer + ' ' + n.unidad; } else n.cantidad_texto = 'comprar';
+        if (x.modo === 'exacto') { n.reponer = repo(x); n.unidad = x.unidad || ''; n.cantidad_texto = n.reponer + ' ' + n.unidad; } else n.cantidad_texto = (f && f.plan_compra && f.cantidad_texto) || 'comprar';
+        if (f && f.plan_compra) { n.plan_compra = true; n.comes = f.comes; n.alacena_ref = f.alacena_ref; }
         if (!f || ['pasillo', 'categoria', 'donde', 'cantidad_texto', 'articulo'].some(k => f[k] !== n[k])) HDB.set('comida/faltantes/' + x.id, n);
       } else if (f && f.alacena_id && f.estado === 'falta') HDB.del('comida/faltantes/' + x.id);
     });
@@ -59,7 +60,7 @@
     faltantes().filter(f => f.estado === 'comprado').forEach(f => comprado(f, true));
   }
   function comprado(f, silencio) {
-    const x = f.alacena_id && HDB.get('comida/alacena/' + f.alacena_id);
+    const x = (f.alacena_id || f.alacena_ref) && HDB.get('comida/alacena/' + (f.alacena_id || f.alacena_ref));
     if (x) { const n = { ...x, ts: Date.now() }; if (x.modo === 'exacto') n.cantidad = r1((Number(x.cantidad) || 0) + (Number(f.reponer) || repo(x))); else n.nivel = 'tengo'; HDB.set('comida/alacena/' + x.id, n); }
     else if (f.alimento_id && AM[f.alimento_id] && !alacena().some(y => HG.idsDe(y).includes(f.alimento_id))) {   // lo comprado «para un platillo» entra a la alacena
       const a = AM[f.alimento_id]; HDB.set('comida/alacena/' + f.alimento_id, { id: f.alimento_id, alimento_id: f.alimento_id, nombre: f.articulo, emoji: a.e, modo: 'aprox', nivel: 'tengo', cantidad: 0, unidad: a.u, minimo: 0, categoria: '', pasillo: a.p, donde: '', ts: Date.now() });
@@ -168,7 +169,7 @@
       const m = macrosOp(o), on = sel === j, em = (o.i || []).slice(0, 5).map(([id]) => AM[id] ? AM[id].e : '').join('');
       let h = `<div class="opc ${on ? 'sel' : ''}" data-a="elige" data-id="${esc(p.id)}" data-o="${j}"><div class="row"><span class="sp"><b>${['A', 'B', 'C', 'D'][j] || j + 1}. ${esc(o.n)}</b><div class="oem">${em} <span class="mut">· ${r0(m.pr)} g prot</span></div></span><span class="okc"><b>${r0(m.k)}</b> kcal</span></div>`;
       if (on) {
-        h += barraMacros(m) + '<div class="ing">' + (o.i || []).map(([id, g]) => { const a = AM[id], md = medida(id, g); return `<div class="ig"><span class="ie">${a ? a.e : '•'}</span><span class="sp">${esc(a ? a.n.split(' (')[0] : id)}</span><span class="iq">${md ? '<b>' + esc(md) + '</b><span class="mut"> · ' + g + ' g</span>' : '<b>' + g + ' g</b>'}</span></div>`; }).join('') + '</div>';
+        h += barraMacros(m) + '<div class="ing">' + (o.i || []).map(([id, g]) => { const a = AM[id], md = medida(id, g); return `<div class="ig"><span class="ie">${a ? a.e : '•'}</span><span class="sp">${esc(a ? a.n.split(' (')[0] : id)}</span><span class="iq">${md ? '<b>' + esc(md) + '</b><span class="mut"> · ' + g + ' g</span>' : '<b>' + g + ' g</b>'}${HG.crudoTxt(id, g)}</span></div>`; }).join('') + '</div>';
         h += `<div class="mut" style="margin-top:8px">Con esto llevarías <b>${r0(S.k + m.k)}</b>${meta ? ' de ' + r0(meta) : ''} kcal y <b>${r0(S.pr + m.pr)}</b>${mp ? ' de ' + r0(mp) : ''} g de proteína.</div><div style="margin-top:8px">${horaIn(p.id)}</div><button class="pri" style="width:100%;margin-top:8px" data-a="comiop" data-id="${esc(p.id)}" data-o="${j}">✓ Comí esta</button>`;
       }
       return h + '</div>';
@@ -274,6 +275,8 @@
   const COMPRA = { 'huevo-cocido': 'Huevo', 'pollo-pechuga-cocida': 'Pechuga de pollo', 'pollo-muslo-cocido': 'Muslo de pollo', 'res-molida-cocida': 'Carne molida de res', 'cerdo-lomo-cocido': 'Lomo de cerdo', papa: 'Papa', 'papa-cruda': 'Papa', 'camote-cocido': 'Camote', 'nopal-cocido': 'Nopales', 'elote-desgranado': 'Elote', 'avena-cocida': 'Avena en hojuelas', 'arroz-cocido': 'Arroz blanco', 'arroz-crudo': 'Arroz blanco', 'arroz-integral': 'Arroz integral', 'pasta-cocida': 'Pasta', 'pasta-integral': 'Pasta integral' };
   const nombreCompra = a => { const base = a.n.replace(/ \(.*\)/, ''); return COMPRA[a.id] || (/cocid[oa]s?/i.test(base) ? base.replace(/\s*cocid[oa]s?/i, '') + ' (seco o de lata)' : base); };
   const idsDe = x => [x.alimento_id].concat(x.tambien || []).filter(Boolean);
+  Object.assign(HG, { nombreCompra, CRUDO, PASILLOS });
+  HG.crudoTxt = (id, g) => CRUDO[id] && CRUDO[id] !== 1 ? ' <span class="mut">· ≈ ' + r0(g * CRUDO[id]) + ' g crudo</span>' : '';
   HG.idsDe = idsDe;
   HG.acc.alregimen = () => {
     const todos = alacena(), porNombre = Object.fromEntries(todos.map(x => [(x.nombre || '').toLowerCase(), x])); let n = 0, ren = 0;
@@ -441,10 +444,10 @@
     if (!F.length) h += `<div class="card mut">Nada por comprar. Cuando algo baje de su mínimo en la alacena aparece aquí solo (y también en Mi día).</div>`;
     orden.filter(k => g[k]).forEach(k => {
       h += `<h3>${esc(k)}</h3><div class="card">`;
-      g[k].sort((a, b) => a.articulo.localeCompare(b.articulo)).forEach(f => { h += `<div class="it"><input type="checkbox" data-a="compre" data-id="${esc(f.id)}" style="width:22px;height:22px"><div class="em">${esc(f.emoji || '•')}</div><div class="sp" data-a="fdonde" data-id="${esc(f.id)}"><b>${esc(f.articulo)}</b><div class="nota">${esc(f.cantidad_texto || '')} · ${f.donde ? '📍 ' + esc(f.donde) : '<u>¿dónde lo compras?</u>'}</div></div>${f.alacena_id ? '' : `<button class="sm ghost bad" data-a="fdel" data-id="${esc(f.id)}" aria-label="Quitar de la lista">✕</button>`}</div>`; });
+      g[k].sort((a, b) => a.articulo.localeCompare(b.articulo)).forEach(f => { h += `<div class="it"><input type="checkbox" data-a="compre" data-id="${esc(f.id)}" style="width:22px;height:22px"><div class="em">${esc(f.emoji || '•')}</div><div class="sp" data-a="fdonde" data-id="${esc(f.id)}"><b>${esc(f.articulo)}</b><div class="nota">${esc(f.cantidad_texto || '')}${f.comes ? ' · comes ' + esc(f.comes) : ''} · ${f.donde ? '📍 ' + esc(f.donde) : '<u>¿dónde lo compras?</u>'}</div></div>${f.alacena_id ? '' : `<button class="sm ghost bad" data-a="fdel" data-id="${esc(f.id)}" aria-label="Quitar de la lista">✕</button>`}</div>`; });
       h += '</div>';
     });
-    h += `<div class="row" style="margin-top:10px"><button class="pri" data-a="fmanual">＋ Agregar a la lista</button><button data-a="lugares">📍 Mis lugares</button></div>`;
+    h += `<button class="pri" style="width:100%;margin:10px 0 0" data-a="planear">🧮 Planear mi compra</button><div class="row" style="margin-top:10px"><button data-a="fmanual">＋ Agregar a la lista</button><button data-a="lugares">📍 Mis lugares</button></div>`;
     return h;
   };
   function vistaMarcar() {
@@ -458,7 +461,7 @@
     });
     return h + `<button class="pri" style="width:100%;margin:14px 0" data-a="cmain" data-v="lista">Listo: ver mi lista de compras</button>`;
   }
-  HG.vistas.comprar = () => HG.sub.cmain === 'marcar' ? vistaMarcar() : HG.sub.cmain === 'alacena' ? HG.vistas.alacena() : HG.vistas.compras();
+  HG.vistas.comprar = () => HG.sub.cmain === 'plan' ? HG.vistas.planCompra() : HG.sub.cmain === 'marcar' ? vistaMarcar() : HG.sub.cmain === 'alacena' ? HG.vistas.alacena() : HG.vistas.compras();
   // «Mi plan» junta Régimen (ver y editar) y Dieta (datos, salud, gustos, avisos): se ve el plan y, con ⚙️, se configura
   HG.vistas.miplan = () => { const m = HG.sub.mpmain || (plan().length || HDB.hijos('comida/plan_propuesto').length ? 'ver' : 'config'); return m === 'config' ? HG.vistas.dieta() : HG.vistas.regimen(); };
   HG.acc.mpmain = b => { HG.sub.mpmain = b.dataset.v; if (b.dataset.v === 'config') HG.sub.dsec = null; window.scrollTo(0, 0); HG.render(); };

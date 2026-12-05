@@ -29,7 +29,7 @@
 
   function ingredientes(i, d) {
     return '<div class="rgi">' + i.map(([id, g]) => { const a = AM[id]; if (!a) return ''; const m = medida(id, g), x = bloqueado(a);
-      return `<div class="rgr${x ? ' bloq' : ''}"><span class="rgem">${a.e}</span><span class="rgn">${esc(a.n.replace(/ \((cruda|crudo)\)/, ''))}${x ? ' <em>excluido</em>' : ''}${d && !d.has(id) ? ' <span class="rgf0">falta</span>' : ''}</span><span class="rgc">${m ? `<b>${esc(m)}</b> · ` : ''}${r0(g)} g</span></div>`; }).join('') + '</div>';
+      return `<div class="rgr${x ? ' bloq' : ''}"><span class="rgem">${a.e}</span><span class="rgn">${esc(a.n.replace(/ \((cruda|crudo)\)/, ''))}${x ? ' <em>excluido</em>' : ''}${d && !d.has(id) ? ' <span class="rgf0">falta</span>' : ''}</span><span class="rgc">${m ? `<b>${esc(m)}</b> · ` : ''}${r0(g)} g${HG.crudoTxt(id, g)}</span></div>`; }).join('') + '</div>';
   }
 
   // ---------- PLAN (ver y editar) ----------
