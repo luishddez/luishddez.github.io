@@ -331,7 +331,7 @@ function iniHero(real, m) {
   const anillo = `<div class="iring" role="img" aria-label="${D} de ${N} actividades de hoy"><svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--now)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><b>${D}<small>de ${N}</small></b></div>`;
   if (!p) {
     const t = c.trab ? 'No tienes pasos de trabajo anotados' : c.hechos ? 'Hiciste los pasos de hoy' : 'Ningún proyecto activo tiene siguiente paso';
-    const s = (c.trab ? 'Toca un proyecto de Trabajo y escribe su siguiente paso. Aquí saldrá primero.' : c.hechos ? 'Lo demás es tiempo tuyo, sin culpa.' : 'Toca un proyecto y escribe su siguiente paso.') + ` El aro cuenta tus actividades de hoy: ${D} de ${N}.`;
+    const s = (c.trab ? 'Toca un proyecto de Trabajo y escribe su siguiente paso. Aquí saldrá primero.' : c.hechos ? 'Lo demás es tiempo tuyo, sin culpa.' : 'Toca un proyecto y escribe su siguiente paso.') + ` El aro: actividades de hoy.`;
     return `<section class="ihero">${anillo}<div><div class="ieb">${c.hechos && !c.trab ? 'DESCANSA' : c.trab ? 'HORARIO DE TRABAJO' : 'SIN PASO ANOTADO'}</div><h2>${t}</h2><div class="nota">${s}</div></div></section>`;
   }
   const sig = c.cola[1];

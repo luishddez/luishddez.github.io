@@ -239,7 +239,7 @@ details.bcard>summary::-webkit-details-marker{display:none}
 .bc-f{display:flex;align-items:center;justify-content:space-between;gap:10px}.bc-f .bc-t{margin:0;flex:1}.bc-p{margin-top:4px}
 
 /* Tarjetas de aviso (Por completar, sin hora, sin subir): profundidad y un brillo suave del color de acento, sin perder limpieza */
-section.bcard,details.bcard{position:relative;border-radius:var(--r-2xl);padding:14px;border:1px solid color-mix(in srgb,var(--now) 38%,var(--line));
+section.bcard,details.bcard{position:relative;border-radius:var(--r-2xl);padding:10px 12px;font-size:14px;border:1px solid color-mix(in srgb,var(--now) 38%,var(--line));
  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--now) 16%,transparent),transparent 60%),linear-gradient(160deg,color-mix(in srgb,var(--now) 9%,var(--card)),var(--card) 70%);
  box-shadow:0 10px 28px -12px color-mix(in srgb,var(--now) 45%,transparent),0 2px 6px rgba(0,0,0,.25),inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent)}
 .bc-n{border-top:0;padding:8px 0}
@@ -252,16 +252,18 @@ section.bcard,details.bcard{position:relative;border-radius:var(--r-2xl);padding
 .bc-f .pfil[aria-expanded="false"]{background:color-mix(in srgb,var(--now) 14%,transparent);border-color:color-mix(in srgb,var(--now) 50%,transparent);color:var(--now-t);font-weight:700}
 .bc-p .bc-ok{background:linear-gradient(135deg,var(--now),color-mix(in srgb,var(--now) 70%,#3fae7a));color:var(--on-now);border-color:var(--now);font-weight:700;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--now) 70%,transparent)}
 .bc-p .bc-i{background:color-mix(in srgb,var(--card) 60%,transparent);border-color:color-mix(in srgb,var(--now) 22%,var(--line))}
+button.bc-sum b{font-size:15px}
 button.bc-sum{border:0;background:none;border-radius:0;box-shadow:none;padding:0}
 .bc-p .bc-l{flex:0 0 100%;min-width:0;margin-bottom:-2px}.bc-p .bc-r{margin-top:10px}.bc-p input.bc-i{width:150px;max-width:100%}.bc-p select.bc-i{width:110px}
 .ihead{margin:6px 2px 10px;font-size:15px}
-.ihero{display:grid;grid-template-columns:84px 1fr auto;gap:14px;align-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--now) 11%,var(--card)),var(--card) 65%);border-radius:var(--r-2xl);padding:14px;margin-bottom:14px;box-shadow:var(--sh)}
-.iring{position:relative;width:84px;height:84px}
-.iring svg{display:block;transform:rotate(-90deg)}
-.iring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:21px;line-height:1}
-.iring small{font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
+.ihero{display:grid;grid-template-columns:112px 1fr auto;gap:14px;align-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--now) 11%,var(--card)),var(--card) 65%);border-radius:var(--r-2xl);padding:14px;margin-bottom:14px;box-shadow:var(--sh)}
+.iring{position:relative;width:112px;height:112px}
+.iring svg{display:block;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--now) 45%,transparent))}
+.iring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;line-height:1}
+.iring small{font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
 .ieb{font-size:12px;font-weight:800;letter-spacing:.09em;color:var(--now-t)}
-.ihero h2{font-size:19px;line-height:1.25;margin:3px 0 2px;letter-spacing:-.01em}
+.ihero h2{font-size:17px;line-height:1.25;margin:3px 0 2px;letter-spacing:-.01em}
+.ihero .nota{font-size:13px}
 .iacts{display:flex;flex-direction:column;gap:6px}
 .iacts button{min-height:44px;padding:0 18px}
 .icols{display:grid;grid-template-columns:1fr;gap:16px}
@@ -302,7 +304,7 @@ button.icd{cursor:pointer}
 .ipri .acc button,.ipri select{min-height:44px;padding:0 14px}
 .ipri select{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--card);color:var(--ink);max-width:100%}
 .ipanel{position:fixed;top:0;right:0;bottom:0;width:min(430px,100%);background:var(--bg);box-shadow:var(--sh-panel);padding:16px;overflow:auto;z-index:5}
-:where(:root[data-vista="app"]) .ihero{grid-template-columns:84px 1fr}:where(:root[data-vista="app"]) .iacts{grid-column:1/-1;flex-direction:row}:where(:root[data-vista="app"]) .iacts button{flex:1}
+:where(:root[data-vista="app"]) .ihero{grid-template-columns:112px 1fr}:where(:root[data-vista="app"]) .iacts{grid-column:1/-1;flex-direction:row}:where(:root[data-vista="app"]) .iacts button{flex:1}
 :where(:root[data-vista="escritorio"]) .icols{grid-template-columns:repeat(4,minmax(0,1fr))}
 /* Columnas del Inicio: orden libre, anillo propio, "+ N más" desplegable, tarjeta Compras */
 .icol.arr{opacity:.5}
