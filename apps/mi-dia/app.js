@@ -360,7 +360,7 @@ function construirDia(m, fecha, esHoy, extras) {
   (datos.calendario || []).filter(e => esHoy ? (!e.fecha || e.fecha === fecha) : e.fecha === fecha).forEach(e => {
     if (e.todoDia || !e.inicio || !e.fin) { if (!(datos.tareas || []).some(t => t.titulo === e.titulo && t.fecha === fecha)) todoDia.push(e.titulo); return; }   // si ya es una tarea de ese día, no se repite
     const a = toMin(e.inicio), b = toMin(e.fin);
-    items.push({ ini: a, fin: b, titulo: e.titulo, tipo: 'cal', id: 'cal-' + e.titulo + a });
+    items.push({ ini: a, fin: b, titulo: e.titulo, tipo: 'cal', id: 'cal-' + e.titulo + a, trabajo: !!e.trabajo });
     ocupados.push([a, b]);
   });
   // Actividades que Luis agregó a mano a este día (horario fijo)
@@ -1475,10 +1475,18 @@ async function desdeSheet() {
 }
 // Tareas, plan, compras y calendario de tu cuenta en Supabase. El calendario lo manda tu Apps Script cada pocos minutos y deja un "latido".
 // Si el calendario de la cuenta está vacío o lleva más de 3 horas sin latido, se intenta el Sheet publicado; si tampoco hay, se usa lo último guardado.
+// ¿Es una reunión de trabajo? Sí si el evento dice trabajo, si viene de un calendario de trabajo (Mesas clínicas, Visitas con Drs., MegaGen)
+// o si aparece en el documento dia/trabajo (lista "fecha|inicio|título" que mantiene Claude mientras el Apps Script no manda el calendario).
+const calClave = e => normFecha(e.fecha) + '|' + (e.inicio || '') + '|' + String(e.titulo || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function calEsTrabajo(e, tdoc) {
+  if (e.trabajo === true || /^(s[ií]|true|1)$/i.test(String(e.trabajo || ''))) return true;
+  if (/mesas? cl[ií]nicas?|visitas con drs|mega ?gen/i.test(String(e.calendario || ''))) return true;
+  return !!(tdoc && Array.isArray(tdoc.eventos) && tdoc.eventos.includes(calClave(e)));
+}
 async function desdeSupabase() {
   const g = window.TABLERO.gids;
   // La comida vive en Hungry: Mi día solo la muestra (régimen, por comprar y lo comido). No lee el plan ni la lista anteriores.
-  const [tarD, planH, diaD, falD, regD, proyD, iniD] = await Promise.all([SB.coleccion('tareas'), SB.coleccion('comida/regimen').catch(() => []), SB.coleccion('dia').catch(() => []), SB.coleccion('comida/faltantes').catch(() => []), SB.coleccion('comida/registro').catch(() => []), SB.coleccion('proyectos').catch(() => null), SB.coleccion('inicio').catch(() => null)]);
+  const [tarD, planH, diaD, falD, regD, proyD, iniD, ideasD, claudeD] = await Promise.all([SB.coleccion('tareas'), SB.coleccion('comida/regimen').catch(() => []), SB.coleccion('dia').catch(() => []), SB.coleccion('comida/faltantes').catch(() => []), SB.coleccion('comida/registro').catch(() => []), SB.coleccion('proyectos').catch(() => null), SB.coleccion('inicio').catch(() => null), SB.coleccion('ideas').catch(() => null), SB.coleccion('claude').catch(() => null)]);
   const planD = planH, comD = [];
   const ord = (a, b) => (a.orden || 0) - (b.orden || 0);
   const tar = tarD.sort(ord).map(t => ({ ...t, minutos: String(t.minutos ?? ''), prioridad: String(t.prioridad ?? ''), esencial: t.esencial ? 'sí' : 'no' }));
@@ -1499,7 +1507,10 @@ async function desdeSupabase() {
   if (calC.length && fresco) cal = calC;
   else { try { cal = await csv(g.calendario); } catch (e) { cal = calC.length ? calC : null; } }
   if (cal && cal === calC) { const k = e => normFecha(e.fecha) + ' ' + (e.inicio || ''); cal = calC.slice().sort((a, b) => k(a).localeCompare(k(b))); }
+  if (cal) { const tdoc = diaD.find(x => x && x.id === 'trabajo'); cal = cal.map(e => ({ ...e, trabajo: calEsTrabajo(e, tdoc) })); }   // reuniones de trabajo: van a la columna Trabajo
   const d = armar(tar, cal || [], plan, compras, cal ? null : (datos.calendario || []), tpl);
+  d.ideas = ideasD || datos.ideas || [];   // ideas/ (las fichas de Muse y las semillas): columna Ideas del Inicio
+  d.deClaude = claudeD || datos.deClaude || [];   // claude/: lo que hicieron las rutinas de Claude, para verlo en el Inicio
   d.proyectos = proyD || datos.proyectos || [];   // si falla la lectura, se conserva lo último guardado (nunca rompe tareas ni calendario)
   d.inicioOrden = (iniD && iniD.find(x => x && x.id === 'orden')) || datos.inicioOrden || null;   // orden de prioridad del Inicio (documento inicio/orden)
   // Avance largo de cada proyecto: sus tareas ligadas (campo proyecto), hechas entre el total. Sin tareas ligadas = "sin medir".
@@ -1554,7 +1565,7 @@ function armar(tar, cal, plan, compras, calListo, tpl) {
   });
   return {
     generado: new Date().toISOString(), levantarse: '08:30', temple: tpl || null,
-    calendario: calListo || cal.filter(e => normFecha(e.fecha) && e.titulo).map(e => ({ fecha: normFecha(e.fecha), inicio: e.inicio || '', fin: e.fin || '', titulo: e.titulo, todoDia: !(e.inicio && e.fin) })),
+    calendario: calListo || cal.filter(e => normFecha(e.fecha) && e.titulo).map(e => ({ fecha: normFecha(e.fecha), inicio: e.inicio || '', fin: e.fin || '', titulo: e.titulo, todoDia: !(e.inicio && e.fin), trabajo: e.trabajo === true })),
     tareas: tar.filter(t => (t.estado || 'pendiente') === 'pendiente').map(t => ({ id: t.id, titulo: t.titulo, min: Number(t.minutos) || 30, prioridad: Number(t.prioridad) || 3, esencial: /^(s[ií]|true|1)$/i.test(t.esencial), bloque: t.bloque, facilitador: t.facilitador || '', fecha: normFecha(t.fecha), hora: normHora(t.hora), area: t.area || '', trabajo: t.trabajo === true || /^(s[ií]|true|1)$/i.test(String(t.trabajo)) })),
     plan: plan.filter(p => p.id && p.comida).map(p => ({ id: p.id, comida: p.comida, hora: normHora(p.hora), dias: (p.dias || 'todos').toLowerCase(), que_lleva: p.que_lleva || '', minimo: p.minimo || '', kcal: p.kcal || '', proteina: p.proteina_g || '', minutos: Number(p.minutos) || 15 })),
     compras: compras.filter(c => c.articulo).map(c => ({ articulo: c.articulo, cantidad: c.cantidad_semana || '', para: c.para || '', regla: c.regla || '' })),

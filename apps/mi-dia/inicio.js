@@ -60,6 +60,9 @@ function iniAccion(a, v) {
     case 'nfAreaOtra': if (iniNuevo) iniNuevo.otra = true; return true;
     case 'nfTrabajo': if (iniNuevo) { iniNuevo.trabajo = v === '1'; if (iniNuevo.trabajo && iniNuevo.area === 'Yo' && !iniNuevo.otra) iniNuevo.area = 'Profesional'; } return true;   // MegaGen es de tu vida profesional: se sugiere esa área, pero se puede cambiar
     case 'iniHeroTog': iniHeroAb = !iniHeroAb; return true;
+    case 'iniIdea': iniIdeaAb = iniIdeaAb === v ? null : v; return true;
+    case 'dcVisto': dcVisto(v); return true;
+    case 'dcPleg': dcPleg = v === 'cerrar'; return true;
     case 'iniNuevoCrear': return iniCrear();
     case 'bcAbre': bcAbre = bcAbre === v ? null : v; return true;
     case 'bcPleg': bcPleg = v === 'cerrar'; return true;
@@ -351,16 +354,48 @@ function sinSubirHtml() {
   const motivo = !sesion ? 'Entra a tu cuenta para subirlas.' : off ? 'Sin internet: se suben solas al volver.' : 'Se reintenta sola cada pocos segundos.';
   return `<section class="bcard" role="status" aria-label="Pendientes por subir"><div class="bc-h"><b>⏳ ${n} sin subir a tu cuenta</b> <span class="nota">Están solo en este aparato. ${motivo}</span></div><div class="acc"><button class="pri" data-a="sinSubir">${sesion ? 'Subir ahora' : 'Entrar a mi cuenta'}</button></div></section>`;
 }
+// ---------- De Claude: lo que hicieron las rutinas (riego, ideas de Muse, revisiones). Documentos claude/<id> ----------
+// Formato: { id, titulo, detalle, fuente, fecha (ISO), estado: 'nuevo' | 'visto', actualizado }. "✓ Visto" lo quita de aquí; no se borra nada.
+let dcPleg = null;
+function dcLista() {
+  const m = new Map(); (datos.deClaude || []).forEach(x => { if (x && x.id) m.set(x.id, x); });
+  proyPend().filter(x => x.path && x.path.startsWith('claude/')).forEach(x => m.set(x.data.id, x.data));
+  return Array.from(m.values()).filter(x => x.titulo && !['visto', 'archivado'].includes(x.estado)).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+}
+function dcVisto(id) {
+  const x = (datos.deClaude || []).find(y => y && y.id === id); if (!x) return;
+  proyEncola('claude/' + id, 'claude-' + id, { ...x, estado: 'visto', visto_en: new Date().toISOString() });
+  toast('Listo, ya lo viste');
+}
+function dcHtml() {
+  const l = dcLista(); if (!l.length) return '';
+  const cuando = f => { const d = new Date(f); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const una = x => `<div class="bc-n"><div class="bc-t">${esc(x.titulo)}</div>${x.detalle ? `<div class="nota dc-d">${esc(String(x.detalle).slice(0, 400))}</div>` : ''}<div class="bc-r"><span class="nota">${esc(x.fuente || 'Claude')}${x.fecha ? ' · ' + esc(cuando(x.fecha)) : ''}</span><button type="button" class="pfil" data-a="dcVisto" data-v="${esc(x.id)}">✓ Visto</button></div></div>`;
+  const abierta = dcPleg === null ? true : dcPleg === false;
+  const tit = `🤖 De Claude · ${l.length} ${l.length > 1 ? 'cosas nuevas' : 'cosa nueva'}`;
+  if (!abierta) return `<section class="bcard" aria-label="De Claude"><button type="button" class="bc-sum" data-a="dcPleg" data-v="abrir" aria-expanded="false"><b>${tit}</b><span class="nota">Ver ▾</span></button></section>`;
+  return `<section class="bcard" aria-label="De Claude"><button type="button" class="bc-sum" data-a="dcPleg" data-v="cerrar" aria-expanded="true"><b>${tit}</b><span class="nota">Ocultar ▴</span></button>${l.slice(0, 3).map(una).join('')}${l.length > 3 ? `<div class="nota">+ ${l.length - 3} más al marcar estas</div>` : ''}</section>`;
+}
+// ---------- Ideas (ideas/<id>): las fichas de Muse y las semillas. Nunca se borran: las que vencen se congelan ----------
+let iniIdeaAb = null;   // idea abierta (muestra su primer paso)
+const iniIdeasVivas = () => (datos.ideas || []).filter(i => i && i.id && i.titulo && i.estado !== 'congelada').sort((a, b) => String(a.vence || '9999').localeCompare(String(b.vence || '9999')) || String(b.fecha || '').localeCompare(String(a.fecha || '')));
+function iniTarjetaIdeaN(i) {
+  const ab = iniIdeaAb === i.id, niv = i.nivel ? esc(i.nivel) : 'idea';
+  const extra = ab ? `<span class="nota iid-x">${i.primer_paso ? 'Primer paso: ' + esc(i.primer_paso) : 'Sin primer paso todavía'}${Array.isArray(i.etiquetas) && i.etiquetas.length ? ' · ' + i.etiquetas.map(esc).join(', ') : ''}${i.vence ? ' · se congela el ' + esc(i.vence) : ''}</span>` : '';
+  return `<button class="iidea iidea-n" data-a="iniIdea" data-v="${esc(i.id)}" aria-expanded="${ab}"><span>${esc(i.titulo)}${extra}</span><span class="ibadge">${niv}</span></button>`;
+}
 function vistaInicio() {
   const m = ahoraMin(), dia = construirDia(m), real = dia.items.filter(i => i.tipo !== 'ctx');
   const todos = proyLista(), hechos = est.proyHechos || {};
   const trab = iniLista(true), proy = iniLista(false);
-  const ideas = todos.filter(p => p.estado === 'idea semilla');
+  const ideasN = iniIdeasVivas(), idsN = new Set(ideasN.map(i => i.id));
+  const ideas = todos.filter(p => p.estado === 'idea semilla' && !(p.copia_en && idsN.has(String(p.copia_en).replace(/^ideas\//, ''))));   // ideas creadas con ＋ Nuevo (viven en proyectos/); las que ya tienen copia en ideas/ no se repiten
+  const ideasCong = (datos.ideas || []).filter(i => i && i.estado === 'congelada').length;
   // Personal y rutina: lo de hoy que ya calcula Mi día (comida, gym, cena, súper…) y las tareas, en orden de hora
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const esT = i => i.tipo === 'tarea' && !!i.trabajo;   // una tarea marcada "es de MegaGen" va a la columna Trabajo (y sigue saliendo en Hoy)
-  const tarT = rut.filter(i => esT(i) && !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
-    .map(i => `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>`);
+  const tarT = rut.filter(i => esT(i) && !hecho(i) && i.fin > m).concat(real.filter(i => i.tipo === 'cal' && i.trabajo && i.fin > m)).sort((a, b) => a.ini - b.ini)
+    .map(i => i.tipo === 'cal' ? `<div class="icd per"><span class="icd-x">📅 ${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>` : `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>`);
   const per = rut.filter(i => !esT(i) && !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
     .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
   // Línea de comida de hoy tomada de resumen/hungry (solo lectura). Si es de ayer, lo dice y no cuenta.
@@ -385,18 +420,18 @@ function vistaInicio() {
     trabajo: iniResumen(iniAnillo(dT + nTd, actT.length + nTt), `${dT + nTd} de ${actT.length + nTt} pasos y tareas hoy · se reinicia cada día`),
     proyectos: iniResumen(iniAnillo(ph, pt), pt ? `${Math.round(ph / pt * 100)}% · ${ph} de ${pt} tareas ligadas (avance largo)` : 'Sin medir · liga tareas a tus proyectos'),
     personal: iniResumen(iniAnillo(rutD, rut.length), `${rutD} de ${rut.length} de hoy · se reinicia cada día`),
-    ideas: `<div class="icol-r"><span class="nota">${listas ? `${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : 'Sube a Proyectos con 3 datos: por qué, primer paso y qué falta saber'}</span></div>`
+    ideas: `<div class="icol-r"><span class="nota">${ideasN.length + ideas.length} vivas${ideasCong ? ` · ${ideasCong} congeladas` : ''}${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''} · arriba las que se congelan primero</span></div>`
   };
   const fk = proyCola(m).trab ? 'trabajo' : 'proyectos';   // la sección del foco: es la que arranca abierta en celular
   const cols = {
     trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto).concat(tarT), 'Sin proyectos ni tareas de trabajo.', res.trabajo, fk),
     proyectos: () => iniColumna('proyectos', 'Proyectos', '🚀', 'var(--k-rut)', proy.map(iniTarjetaProyecto), 'Sin proyectos activos.', res.proyectos, fk),
     personal: () => iniColumna('personal', 'Personal y rutina', '🌿', 'var(--now)', per, 'Nada más por hoy.', res.personal, fk),
-    ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea), 'Sin ideas por elegir.', res.ideas, fk)
+    ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea).concat(ideasN.map(iniTarjetaIdeaN)), 'Sin ideas por elegir.', res.ideas, fk)
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b><button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
-  if (!iniFoco) { h += sinSubirHtml(); const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
+  if (!iniFoco) { h += sinSubirHtml() + dcHtml(); const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
