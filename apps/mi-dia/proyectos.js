@@ -236,7 +236,7 @@ function proyAvanceHtml(p) {
 const PROY_ESTADO_TXT = { hecho: '✓ hecha', pendiente: 'pendiente', bloqueada: 'bloqueada', luego: 'luego', objetivo: 'objetivo', prueba: 'prueba' };
 function proyTareasHtml(p) {
   const l = proyTareasDe(p.id), libres = proyTareasLista().filter(t => !t.proyecto && !['hecho', 'prueba'].includes(t.estado));
-  return `<div class="pk">Tareas de este proyecto</div>${l.length ? l.map(t => `<div class="ptar"><span class="ptar-t">${esc(t.titulo)} <small class="nota">· ${esc(PROY_ESTADO_TXT[t.estado] || t.estado)}</small></span><button data-a="tarDesligar" data-v="${esc(t.id)}" aria-label="Quitar la tarea ${esc(t.titulo)} de este proyecto">Quitar</button></div>`).join('') : '<div class="nota">Todavía no tiene tareas ligadas.</div>'}
+  return `<div class="pk">Tareas de este proyecto</div>${l.length ? l.map(t => `<div class="ptar"><span class="ptar-t">${esc(t.titulo)} <small class="nota">· ${esc(PROY_ESTADO_TXT[t.estado] || t.estado)}</small></span>${['hecho', 'prueba', 'archivada'].includes(t.estado) ? '' : `<button class="icd-ok" data-a="tarHecha" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>`}<button data-a="tarDesligar" data-v="${esc(t.id)}" aria-label="Quitar la tarea ${esc(t.titulo)} de este proyecto">Quitar</button></div>`).join('') : '<div class="nota">Todavía no tiene tareas ligadas.</div>'}
   ${libres.length ? `<div class="ptar-n"><select id="lig-sel" aria-label="Elegir una tarea para ligar"><option value="">Ligar una tarea…</option>${libres.map(t => `<option value="${esc(t.id)}">${esc(t.titulo)}</option>`).join('')}</select><button data-a="tarLigar" data-v="${esc(p.id)}">Ligar</button></div>` : '<div class="nota">No hay tareas sueltas para ligar.</div>'}`;
 }
 // Eliminar de verdad (a diferencia de Archivar): pide confirmar y necesita internet y sesión. Las tareas que tenía ligadas quedan sueltas.
@@ -369,12 +369,24 @@ function proyAccion(a, v) {
       if (proyConectado()) toast('Guardado ✓'); else aviso();
       return true;
     }
+    case 'tarHecha': {   // ✓ Listo en cualquier tarea (también las de "luego" o "bloqueada"): solo cambia su estado a hecho
+      const t = proyTareasLista().find(x => x.id === v); if (!t) return true;
+      est.hechos[v] = true; if (est.cerradas) est.cerradas[v] = hoyKey();
+      proyEncola('tareas/' + v, 'tarea-' + v, { ...t.raw, estado: 'hecho' }, { soloEstado: true });
+      celebrar('¡Listo! Una menos.', false); return true;
+    }
     case 'pasoListo': {
       est.proyHechos = est.proyHechos || {}; est.proyHechos[v] = Date.now();
       // Se guarda en tu cuenta: el paso queda como "último paso hecho", el siguiente queda vacío y hoy cuenta como la última vez que tocaste el proyecto
-      const p = proyPorId(v);
-      if (p) proyGuardaDoc({ ...p, ultimo_paso_hecho: p.siguiente_paso || '', ultimo_paso_fecha: hoyKey(), siguiente_paso: '', ultima_vez: hoyKey() });
-      celebrar('¡Listo! Ese paso ya cuenta. Anota el siguiente cuando quieras, en Proyectos.', false); return true;
+      const p = proyPorId(v); if (!p) return true;
+      // Si el paso era una tarea ligada, esa tarea también queda hecha. El siguiente paso es la próxima tarea ligada que siga abierta; si no hay, la tarjeta pregunta "¿Qué sigue?"
+      const paso = String(p.siguiente_paso || '').trim(), norm = x => String(x || '').trim().toLowerCase();
+      const ligadas = proyTareasDe(p.id), abierta = t => ['pendiente', 'luego'].includes(t.estado);
+      ligadas.filter(t => abierta(t) && norm(t.titulo) === norm(paso)).forEach(t => proyEncola('tareas/' + t.id, 'tarea-' + t.id, { ...t.raw, estado: 'hecho' }, { soloEstado: true }));
+      const sig = ligadas.find(t => abierta(t) && norm(t.titulo) !== norm(paso));
+      proyGuardaDoc({ ...p, ultimo_paso_hecho: paso, ultimo_paso_fecha: hoyKey(), siguiente_paso: sig ? sig.titulo : '', ultima_vez: hoyKey() });
+      if (!sig && typeof iniSigue !== 'undefined') iniSigue = p.id;
+      celebrar(sig ? `¡Listo! Sigue: ${sig.titulo}` : '¡Listo! Ese paso ya cuenta. Escribe el que sigue en su tarjeta.', false); return true;
     }
     case 'proyNuevo': vistaSel = 'ini'; proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;   // el formulario Nuevo vive en el Inicio
     case 'proyArchivar': {   // archivar NUNCA borra: guarda el estado de antes para poder recuperarlo
