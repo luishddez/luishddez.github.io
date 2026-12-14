@@ -10,7 +10,9 @@ function iniOrden(l) {
   return l.slice().sort((a, b) => proyRangoCmp(a, b) || paso(a) - paso(b) || (Number(b.importancia) || 0) - (Number(a.importancia) || 0) || (proyDias(b) ?? 0) - (proyDias(a) ?? 0) || String(a.nombre).localeCompare(String(b.nombre)));
 }
 // La lista de una columna, completa (también lo que queda en "+ N más"), en el orden en que se ve
-const iniLista = esTrabajo => iniOrden(proyLista().filter(p => p.estado === 'activo' && !(est.proyHechos || {})[p.id] && !!p.trabajo === esTrabajo));
+// Un proyecto con su paso de hoy hecho sigue a la vista si ya tiene el siguiente paso, o mientras escribes cuál sigue
+let iniSigue = null;   // id del proyecto que acaba de marcar ✓ Listo y espera "¿Qué sigue?"
+const iniLista = esTrabajo => iniOrden(proyLista().filter(p => p.estado === 'activo' && (!(est.proyHechos || {})[p.id] || String(p.siguiente_paso || '').trim() || iniSigue === p.id) && !!p.trabajo === esTrabajo));
 
 // ---------- Acomodar la prioridad (i2): Subir, Bajar y Mover a… Se guarda en inicio/orden ----------
 let iniUndo = null;   // el orden anterior de la columna que se movió, para Deshacer
@@ -61,6 +63,12 @@ function iniAccion(a, v) {
     case 'nfTrabajo': if (iniNuevo) { iniNuevo.trabajo = v === '1'; if (iniNuevo.trabajo && iniNuevo.area === 'Yo' && !iniNuevo.otra) iniNuevo.area = 'Profesional'; } return true;   // MegaGen es de tu vida profesional: se sugiere esa área, pero se puede cambiar
     case 'iniHeroTog': iniHeroAb = !iniHeroAb; return true;
     case 'iniIdea': iniIdeaAb = iniIdeaAb === v ? null : v; return true;
+    case 'iniSigueOk': iniSigueOk(v); return true;
+    case 'iniSigueLuego': iniSigue = null; toast('Queda sin paso. Lo escribes cuando quieras'); return true;
+    case 'ideaTarea': ideaATarea(v); return true;
+    case 'ideaProy': ideaProyPreg = ideaProyPreg === v ? null : v; return true;
+    case 'ideaProySi': ideaAProyecto(v); return true;
+    case 'ideaCongelar': ideaCongelar(v); return true;
     case 'dcVisto': dcVisto(v); return true;
     case 'dcPleg': dcPleg = v === 'cerrar'; return true;
     case 'iniNuevoCrear': return iniCrear();
@@ -309,7 +317,19 @@ function iniTarjetaProyecto(p, i) {
   const col = p.trabajo ? 'trabajo' : 'proyectos';
   // Subir y Bajar van EN la tarjeta (se ven en celular y con teclado; en compu con mouse se arrastra). Arrastrar solo con mouse: en pantallas táctiles estorbaría al desplazarte.
   const mv = `<span class="imv"><button data-a="iniSubir" data-v="${esc(p.id)}" aria-label="Subir ${esc(p.nombre)}">▲</button><button data-a="iniBajar" data-v="${esc(p.id)}" aria-label="Bajar ${esc(p.nombre)}">▼</button></span>`;
-  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><button class="icd${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-x">${paso ? esc(paso) : 'Escribe el siguiente paso'}</span><span class="icd-p">${esc(p.nombre)}</span></button>${mv}</div>`;
+  if (iniSigue === p.id && !paso) return iniSigueHtml(p);
+  const ok = paso ? `<button type="button" class="icd-ok ilisto" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(paso)}">✓ Listo</button>` : '';
+  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><button class="icd${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-x">${paso ? esc(paso) : 'Escribe el siguiente paso'}</span><span class="icd-p">${esc(p.nombre)}</span></button>${ok}${mv}</div>`;
+}
+// Después de ✓ Listo, si el proyecto no tiene tarea que siga: la tarjeta pregunta "¿Qué sigue?" ahí mismo (clase pform: sincronizar no borra lo que escribes)
+function iniSigueHtml(p) {
+  return `<div class="icd isigue pform"><label class="icd-p" for="sig-${esc(p.id)}">${esc(p.nombre)} · ¿qué sigue?</label><input id="sig-${esc(p.id)}" maxlength="300" placeholder="El siguiente paso, en pocas palabras"><div class="bc-r"><button type="button" class="icd-ok" data-a="iniSigueOk" data-v="${esc(p.id)}">Guardar</button><button type="button" class="pfil" data-a="iniSigueLuego" data-v="${esc(p.id)}">Después</button></div></div>`;
+}
+function iniSigueOk(id) {
+  const inp = document.getElementById('sig-' + id), txt = String(inp && inp.value || '').trim().slice(0, 300), p = proyPorId(id);
+  if (!txt) { toast('Escribe el paso, o toca Después'); return; }
+  if (p) proyGuardaDoc({ ...p, siguiente_paso: txt, ultima_vez: hoyKey() });
+  iniSigue = null; toast('Siguiente paso guardado ✓');
 }
 
 // Anillo chico de una columna (cada columna avanza a su ritmo: Trabajo y Personal se reinician cada día; Proyectos es avance largo; Ideas no tiene anillo)
@@ -378,11 +398,52 @@ function dcHtml() {
 }
 // ---------- Ideas (ideas/<id>): las fichas de Muse y las semillas. Nunca se borran: las que vencen se congelan ----------
 let iniIdeaAb = null;   // idea abierta (muestra su primer paso)
-const iniIdeasVivas = () => (datos.ideas || []).filter(i => i && i.id && i.titulo && i.estado !== 'congelada').sort((a, b) => String(a.vence || '9999').localeCompare(String(b.vence || '9999')) || String(b.fecha || '').localeCompare(String(a.fecha || '')));
+const iniIdeasVivas = () => (datos.ideas || []).filter(i => i && i.id && i.titulo && !['congelada', 'convertida'].includes(i.estado)).sort((a, b) => String(a.vence || '9999').localeCompare(String(b.vence || '9999')) || String(b.fecha || '').localeCompare(String(a.fecha || '')));
 function iniTarjetaIdeaN(i) {
   const ab = iniIdeaAb === i.id, niv = i.nivel ? esc(i.nivel) : 'idea';
   const extra = ab ? `<span class="nota iid-x">${i.primer_paso ? 'Primer paso: ' + esc(i.primer_paso) : 'Sin primer paso todavía'}${Array.isArray(i.etiquetas) && i.etiquetas.length ? ' · ' + i.etiquetas.map(esc).join(', ') : ''}${i.vence ? ' · se congela el ' + esc(i.vence) : ''}</span>` : '';
-  return `<button class="iidea iidea-n" data-a="iniIdea" data-v="${esc(i.id)}" aria-expanded="${ab}"><span>${esc(i.titulo)}${extra}</span><span class="ibadge">${niv}</span></button>`;
+  const btn = `<button class="iidea iidea-n" data-a="iniIdea" data-v="${esc(i.id)}" aria-expanded="${ab}"><span>${esc(i.titulo)}${extra}</span><span class="ibadge">${niv}</span></button>`;
+  if (!ab) return btn;
+  const preg = ideaProyPreg === i.id;
+  const acc = preg
+    ? `<div class="iid-acc"><span class="nota">¿Crear el proyecto “${esc(ideaNombre(i))}”${i.primer_paso ? ' con su primer paso' : ''}? La idea queda guardada y ligada.</span><button type="button" class="icd-ok" data-a="ideaProySi" data-v="${esc(i.id)}">Sí, crear</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">No</button></div>`
+    : `<div class="iid-acc"><button type="button" class="pfil" data-a="ideaTarea" data-v="${esc(i.id)}">→ Volver tarea</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">→ Volver proyecto</button><button type="button" class="pfil" data-a="ideaCongelar" data-v="${esc(i.id)}">❄ Congelar</button></div>`;
+  return `<div class="iid-w">${btn}${acc}</div>`;
+}
+// ---------- Botones de las ideas: nada se borra. La idea queda guardada con a dónde se fue (convertida_en) o congelada ----------
+let ideaProyPreg = null;   // idea que pregunta "¿Crear el proyecto?" antes de crearlo
+const ideaNombre = i => { const t = String(i.titulo || '').replace(/…$/, '').trim(), c = t.split(/[:(]/)[0].trim(); return (c.length >= 4 ? c : t).slice(0, 60); };
+const ideaArea = i => { const e = Array.isArray(i.etiquetas) ? i.etiquetas : []; return e.some(x => ['megagen', 'consultorio', 'clientes-crm', 'contenido-redes'].includes(x)) ? 'Profesional' : e.includes('compras') || e.includes('cafe') ? 'Yo' : 'Conocimiento'; };
+function ideaCambia(id, cambios) {   // se ve ya en la pantalla y se manda a ideas/<id> con la cola de siempre (sin internet espera)
+  const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return null;
+  Object.assign(i, cambios); safe.set('tablero-datos', datos);
+  proyEncola('ideas/' + id, 'idea-' + id, { ...i });
+  if (iniIdeaAb === id) iniIdeaAb = null;
+  return i;
+}
+function ideaATarea(id) {
+  const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;
+  const tid = 'n' + Date.now().toString(36), titulo = String(i.primer_paso || ideaNombre(i)).trim().slice(0, 120);
+  est.notasTarea = est.notasTarea || [];
+  est.notasTarea.push({ id: tid, titulo, original: titulo, ts: Date.now(), enviada: false, min: 30, prioridad: 3, fecha: hoyKey(), hora: '', area: ideaArea(i), trabajo: false, sinFecha: false, sinHora: true, lectura: 'entendida' });
+  guardar(); enviarNotasTarea().then(() => enviarPendientes());
+  ideaCambia(id, { estado: 'convertida', estado_antes: i.estado || 'viva', convertida_en: 'tareas/' + tid, convertida_fecha: hoyKey() });
+  toast('Ya es tarea de hoy. La idea queda guardada');
+}
+function ideaAProyecto(id) {
+  const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;
+  const nombre = ideaNombre(i), usados = new Set(proyLista().map(p => p.id)); let pid = iniSlug(nombre), k = 2; const base = pid; while (usados.has(pid)) pid = base + '-' + (k++);
+  proyGuardaDoc({ id: pid, nombre, area: ideaArea(i), tipo: 'proyecto', estado: 'activo', trabajo: false, siguiente_paso: String(i.primer_paso || '').trim().slice(0, 300), porque: '', falta_saber: '', potencia: null, importancia: null, conexiones: [], ultima_vez: hoyKey(), origen: 'idea ' + id, idea: 'ideas/' + id });
+  // Aviso para la pasada de la noche: agrega la fila en Proyectos vivos del Sheet (la app no escribe en el Sheet)
+  proyEncola('bandeja/proy-' + pid, 'bandeja-proy-' + pid, { id: 'proy-' + pid, texto: `Proyecto nuevo desde una idea: ${nombre}. Agregar su fila en Proyectos vivos.`, origen: 'app', fecha: new Date().toISOString(), estado: 'nueva', destino: 'proyectos/' + pid });
+  ideaCambia(id, { estado: 'convertida', estado_antes: i.estado || 'viva', convertida_en: 'proyectos/' + pid, convertida_fecha: hoyKey() });
+  ideaProyPreg = null; proySel = pid; toast('Proyecto creado. La idea queda guardada y ligada');
+}
+function ideaCongelar(id) {
+  const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;
+  ideaCambia(id, { estado: 'congelada', estado_antes: i.estado || 'viva', congelado_fecha: hoyKey(), congelado_por: 'Luis (app)' });
+  if (typeof undoOfrece === 'function') undoOfrece('Idea congelada', () => { ideaCambia(id, { estado: i.estado_antes || 'viva' }); render(); });
+  else toast('Congelada. No se borró');
 }
 function vistaInicio() {
   const m = ahoraMin(), dia = construirDia(m), real = dia.items.filter(i => i.tipo !== 'ctx');
