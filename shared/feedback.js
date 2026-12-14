@@ -1,5 +1,6 @@
 /* Botón de comentarios (💬) para Mi día, Hungry y Temple.
    Manda tus bugs, ideas y dudas a tu cuenta de Supabase (ruta feedback/<app>/<id>) con datos técnicos automáticos,
+   y deja una copia corta en bandeja/fb-<id> (bandeja única) para que la pasada nocturna de Claude la vuelva tarea en Mi día.
    para que Claude los lea en su próxima sesión y los repare. Sin internet se guardan en el teléfono y se mandan después.
    Uso:  <script src="feedback.js" data-app="mi-dia" data-key="mi-dia.auth.v1" data-version="2026-11-23"></script>
    data-key = llave de localStorage donde la app guarda su sesión. El botón NUNCA renueva la sesión (solo la lee), así no choca con la app. */
@@ -25,10 +26,21 @@
     enviando = true;
     (function sig() {
       var it = cola[0]; if (!it) { enviando = false; pinta(); return; }
-      fetch(URL_ + '/rest/v1/docs?on_conflict=user_id,path', { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + s.at, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: u, path: 'feedback/' + it.app + '/' + it.id, data: it, updated_at: new Date().toISOString() }) })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); cola.shift(); persiste(); sig(); })
+      // 1) feedback/<app>/<id> (lo que ve tu botón 💬)  2) copia en bandeja/fb-<id>: la bandeja única que la pasada nocturna vuelve tarea en Mi día
+      var ok1 = it._fb_ok ? Promise.resolve() : guardaDoc(s, u, 'feedback/' + it.app + '/' + it.id, limpio(it)).then(function () { it._fb_ok = true; persiste(); });
+      ok1.then(function () { return guardaDoc(s, u, 'bandeja/fb-' + it.id, aBandeja(it)); })
+        .then(function () { cola.shift(); persiste(); sig(); })
         .catch(function () { enviando = false; pinta(); });
     })();
+  }
+  function limpio(it) { var o = {}; for (var k in it) if (k !== '_fb_ok') o[k] = it[k]; return o; }
+  function guardaDoc(s, u, path, data) {
+    return fetch(URL_ + '/rest/v1/docs?on_conflict=user_id,path', { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + s.at, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: u, path: path, data: data, updated_at: new Date().toISOString() }) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); });
+  }
+  var NOM = { 'mi-dia': 'Mi día', hungry: 'Hungry', temple: 'Temple' }, TIPO = { bug: 'Falla', idea: 'Idea', duda: 'Duda', bien: 'Me gustó' };
+  function aBandeja(it) {
+    return { id: 'fb-' + it.id, texto: (TIPO[it.tipo] || it.tipo || 'Nota') + ' en ' + (NOM[it.app] || it.app) + ': ' + it.texto, origen: it.app, tipo: it.tipo, fecha: it.fecha, estado: 'nueva', destino: '', ref: 'feedback/' + it.app + '/' + it.id, actualizado: new Date().toISOString() };
   }
   function mios(cb) {
     var s = sesion(); if (!s || navigator.onLine === false) return cb(null);
