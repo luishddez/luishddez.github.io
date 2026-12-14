@@ -16,6 +16,7 @@ mueve entre ellas sin conectar repositorios.
 - `main`: lo que está publicado. Solo recibe cambios ya probados.
 - `dev/mi-dia`, `dev/hungry`, `dev/temple`: donde se trabaja cada app. Cada rama solo cambia su carpeta (y `shared/`).
 - Para publicar una app: `bash scripts/publicar.sh <app>` (la mezcla en `main`, revisa y marca un punto de regreso).
+- Candado: el script no publica sin el APRUEBO de Luis para esa versión exacta. Sin él, imprime el comando con el código de la versión (`APRUEBO="APRUEBO <app> <sha>" bash scripts/publicar.sh <app>`), que solo se corre después de que Luis escriba APRUEBO. Un push directo a `main` se salta el candado, así que nunca se hace.
 - Para regresar una app a un punto anterior: `bash scripts/regresar.sh <app> <punto>` (las demás no se tocan).
 
 ## Publicación automática
