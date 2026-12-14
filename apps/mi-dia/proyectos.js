@@ -74,6 +74,7 @@ async function proyEnviar() {
     }
     if (prefs.has('proyectos')) datos.proyectos = Array.from(srv.entries()).filter(([k]) => k.startsWith('proyectos/')).map(([, v]) => v);   // solo si se leyó esa colección
     if (srv.has('inicio/orden')) datos.inicioOrden = srv.get('inicio/orden');
+    if (prefs.has('claude')) datos.deClaude = Array.from(srv.entries()).filter(([k]) => k.startsWith('claude/')).map(([, v]) => v);   // "✓ Visto" en lo que hizo Claude
     if (prefs.has('tareas')) datos.tareasLista = Array.from(srv.entries()).filter(([k]) => k.startsWith('tareas/')).map(([, v]) => proyTareaItem(v));
     safe.set('tablero-datos', datos);
     if (perdidos.length) toast(`“${perdidos[0]}”${perdidos.length > 1 ? ` y ${perdidos.length - 1} más` : ''}: se había cambiado antes en otro aparato y quedó esa versión (la más reciente)`);
