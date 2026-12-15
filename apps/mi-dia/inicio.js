@@ -70,6 +70,7 @@ function iniAccion(a, v) {
     case 'ideaProySi': ideaAProyecto(v); return true;
     case 'ideaCongelar': ideaCongelar(v); return true;
     case 'dcVisto': dcVisto(v); return true;
+    case 'dcResp': { const p = String(v).split('|'); dcResponde(p[0], p.slice(1).join('|')); return true; }
     case 'dcPleg': dcPleg = v === 'cerrar'; return true;
     case 'iniNuevoCrear': return iniCrear();
     case 'bcAbre': bcAbre = bcAbre === v ? null : v; return true;
@@ -375,22 +376,35 @@ function sinSubirHtml() {
   return `<section class="bcard" role="status" aria-label="Pendientes por subir"><div class="bc-h"><b>⏳ ${n} sin subir a tu cuenta</b> <span class="nota">Están solo en este aparato. ${motivo}</span></div><div class="acc"><button class="pri" data-a="sinSubir">${sesion ? 'Subir ahora' : 'Entrar a mi cuenta'}</button></div></section>`;
 }
 // ---------- De Claude: lo que hicieron las rutinas (riego, ideas de Muse, revisiones). Documentos claude/<id> ----------
-// Formato: { id, titulo, detalle, fuente, fecha (ISO), estado: 'nuevo' | 'visto', actualizado }. "✓ Visto" lo quita de aquí; no se borra nada.
+// Formato: { id, titulo, detalle, fuente, fecha (ISO), estado: 'nuevo' | 'visto' | 'respondida', actualizado }. "✓ Visto" lo quita de aquí; no se borra nada.
+// Aviso que pide una decisión: agrega decision: { pregunta?, opciones: [{ id, texto }] }. La tarjeta muestra un botón por opción; al tocar uno se guarda
+// respuesta: { opcion, texto, en (ISO) } y estado 'respondida' en el mismo documento (con Deshacer). Claude lo lee en su próxima revisión.
 let dcPleg = null;
 function dcLista() {
   const m = new Map(); (datos.deClaude || []).forEach(x => { if (x && x.id) m.set(x.id, x); });
   proyPend().filter(x => x.path && x.path.startsWith('claude/')).forEach(x => m.set(x.data.id, x.data));
-  return Array.from(m.values()).filter(x => x.titulo && !['visto', 'archivado'].includes(x.estado)).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+  return Array.from(m.values()).filter(x => x.titulo && !['visto', 'archivado', 'respondida'].includes(x.estado)).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
 }
 function dcVisto(id) {
   const x = (datos.deClaude || []).find(y => y && y.id === id); if (!x) return;
   proyEncola('claude/' + id, 'claude-' + id, { ...x, estado: 'visto', visto_en: new Date().toISOString() });
   toast('Listo, ya lo viste');
 }
+function dcResponde(id, op) {
+  const x = (datos.deClaude || []).find(y => y && y.id === id) || dcLista().find(y => y.id === id); if (!x || !x.decision || x.respuesta) return;
+  const o = (x.decision.opciones || []).find(p => p && p.id === op); if (!o) return;
+  const antes = { ...x };
+  proyEncola('claude/' + id, 'claude-' + id, { ...x, estado: 'respondida', respuesta: { opcion: o.id, texto: o.texto, en: new Date().toISOString() } });
+  toast('Listo: ' + o.texto);
+  undoOfrece('Respondiste: ' + o.texto, async () => { const a = { ...antes }; delete a.respuesta; proyEncola('claude/' + id, 'claude-' + id, a); });
+}
 function dcHtml() {
   const l = dcLista(); if (!l.length) return '';
   const cuando = f => { const d = new Date(f); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }); };
-  const una = x => `<div class="bc-n"><div class="bc-t">${esc(x.titulo)}</div>${x.detalle ? `<div class="nota dc-d">${esc(String(x.detalle).slice(0, 400))}</div>` : ''}<div class="bc-r"><span class="nota">${esc(x.fuente || 'Claude')}${x.fecha ? ' · ' + esc(cuando(x.fecha)) : ''}</span><button type="button" class="pfil" data-a="dcVisto" data-v="${esc(x.id)}">✓ Visto</button></div></div>`;
+  const dcBotones = x => (x.decision && Array.isArray(x.decision.opciones) && x.decision.opciones.length && !x.respuesta)
+    ? x.decision.opciones.map((o, i) => `<button type="button" class="pfil${i === 0 ? ' pri' : ''}" data-a="dcResp" data-v="${esc(x.id)}|${esc(o.id)}">${esc(o.texto)}</button>`).join('')
+    : `<button type="button" class="pfil" data-a="dcVisto" data-v="${esc(x.id)}">✓ Visto</button>`;
+  const una = x => `<div class="bc-n"><div class="bc-t">${esc(x.titulo)}</div>${x.decision && x.decision.pregunta ? `<div class="dc-q"><b>${esc(x.decision.pregunta)}</b></div>` : ''}${x.detalle ? `<div class="nota dc-d">${esc(String(x.detalle).slice(0, 400))}</div>` : ''}<div class="bc-r"><span class="nota">${esc(x.fuente || 'Claude')}${x.fecha ? ' · ' + esc(cuando(x.fecha)) : ''}</span>${dcBotones(x)}</div></div>`;
   const abierta = dcPleg === null ? true : dcPleg === false;
   const tit = `🤖 De Claude · ${l.length} ${l.length > 1 ? 'cosas nuevas' : 'cosa nueva'}`;
   if (!abierta) return `<section class="bcard" aria-label="De Claude"><button type="button" class="bc-sum" data-a="dcPleg" data-v="abrir" aria-expanded="false"><b>${tit}</b><span class="nota">Ver ▾</span></button></section>`;
@@ -485,7 +499,7 @@ function vistaInicio() {
   };
   const fk = proyCola(m).trab ? 'trabajo' : 'proyectos';   // la sección del foco: es la que arranca abierta en celular
   const cols = {
-    trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto).concat(tarT), 'Sin proyectos ni tareas de trabajo.', res.trabajo, fk),
+    trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto).concat(tarT), 'Sin proyectos ni tareas de trabajo.', res.trabajo, fk).replace(/<\/section>$/, (typeof CitasOtras !== 'undefined' ? CitasOtras.html() : '') + '</section>'),
     proyectos: () => iniColumna('proyectos', 'Proyectos', '🚀', 'var(--k-rut)', proy.map(iniTarjetaProyecto), 'Sin proyectos activos.', res.proyectos, fk),
     personal: () => iniColumna('personal', 'Personal y rutina', '🌿', 'var(--now)', per, 'Nada más por hoy.', res.personal, fk),
     ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea).concat(ideasN.map(iniTarjetaIdeaN)), 'Sin ideas por elegir.', res.ideas, fk)
