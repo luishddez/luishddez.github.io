@@ -375,6 +375,18 @@ function proyAccion(a, v) {
       proyEncola('tareas/' + v, 'tarea-' + v, { ...t.raw, estado: 'hecho' }, { soloEstado: true });
       celebrar('¡Listo! Una menos.', false); return true;
     }
+    case 'calListo': {   // ✓ Listo en una tarjeta de agenda o Calendar que es una tarea: la cierra, muestra el siguiente paso del proyecto y, si no hay, pregunta "¿Qué sigue?"
+      const t = proyTareasLista().find(x => x.id === v); if (!t) { toast('No encontré esa tarea en tu cuenta'); return true; }
+      const norm = x => String(x || '').trim().toLowerCase(), p = t.proyecto ? proyPorId(t.proyecto) : null;
+      est.hechos[v] = true; if (est.cerradas) est.cerradas[v] = hoyKey();
+      if (p && norm(p.siguiente_paso) === norm(t.titulo)) { proyAccion('pasoListo', p.id); if (typeof iniSigue !== 'undefined' && iniSigue === p.id) vistaSel = 'ini'; return true; }
+      proyEncola('tareas/' + v, 'tarea-' + v, { ...t.raw, estado: 'hecho' }, { soloEstado: true });
+      if (!p) { celebrar('¡Listo! Una menos.', false); return true; }
+      let paso = String(p.siguiente_paso || '').trim();
+      if (!paso) { const sig = proyTareasDe(p.id).find(x => x.id !== v && ['pendiente', 'luego'].includes(x.estado)); if (sig) { paso = sig.titulo; proyGuardaDoc({ ...p, siguiente_paso: paso, ultima_vez: hoyKey() }); } }
+      if (!paso && typeof iniSigue !== 'undefined') { iniSigue = p.id; vistaSel = 'ini'; }
+      celebrar(paso ? `¡Listo! En ${p.nombre} sigue: ${paso}` : `¡Listo! ${p.nombre} se quedó sin siguiente paso. Escríbelo en su tarjeta.`, false); return true;
+    }
     case 'pasoListo': {
       est.proyHechos = est.proyHechos || {}; est.proyHechos[v] = Date.now();
       // Se guarda en tu cuenta: el paso queda como "último paso hecho", el siguiente queda vacío y hoy cuenta como la última vez que tocaste el proyecto
