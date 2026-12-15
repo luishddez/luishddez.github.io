@@ -98,7 +98,7 @@ function bcAccion(a, id, x) {
 // Tareas pendientes que no caben hoy (sin hora): siempre a la vista arriba de las columnas, con ✓ Listo y ✎ Editar. Nada queda sin poder marcarse.
 function sinHoraHtml(dia, plegado) {
   const l = (dia.sinHora || []).concat(dia.pospuestas || []).filter(t => !est.hechos[t.id]); if (!l.length) return '';
-  const una = t => `<div class="bc-n sh"><div class="bc-t">${esc(t.titulo)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r"><button type="button" class="icd-ok" data-a="ok" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>${String(t.id).startsWith('x') ? '' : `<button type="button" class="pfil" data-a="editarT" data-v="${esc(t.id)}">✎ Editar</button>`}</div></div>`;
+  const una = t => `<div class="bc-n sh"><div class="bc-t">${esc(t.titulo)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r">${accTarea(t)}</div></div>`;
   const cuerpo = `${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}`;
   if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
   return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
@@ -470,9 +470,9 @@ function vistaInicio() {
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const esT = i => i.tipo === 'tarea' && !!i.trabajo;   // una tarea marcada "es de MegaGen" va a la columna Trabajo (y sigue saliendo en Hoy)
   const tarT = rut.filter(i => esT(i) && !hecho(i) && i.fin > m).concat(real.filter(i => i.tipo === 'cal' && i.trabajo && i.fin > m)).sort((a, b) => a.ini - b.ini)
-    .map(i => i.tipo === 'cal' ? `<div class="icd per"><span class="icd-x">📅 ${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${btnListoCal(i.titulo, i.fecha, i.tareaId)}</div>` : `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>`);
+    .map(i => i.tipo === 'cal' ? `<div class="icd per"><span class="icd-x">📅 ${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${btnListoCal(i.titulo, i.fecha, i.tareaId)}</div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${accTarea(i)}</div>`);
   const per = rut.filter(i => !esT(i) && !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
-    .map(i => (i.tipo === 'tarea' && !String(i.id).startsWith('x')) ? `<div class="icd per"><button type="button" class="icd-x icd-ed" data-a="editarT" data-v="${esc(i.id)}">${esc(i.titulo)} ✎</button><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span><button type="button" class="icd-ok" data-a="ok" data-v="${esc(i.id)}" aria-label="Marcar como hecha: ${esc(i.titulo)}">✓ Listo</button></div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
+    .map(i => i.tipo === 'tarea' ? `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${accTarea(i)}</div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
   // Línea de comida de hoy tomada de resumen/hungry (solo lectura). Si es de ayer, lo dice y no cuenta.
   { const H = datos.temple && datos.temple.hres, hoyS = hoyKey();
     if (H && Number(H.actualizado) > 0) {
