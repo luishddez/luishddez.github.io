@@ -470,7 +470,8 @@ function accTarea(t, o) {
     ? `<button type="button" class="tacc-re" data-a="tListo" data-v="${esc(id)}" aria-label="Reabrir: ${tit}">↩ Reabrir</button>`
     : `<button type="button" class="${o.pri ? 'pri' : 'icd-ok'} tacc-ok" data-a="tListo" data-v="${esc(id)}" aria-label="Marcar como hecha: ${tit}">✓ Listo</button>`;
   const ed = tareaEditable(id) ? `<button type="button" class="tacc-ed" data-a="editarT" data-v="${esc(id)}" aria-label="Editar: ${tit}">✎ Editar</button>` : '';
-  return `<span class="tacc">${ok}${ed}${o.extra || ''}</span>`;
+  const es = (!tareaHecha(id) && ed && typeof esperaAccion === 'function') ? `<button type="button" class="tacc-es" data-a="tEspera" data-v="${esc(id)}" aria-label="Esperando respuesta de alguien: ${tit}">⏳ Esperando</button>` : '';
+  return `<span class="tacc">${ok}${ed}${es}${o.extra || ''}</span>`;
 }
 const btnsTarea = t => `<div class="acc">${accTarea(t, { pri: true })}</div>`;
 // ✓ Listo en tarjetas de agenda o Calendar que son una tarea de tu cuenta (mismo título y día, o el id de la tarea): la cierra y muestra qué sigue en su proyecto
@@ -1003,7 +1004,7 @@ function accionBase(a, v, el, ev) {
     case 'papRecupera': papeleraRecupera(v); return;
     case 'papVacia': papeleraVacia(); return;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
-    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
+    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
   }
   render();
 }
