@@ -485,7 +485,7 @@ function vistaInicio() {
   };
   const fk = proyCola(m).trab ? 'trabajo' : 'proyectos';   // la sección del foco: es la que arranca abierta en celular
   const cols = {
-    trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto).concat(tarT), 'Sin proyectos ni tareas de trabajo.', res.trabajo, fk),
+    trabajo: () => iniColumna('trabajo', 'Trabajo', '💼', 'var(--cal)', trab.map(iniTarjetaProyecto).concat(tarT), 'Sin proyectos ni tareas de trabajo.', res.trabajo, fk).replace(/<\/section>$/, (typeof CitasOtras !== 'undefined' ? CitasOtras.html() : '') + '</section>'),
     proyectos: () => iniColumna('proyectos', 'Proyectos', '🚀', 'var(--k-rut)', proy.map(iniTarjetaProyecto), 'Sin proyectos activos.', res.proyectos, fk),
     personal: () => iniColumna('personal', 'Personal y rutina', '🌿', 'var(--now)', per, 'Nada más por hoy.', res.personal, fk),
     ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea).concat(ideasN.map(iniTarjetaIdeaN)), 'Sin ideas por elegir.', res.ideas, fk)
