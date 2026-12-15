@@ -991,7 +991,7 @@ function accionBase(a, v, el, ev) {
     case 'papRecupera': papeleraRecupera(v); return;
     case 'papVacia': papeleraVacia(); return;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
-    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
+    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
   }
   render();
 }
@@ -1526,7 +1526,11 @@ async function desdeSupabase() {
   else { try { cal = await csv(g.calendario); } catch (e) { cal = calC.length ? calC : null; } }
   if (cal && cal === calC) { const k = e => normFecha(e.fecha) + ' ' + (e.inicio || ''); cal = calC.slice().sort((a, b) => k(a).localeCompare(k(b))); }
   if (cal) { const tdoc = diaD.find(x => x && x.id === 'trabajo'); cal = cal.map(e => ({ ...e, trabajo: calEsTrabajo(e, tdoc) })); }   // reuniones de trabajo: van a la columna Trabajo
+  let otras = null;
+  if (cal && typeof CitasOtras !== 'undefined') { const sp = CitasOtras.separar(cal, diaD); cal = sp.visibles; otras = sp.otras; }   // citas que no creó Luis: al apartado "Citas de otros" (citas-otros.js)
   const d = armar(tar, cal || [], plan, compras, cal ? null : (datos.calendario || []), tpl);
+  d.citasOtras = otras || datos.citasOtras || [];
+  d.citasVoy = typeof CitasOtras !== 'undefined' ? CitasOtras.voyEfectivo(diaD) : (datos.citasVoy || []);
   d.ideas = ideasD || datos.ideas || [];   // ideas/ (las fichas de Muse y las semillas): columna Ideas del Inicio
   d.deClaude = claudeD || datos.deClaude || [];   // claude/: lo que hicieron las rutinas de Claude, para verlo en el Inicio
   d.proyectos = proyD || datos.proyectos || [];   // si falla la lectura, se conserva lo último guardado (nunca rompe tareas ni calendario)
