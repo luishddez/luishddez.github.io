@@ -510,6 +510,7 @@ function vistaInicio() {
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
+  h += (typeof Esperando !== 'undefined' ? Esperando.html() : '');   // tareas donde ya hiciste tu parte y espera la respuesta de alguien
   const nArch = proyLista().filter(p => p.estado === 'archivado').length;
   const nPar = iniParados().length;
   h += `<div class="iarch">${nPar ? `<button data-a="iniPar" aria-expanded="${iniParAb}">⏳ Parados (${nPar})</button> ` : ''}<button data-a="iniArch" aria-expanded="${iniArchAb}">🗄 Archivados (${nArch})</button></div>`;
