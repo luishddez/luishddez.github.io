@@ -459,7 +459,20 @@ function construirDia(m, fecha, esHoy, extras) {
 // ---------- vistas ----------
 const hecho = i => !!est.hechos[i.id];
 // Botones de una tarea que no cabe en el día (no tiene hora): marcarla hecha y editarla
-const btnsTarea = t => `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(t.id)}">✓ Listo</button>${String(t.id).startsWith('x') ? '' : `<button data-a="editarT" data-v="${esc(t.id)}">✎ Editar</button>`}</div>`;
+// Tarjeta única de tarea (2026-12-15): TODAS las tareas usan los mismos botones, en el mismo orden, en cualquier lugar (Hoy, agenda, Ahora, Inicio, proyecto, Calendar):
+// ✓ Listo (o ↩ Reabrir si ya está hecha) y ✎ Editar. Un solo ✓ Listo para todo: cierra la tarea en tu cuenta, muestra qué sigue en su proyecto y se puede deshacer.
+const tareaCuenta = id => (typeof proyTareasLista === 'function') ? proyTareasLista().find(x => x.id === id) || null : null;
+const tareaHecha = id => !!est.hechos[id] || (() => { const t = tareaCuenta(id); return !!(t && ['hecho', 'prueba'].includes(t.estado)); })();
+const tareaEditable = id => !String(id).startsWith('x') && tareasConLocales().some(x => x.id === id);
+function accTarea(t, o) {
+  o = o || {}; const id = String(t.id), tit = esc(t.titulo || '');
+  const ok = tareaHecha(id)
+    ? `<button type="button" class="tacc-re" data-a="tListo" data-v="${esc(id)}" aria-label="Reabrir: ${tit}">↩ Reabrir</button>`
+    : `<button type="button" class="${o.pri ? 'pri' : 'icd-ok'} tacc-ok" data-a="tListo" data-v="${esc(id)}" aria-label="Marcar como hecha: ${tit}">✓ Listo</button>`;
+  const ed = tareaEditable(id) ? `<button type="button" class="tacc-ed" data-a="editarT" data-v="${esc(id)}" aria-label="Editar: ${tit}">✎ Editar</button>` : '';
+  return `<span class="tacc">${ok}${ed}${o.extra || ''}</span>`;
+}
+const btnsTarea = t => `<div class="acc">${accTarea(t, { pri: true })}</div>`;
 // ✓ Listo en tarjetas de agenda o Calendar que son una tarea de tu cuenta (mismo título y día, o el id de la tarea): la cierra y muestra qué sigue en su proyecto
 const normTit = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 function tareaDeCal(titulo, fecha, id) {
@@ -472,10 +485,9 @@ function tareaDeCal(titulo, fecha, id) {
 function btnListoCal(titulo, fecha, id, clase) {
   const t = tareaDeCal(titulo, fecha, id); if (!t) return '';
   if (['hecho', 'prueba'].includes(t.estado)) return ' <span class="nota cal-hecha">✓ Hecha</span>';
-  return ` <button type="button" class="${clase || 'icd-ok'} cal-listo" data-a="calListo" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>`;
+  return ` <button type="button" class="${clase || 'icd-ok'} cal-listo" data-a="tListo" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>`;
 }
-const listoDeItem = (i, fecha) => i.tipo === 'cal' ? btnListoCal(i.titulo, fecha || i.fecha, i.tareaId)
-  : (i.tipo === 'tarea' && !String(i.id).startsWith('x') && !hecho(i) && typeof proyTareasLista === 'function' && proyTareasLista().some(t => t.id === i.id && !['hecho', 'prueba', 'archivada'].includes(t.estado))) ? btnListoCal(i.titulo, fecha, i.id) : '';
+const listoDeItem = (i, fecha) => i.tipo === 'cal' ? btnListoCal(i.titulo, fecha || i.fecha, i.tareaId) : i.tipo === 'tarea' ? ' ' + accTarea(i) : '';
 const PRIO = { cal: 0, base: 1, tarea: 3 };
 
 let fraseAbierta = false;
@@ -579,7 +591,7 @@ function heroAhora(a, futuros, m, esencialListo) {
     tiempo = `${fmt(a.ini)}–${fmt(a.fin)} · quedan ${dur(resta)}`;
   }
   const accCal = a.tipo === 'cal' ? btnListoCal(a.titulo, a.fecha, a.tareaId, 'pri') : '';
-  const acc = a.tipo === 'cal' ? (accCal ? `<div class="acc">${accCal}</div>` : '') : `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(a.id)}">✓ Listo</button></div>`;
+  const acc = a.tipo === 'cal' ? (accCal ? `<div class="acc">${accCal}</div>` : '') : a.tipo === 'tarea' ? btnsTarea(a) : `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(a.id)}">✓ Listo</button></div>`;
   return `<section class="hero ${cls}"><div class="cab"><div class="ico k-${cat(a)}">${emoDe(a)}</div><div><div class="etq">${etq}</div><h2>${esc(a.titulo)}</h2></div></div><div class="hora">${tiempo}</div>${barra}${chipsFac(facDe(a))}${a.id === 'super' ? `<div class="card" style="margin:10px 0 0">${comprasHtml()}</div>` : ''}${acc}</section>`;
 }
 
@@ -741,7 +753,7 @@ function vistaPlan() {
   if (editT && editT.id === sel) { /* el editor se pinta aparte (#editOv) */ }
   else if (sel) {
     const it = its.find(i => i.id === sel);
-    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo === 'cal' ? btnListoCal(it.titulo, it.fecha, it.tareaId, 'pri') : ''}${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Sacar de este día'}</button></div></div></div>`;
+    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo === 'cal' ? btnListoCal(it.titulo, it.fecha, it.tareaId, 'pri') : ''}${it.tipo === 'tarea' ? accTarea(it, { pri: true }) : it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Sacar de este día'}</button></div></div></div>`;
   }
   return h;
 }
@@ -1017,8 +1029,26 @@ function undoRestauraDia(txt, fecha) {
   s.mov = o.mov || {}; s.oculto = o.oculto || {}; s.tocado = o.tocado || {}; s.congelado = !!o.congelado;
   est.extra = o.extra || []; est.hechos = o.hechos || {}; est.cerradas = o.cerradas || {};
 }
+// El único ✓ Listo de una tarea. Si es de tu cuenta: la marca hecha, la guarda, muestra qué sigue en su proyecto y ofrece Deshacer (regresa la tarea y su proyecto como estaban).
+// Si ya estaba hecha, la reabre. Si solo vive en este aparato, usa el ✓ Listo de siempre.
+function tListo(v) {
+  const t = tareaCuenta(v);
+  if (!t) return accion('ok', v);
+  const p = t.proyecto && typeof proyPorId === 'function' ? proyPorId(t.proyecto) : null;
+  const pAntes = p ? JSON.parse(JSON.stringify(p)) : null, rawAntes = { ...t.raw }, estAntes = t.estado;
+  const reabre = () => {
+    delete est.hechos[v]; if (est.cerradas) delete est.cerradas[v];
+    proyEncola('tareas/' + v, 'tarea-' + v, { ...rawAntes, estado: ['hecho', 'prueba'].includes(estAntes) ? 'pendiente' : estAntes }, { soloEstado: true });
+  };
+  if (tareaHecha(v)) { reabre(); toast('Reabierta'); render(); return; }
+  proyAccion('calListo', v);
+  try { ojoAnimo('feliz', 1800); } catch (_) { }
+  undoOfrece('Marcada como lista', () => { reabre(); if (pAntes) proyGuardaDoc(pAntes); if (est.proyHechos && pAntes) delete est.proyHechos[pAntes.id]; });
+  render();
+}
 const UNDO_DIA = { quitar: 'Quitada de este día', traer: 'De vuelta en tu día', reiniciaPlan: 'Todo en automático', auto: 'Horario automático' };
 function accion(a, v, el, ev) {
+  if (a === 'tListo' || a === 'calListo' || a === 'tarHecha') return tListo(v);
   if (a === 'ok') { const antes = !!est.hechos[v], r = accionBase(a, v, el, ev); if (!antes) { try { ojoAnimo('feliz', 1800); } catch (_) { } } undoOfrece(antes ? 'Reabierta' : 'Marcada como lista', () => accionBase('ok', v)); return r; }
   if (UNDO_DIA[a]) { const f = planFecha, snap = undoSnapDia(), r = accionBase(a, v, el, ev); undoOfrece(UNDO_DIA[a], () => undoRestauraDia(snap, f)); return r; }
   if (a === 'editGuardar' && editT) {
