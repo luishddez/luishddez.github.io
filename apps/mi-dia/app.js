@@ -360,7 +360,7 @@ function construirDia(m, fecha, esHoy, extras) {
   (datos.calendario || []).filter(e => esHoy ? (!e.fecha || e.fecha === fecha) : e.fecha === fecha).forEach(e => {
     if (e.todoDia || !e.inicio || !e.fin) { if (!(datos.tareas || []).some(t => t.titulo === e.titulo && t.fecha === fecha)) todoDia.push(e.titulo); return; }   // si ya es una tarea de ese día, no se repite
     const a = toMin(e.inicio), b = toMin(e.fin);
-    items.push({ ini: a, fin: b, titulo: e.titulo, tipo: 'cal', id: 'cal-' + e.titulo + a, trabajo: !!e.trabajo });
+    items.push({ ini: a, fin: b, titulo: e.titulo, tipo: 'cal', id: 'cal-' + e.titulo + a, trabajo: !!e.trabajo, fecha, tareaId: e.tarea || '' });
     ocupados.push([a, b]);
   });
   // Actividades que Luis agregó a mano a este día (horario fijo)
@@ -460,6 +460,22 @@ function construirDia(m, fecha, esHoy, extras) {
 const hecho = i => !!est.hechos[i.id];
 // Botones de una tarea que no cabe en el día (no tiene hora): marcarla hecha y editarla
 const btnsTarea = t => `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(t.id)}">✓ Listo</button>${String(t.id).startsWith('x') ? '' : `<button data-a="editarT" data-v="${esc(t.id)}">✎ Editar</button>`}</div>`;
+// ✓ Listo en tarjetas de agenda o Calendar que son una tarea de tu cuenta (mismo título y día, o el id de la tarea): la cierra y muestra qué sigue en su proyecto
+const normTit = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function tareaDeCal(titulo, fecha, id) {
+  if (typeof proyTareasLista !== 'function') return null;
+  const l = proyTareasLista().filter(t => t.estado !== 'archivada');
+  if (id) { const t = l.find(x => x.id === id); if (t) return t; }
+  const n = normTit(titulo), f = fecha || hoyKey(), igual = l.filter(t => normTit(t.titulo) === n && (!t.raw || !t.raw.fecha || t.raw.fecha === f));
+  return igual.find(t => !['hecho', 'prueba'].includes(t.estado)) || igual[0] || null;
+}
+function btnListoCal(titulo, fecha, id, clase) {
+  const t = tareaDeCal(titulo, fecha, id); if (!t) return '';
+  if (['hecho', 'prueba'].includes(t.estado)) return ' <span class="nota cal-hecha">✓ Hecha</span>';
+  return ` <button type="button" class="${clase || 'icd-ok'} cal-listo" data-a="calListo" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>`;
+}
+const listoDeItem = (i, fecha) => i.tipo === 'cal' ? btnListoCal(i.titulo, fecha || i.fecha, i.tareaId)
+  : (i.tipo === 'tarea' && !String(i.id).startsWith('x') && !hecho(i) && typeof proyTareasLista === 'function' && proyTareasLista().some(t => t.id === i.id && !['hecho', 'prueba', 'archivada'].includes(t.estado))) ? btnListoCal(i.titulo, fecha, i.id) : '';
 const PRIO = { cal: 0, base: 1, tarea: 3 };
 
 let fraseAbierta = false;
@@ -490,7 +506,7 @@ function vistaHoy() {
   // frase: dos líneas; al tocarla se abre con su autor
   const f = fraseDelDia();
   cola += `<div class="frase${fraseAbierta ? ' open' : ''}" data-a="frase"><q>${esc(f.t)}</q><small>${esc(f.a)}</small></div>`;
-  if (dia.todoDia.length) top += `<div class="nota" style="margin:0 0 8px">📅 Hoy, todo el día: ${dia.todoDia.map(esc).join(' · ')}</div>`;
+  if (dia.todoDia.length) top += `<div class="nota" style="margin:0 0 8px">📅 Hoy, todo el día: ${dia.todoDia.map(t => esc(t) + btnListoCal(t, dia.fecha)).join(' · ')}</div>`;
 
   // notas que ya escribiste y que Claude todavía no acomoda (se ocultan a las 48 h o con "Limpiar")
   const camino = (est.inbox || []).filter(n => !/^(✅|↩️|Cambios al día)/.test(n.t) && Date.now() - new Date(n.ts).getTime() < 48 * 3600000);
@@ -534,12 +550,12 @@ function tarjetaDia(dia, m, resumen) {
   return `<button class="dia-card" data-a="plan" aria-label="Ver y replantear mi día"><div class="dc-strip">${seg}${emoComida(its)}<b class="dc-now" style="left:${ahoraL}%"></b></div><div class="dc-r"><span>${resumen}</span><span class="dc-go">Replantear ›</span></div></button>`;
 }
 
-function fila(i, esencialListo) {
+function fila(i, esencialListo, fecha) {
   const opcional = i.opcional || (esencialListo && i.tipo === 'tarea' && !i.esencial);
   // Sin etiquetas de texto: el color y el ícono dicen el tipo; "opcional" se atenúa; la hora y la duración van pequeñas arriba
   const sr = i.tipo === 'cal' ? 'Calendario. ' : i.esencial ? 'Esencial. ' : '';
   const dd = i.tipo === 'tarea' ? ` · ${dur(i.min)}${i.deHoy ? ' · ↪ de hoy' : ''}` : '';
-  return `<div class="it k-${cat(i)}${opcional ? ' opc' : ''}"><div class="e" aria-hidden="true">${emoDe(i)}</div><div class="t"><span class="h">${fmt(i.ini)}–${fmt(i.fin)}${dd}</span><span class="sr">${sr}${opcional ? 'Opcional. ' : ''}</span>${esc(i.titulo)}${facDe(i).length ? ' <span class="fi" aria-label="Tiene facilitador">💡</span>' : ''}</div></div>`;
+  return `<div class="it k-${cat(i)}${opcional ? ' opc' : ''}"><div class="e" aria-hidden="true">${emoDe(i)}</div><div class="t"><span class="h">${fmt(i.ini)}–${fmt(i.fin)}${dd}</span><span class="sr">${sr}${opcional ? 'Opcional. ' : ''}</span>${esc(i.titulo)}${facDe(i).length ? ' <span class="fi" aria-label="Tiene facilitador">💡</span>' : ''}</div>${listoDeItem(i, fecha)}</div>`;
 }
 
 function heroAhora(a, futuros, m, esencialListo) {
@@ -562,7 +578,8 @@ function heroAhora(a, futuros, m, esencialListo) {
     barra = `<div class="bar" role="img" aria-label="Tiempo del bloque"><i style="width:${Math.max(0, Math.min(100, (m - a.ini) / (a.fin - a.ini) * 100))}%"></i></div>`;
     tiempo = `${fmt(a.ini)}–${fmt(a.fin)} · quedan ${dur(resta)}`;
   }
-  const acc = a.tipo === 'cal' ? '' : `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(a.id)}">✓ Listo</button></div>`;
+  const accCal = a.tipo === 'cal' ? btnListoCal(a.titulo, a.fecha, a.tareaId, 'pri') : '';
+  const acc = a.tipo === 'cal' ? (accCal ? `<div class="acc">${accCal}</div>` : '') : `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(a.id)}">✓ Listo</button></div>`;
   return `<section class="hero ${cls}"><div class="cab"><div class="ico k-${cat(a)}">${emoDe(a)}</div><div><div class="etq">${etq}</div><h2>${esc(a.titulo)}</h2></div></div><div class="hora">${tiempo}</div>${barra}${chipsFac(facDe(a))}${a.id === 'super' ? `<div class="card" style="margin:10px 0 0">${comprasHtml()}</div>` : ''}${acc}</section>`;
 }
 
@@ -604,11 +621,11 @@ function vistaDia(fecha) {
   let top = '';
   top += `<div class="dia2-t"><h2>${esc(nombreDia(fecha))}</h2><span class="dia2-chip">${esc(rel)}${dia.modo === 'finde' ? ' · fin de semana' : (MODOS[dia.modo] ? ' · ' + esc(MODOS[dia.modo]) : '')}</span></div>`;
   let rail = `<div class="dia2-res">${tira(its, esHoy)}<div class="dia2-cifras"><div><b>${nCal}</b><span>📅 en Calendar</span></div><div><b>${nTar}</b><span>🎯 tareas</span></div><div><b>${dur(carga)}</b><span>⏱ de tareas</span></div></div><button class="ghost" data-a="planDia" data-v="${fecha}">🗓 Replantear o agregar</button></div>`;
-  if (dia.todoDia.length) rail += `<div class="nota dia2-nota">📅 Todo el día: ${dia.todoDia.map(esc).join(' · ')}</div>`;
+  if (dia.todoDia.length) rail += `<div class="nota dia2-nota">📅 Todo el día: ${dia.todoDia.map(t => esc(t) + btnListoCal(t, fecha)).join(' · ')}</div>`;
   if (!nCal && !dia.todoDia.length) rail += `<div class="nota dia2-nota">No hay nada agendado en Calendar para este día.</div>`;
   if (dia.sinHora.length) rail += `<div class="mini">No caben · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
   if (!esHoy && sinFecha) rail += `<div class="nota dia2-nota">Hay ${sinFecha} pendiente(s) sin fecha: entran al día cuando les toca.</div>`;
-  const main = (its.length ? `<div class="mini dia2-h">Agenda · ${its.length}</div>` : '') + its.map(i => fila(i, false)).join('') || '<div class="empty">Nada en la agenda de este día.</div>';
+  const main = (its.length ? `<div class="mini dia2-h">Agenda · ${its.length}</div>` : '') + its.map(i => fila(i, false, fecha)).join('') || '<div class="empty">Nada en la agenda de este día.</div>';
   return `<div class="dia2"><div class="dia2-top">${top}</div><div class="dia2-rail">${rail}</div><div class="dia2-main">${main}</div></div>`;
 }
 // Semana: escritorio = siete columnas (una por día, con lo que hay en cada una); celular = una tarjeta por día. Tocar un día lo abre.
@@ -724,7 +741,7 @@ function vistaPlan() {
   if (editT && editT.id === sel) { /* el editor se pinta aparte (#editOv) */ }
   else if (sel) {
     const it = its.find(i => i.id === sel);
-    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Sacar de este día'}</button></div></div></div>`;
+    if (it) h += `<div class="selbar"><div class="in"><div><b>${emoDe(it)} ${esc(it.titulo)}</b> · a las ${fmt(it.ini)}</div><div class="row" style="margin-top:8px;align-items:center"><input type="time" data-a="horaExacta" value="${fmt(it.ini)}" aria-label="Hora exacta">${it.tipo === 'cal' ? btnListoCal(it.titulo, it.fecha, it.tareaId, 'pri') : ''}${it.tipo !== 'cal' && it.tipo !== 'ctx' ? `<button data-a="ok" data-v="${esc(it.id)}" class="pri">${hecho(it) ? '↩ Reabrir' : '✓ Listo'}</button>` : ''}<button data-a="cancelSel">Cerrar</button>${s.tocado[it.id] ? `<button data-a="auto" data-v="${esc(it.id)}">Horario automático</button>` : ''}${it.tipo === 'tarea' && !String(it.id).startsWith('x') ? `<button data-a="editarT" data-v="${esc(it.id)}">✎ Editar</button>` : ''}<button data-a="quitar" data-v="${esc(it.id)}">${String(it.id).startsWith('x') ? 'Eliminar' : 'Sacar de este día'}</button></div></div></div>`;
   }
   return h;
 }
