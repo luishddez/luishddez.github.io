@@ -50,6 +50,7 @@ function iniAccion(a, v) {
     case 'iniArch': iniArchAb = !iniArchAb; if (iniArchAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniParAb = false; } return true;
     case 'iniPar': iniParAb = !iniParAb; if (iniParAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; } return true;
     case 'ideaDescongelar': ideaDescongelar(v); return true;
+    case 'ideaEstrella': ideaEstrella(v); return true;
     case 'iniMantener': iniMantener(v); return true;
     case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
@@ -415,16 +416,30 @@ function dcHtml() {
 // ---------- Ideas (ideas/<id>): las fichas de Muse y las semillas. Nunca se borran: las que vencen se congelan ----------
 let iniIdeaAb = null;   // idea abierta (muestra su primer paso)
 const iniIdeasVivas = () => (datos.ideas || []).filter(i => i && i.id && i.titulo && !['congelada', 'convertida'].includes(i.estado)).sort((a, b) => String(a.vence || '9999').localeCompare(String(b.vence || '9999')) || String(b.fecha || '').localeCompare(String(a.fecha || '')));
+// Nombre corto: lo que va antes de ":" o "(" ; si no hay, las primeras palabras (sin partir una palabra a la mitad)
+function ideaCorto(i) {
+  const t = String(i.titulo || '').replace(/…$/, '').trim(), c = t.split(/[:(«]/)[0].trim();
+  const b = c.length >= 4 ? c : t; if (b.length <= 55) return b;
+  const cut = b.slice(0, 55), sp = cut.lastIndexOf(' '); return (sp > 25 ? cut.slice(0, sp) : cut) + '…';
+}
+const ideaDias = f => { if (!f) return null; const [y, m, d] = String(f).split('-').map(Number); if (!y) return null; const h = hoyKey().split('-').map(Number); return Math.round((new Date(y, m - 1, d) - new Date(h[0], h[1] - 1, h[2])) / 864e5); };
+const ideaAviso = i => { const d = ideaDias(i.vence); return d !== null && d <= 7 ? (d <= 0 ? 'se congela hoy' : d === 1 ? 'se congela mañana' : 'se congela en ' + d + ' días') : ''; };
 function iniTarjetaIdeaN(i) {
-  const ab = iniIdeaAb === i.id, niv = i.nivel ? esc(i.nivel) : 'idea';
-  const extra = ab ? `<span class="nota iid-x">${i.primer_paso ? 'Primer paso: ' + esc(i.primer_paso) : 'Sin primer paso todavía'}${Array.isArray(i.etiquetas) && i.etiquetas.length ? ' · ' + i.etiquetas.map(esc).join(', ') : ''}${i.vence ? ' · se congela el ' + esc(i.vence) : ''}</span>` : '';
-  const btn = `<button class="iidea iidea-n" data-a="iniIdea" data-v="${esc(i.id)}" aria-expanded="${ab}"><span>${esc(i.titulo)}${extra}</span><span class="ibadge">${niv}</span></button>`;
-  if (!ab) return btn;
+  const ab = iniIdeaAb === i.id, st = !!i.importante, corto = ideaCorto(i), av = ideaAviso(i);
+  const tags = (Array.isArray(i.etiquetas) ? i.etiquetas : []).filter(x => x !== 'aprendizaje' && x !== 'catalogo').slice(0, 3).map(x => '<span class="iid-tag">' + esc(String(x).replace(/-/g, ' ')) + '</span>').join('');
+  const largo = ab && corto.replace(/…$/, '') !== String(i.titulo || '').trim() ? `<span class="iid-full">${esc(i.titulo)}</span>` : '';
+  const btn = `<div class="iid-r"><button type="button" class="iidea iidea-n" data-a="iniIdea" data-v="${esc(i.id)}" aria-expanded="${ab}"><span class="iid-t">${esc(corto)}</span>${i.primer_paso ? `<span class="iid-p">▸ ${esc(i.primer_paso)}</span>` : ''}${tags || av ? `<span class="iid-m">${tags}${av ? `<span class="iid-av">❄ ${esc(av)}</span>` : ''}</span>` : ''}${largo}</button><button type="button" class="iid-star${st ? ' on' : ''}" data-a="ideaEstrella" data-v="${esc(i.id)}" aria-pressed="${st}" aria-label="${st ? 'Quitar de las que me importan' : 'Me interesa'}: ${esc(corto)}">${st ? '⭐' : '☆'}</button></div>`;
+  if (!ab) return `<div class="iid-w">${btn}</div>`;
   const preg = ideaProyPreg === i.id;
   const acc = preg
     ? `<div class="iid-acc"><span class="nota">¿Crear el proyecto “${esc(ideaNombre(i))}”${i.primer_paso ? ' con su primer paso' : ''}? La idea queda guardada y ligada.</span><button type="button" class="icd-ok" data-a="ideaProySi" data-v="${esc(i.id)}">Sí, crear</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">No</button></div>`
-    : `<div class="iid-acc"><button type="button" class="pfil" data-a="ideaTarea" data-v="${esc(i.id)}">→ Volver tarea</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">→ Volver proyecto</button><button type="button" class="pfil" data-a="ideaCongelar" data-v="${esc(i.id)}">❄ Congelar</button></div>`;
+    : `<div class="iid-acc"><button type="button" class="pfil" data-a="ideaTarea" data-v="${esc(i.id)}">→ Hacer tarea</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">→ Hacer proyecto</button><button type="button" class="pfil" data-a="ideaCongelar" data-v="${esc(i.id)}">❄ Congelar</button></div>`;
   return `<div class="iid-w">${btn}${acc}</div>`;
+}
+function ideaEstrella(id) {   // ⭐ Me interesa: sube la idea arriba. Se guarda en ideas/<id> como importante
+  const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;
+  const nueva = !i.importante; ideaCambia(id, { importante: nueva });
+  toast(nueva ? '⭐ Subió arriba' : 'Ya no está entre las que me importan');
 }
 // ---------- Jardín de ideas: panel propio con TODAS las ideas (vivas, congeladas, por tipo). El Inicio solo muestra 3 y un botón para abrirlo ----------
 let iniCongAb = false;
@@ -432,9 +447,13 @@ function vistaIdeas() {   // apartado propio: UNA lista (arriba las que se conge
   const vivas = iniIdeasVivas(), cong = (datos.ideas || []).filter(i => i && i.id && i.titulo && i.estado === 'congelada');
   const semillas = (typeof proyLista === 'function' ? proyLista() : []).filter(p => p.estado === 'idea semilla');
   const n = vivas.length + semillas.length, listas = semillas.filter(p => proyIdeaN(p) === 3).length;
-  const lista = semillas.map(iniTarjetaIdea).concat(vivas.map(iniTarjetaIdeaN));
+  const imp = vivas.filter(i => i.importante), resto = vivas.filter(i => !i.importante), pron = vivas.filter(i => { const d = ideaDias(i.vence); return d !== null && d <= 7; }).length;
+  const prim = vivas.map(i => i.vence).filter(Boolean).sort()[0], fm = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
+  const aviso = pron ? ` · <b>${pron} se congela${pron > 1 ? 'n' : ''} en 7 días o menos</b>` : prim ? ` · la primera se congela el ${fm(prim)}` : '';
+  const sub = txt => `<div class="pk">${txt}</div>`;
+  const lista = semillas.map(iniTarjetaIdea).concat(imp.length ? [sub('⭐ Las que me importan · ' + imp.length)].concat(imp.map(iniTarjetaIdeaN), resto.length ? [sub('Las demás · ' + resto.length)] : []) : [], resto.map(iniTarjetaIdeaN));
   const cg = i => `<div class="iid-w"><div class="iidea iidea-n"><span>${esc(i.titulo)}<span class="nota iid-x">Congelada${i.congelado_fecha ? ' el ' + esc(i.congelado_fecha) : ''}</span></span></div><div class="iid-acc"><button type="button" class="pfil" data-a="ideaDescongelar" data-v="${esc(i.id)}">☀ Regresar a mis ideas</button></div></div>`;
-  return `<section class="pcard ideas-v" aria-label="Ideas"><div class="ptop"><div><b class="pt">💡 Ideas</b><div class="nota">${n} viva${n === 1 ? '' : 's'}${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''} · arriba las que se congelan primero. Nada se borra.</div></div></div>
+  return `<section class="pcard ideas-v" aria-label="Ideas"><div class="ptop"><div><b class="pt">💡 Ideas</b><div class="nota">${n} viva${n === 1 ? '' : 's'}${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''}${aviso}. Marca con ☆ las que te importan. Nada se borra.</div></div></div>
   ${lista.length ? lista.join('') : '<div class="nota" style="margin-top:8px">Sin ideas por ahora.</div>'}
   ${cong.length ? `<details class="esp"${iniCongAb ? ' open' : ''} data-cong="1"><summary>❄ Congeladas <small>${cong.length}</small></summary>${cong.map(cg).join('')}</details>` : ''}</section>`;
 }
