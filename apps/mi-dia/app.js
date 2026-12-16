@@ -646,6 +646,34 @@ function vistaDia(fecha) {
   const main = (its.length ? `<div class="mini dia2-h">Agenda · ${its.length}</div>` : '') + its.map(i => fila(i, false, fecha)).join('') || '<div class="empty">Nada en la agenda de este día.</div>';
   return `<div class="dia2"><div class="dia2-top">${top}</div><div class="dia2-rail">${rail}</div><div class="dia2-main">${main}</div></div>`;
 }
+// Pendientes, Objetivos y Sin día (2026-12-16): salen EN VIVO de tus tareas de la cuenta (tareas/ en Supabase), no de la hoja vieja ni de una copia
+// armada al abrir. Cada una lleva la tarjeta única (✓ Listo / ✎ Editar) y lo que marcas se refleja al momento. Agrupadas por proyecto.
+const PEND_EST = { pendiente: '', bloqueada: '⛔ bloqueada', luego: '⏸ para luego' };
+const tareasVivas = () => (typeof proyTareasLista === 'function' ? proyTareasLista() : []).filter(t => t && t.titulo);
+const objetivosVivos = () => tareasVivas().filter(t => t.estado === 'objetivo');
+function sinDiaVivas() {   // pendientes sin fecha: las de tu cuenta y las que anotaste aquí y aún no suben
+  return tareasConLocales().filter(t => !t.fecha && !tareaHecha(t.id) && !(est.cerradas && est.cerradas[t.id]));
+}
+const btnDarDia = t => tareaEditable(t.id) ? `<button type="button" class="tacc-dia" data-a="darDia" data-v="${esc(t.id)}" aria-label="Darle día: ${esc(t.titulo)}">📅 Darle día</button>` : '';
+function pendientesHtml() {
+  const l = tareasVivas().filter(t => PEND_EST[t.estado] !== undefined), orden = { pendiente: 0, bloqueada: 1, luego: 2 };
+  const nomP = id => { const p = (datos.proyectos || []).find(x => x.id === id); return p ? String(p.nombre || id) : ''; };
+  const grupos = {};
+  l.forEach(t => { const g = nomP(t.proyecto) || 'Sin proyecto'; (grupos[g] = grupos[g] || []).push(t); });
+  const ob = objetivosVivos();
+  let h = `<h3>Pendientes (${l.length})</h3><div class="nota" style="margin:-4px 0 8px">De tu cuenta, al día. Las pendientes con fecha también salen en tu agenda.</div>`;
+  if (ob.length) h += `<div class="card"><b>Objetivos de la semana</b>${ob.map(t => `<div class="it2">${esc(t.titulo)} ${accTarea(t)}</div>`).join('')}</div>`;
+  if (!l.length) return h + '<div class="card"><div class="nota">Nada pendiente en tu cuenta.</div></div>';
+  Object.keys(grupos).sort((a, b) => (a === 'Sin proyecto') - (b === 'Sin proyecto') || a.localeCompare(b, 'es')).forEach(g => {
+    const filas = grupos[g].sort((a, b) => orden[a.estado] - orden[b.estado]).map(t => {
+      const f = t.raw && t.raw.fecha, info = [PEND_EST[t.estado], f ? '📅 ' + fechaCorta(f) : ''].filter(Boolean).join(' · ');
+      return `<div class="it2">${esc(t.titulo)}${info ? ` <span class="nota">· ${esc(info)}</span>` : ''} ${accTarea(t, { extra: !f && t.estado === 'pendiente' ? btnDarDia(t) : '' })}</div>`;
+    }).join('');
+    h += `<div class="card"><b>${esc(g)}</b>${filas}</div>`;
+  });
+  return h;
+}
+const fechaCorta = f => { const d = fechaObj(f); return isNaN(d) ? f : `${d.getDate()}/${d.getMonth() + 1}`; };
 // Semana: escritorio = siete columnas (una por día, con lo que hay en cada una); celular = una tarjeta por día. Tocar un día lo abre.
 function vistaSemana() {
   const hoy = hoyKey(); let dias = '';
@@ -658,9 +686,10 @@ function vistaSemana() {
     dias += `<button class="sem-d${k === 0 ? ' hoy' : ''}${dia.modo === 'finde' ? ' finde' : ''}" data-a="dia" data-v="${f}" aria-label="${esc(nombreDia(f))}: ${nCal} en Calendar, ${nTar} tareas"><div class="sem-n"><b>${k === 0 ? 'Hoy' : DIAS_C[d.getDay()]}</b> <span class="nota">${d.getDate()}/${d.getMonth() + 1}</span></div>${tira(its, k === 0, false)}<div class="sem-lista">${lista || '<div class="sem-vacio">Libre</div>'}</div><div class="sem-m">${nCal ? `📅 ${nCal}` : ''} ${nTar ? `🎯 ${nTar}` : ''}${dia.modo === 'finde' ? ' · fin de semana' : ''}</div></button>`;
   }
   let extra = '';
-  if ((datos.objetivos_semana || []).length) extra += `<section class="sem-bloque"><div class="mini">Objetivos de la semana</div><div class="card">${datos.objetivos_semana.map(o => `<div class="it2">${esc(o)}</div>`).join('')}</div></section>`;
-  const sf = (datos.tareas || []).filter(t => !t.fecha);
-  if (sf.length) extra += `<section class="sem-bloque"><div class="mini">Sin día asignado · ${sf.length}</div><div class="card">${sf.map(t => `<div class="it2">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>`).join('')}<div class="nota" style="margin-top:6px">Para darles día, escribe la fecha (AAAA-MM-DD) en la columna "fecha" de la hoja Tareas.</div></div></section>`;
+  const ob = objetivosVivos();
+  if (ob.length) extra += `<section class="sem-bloque"><div class="mini">Objetivos de la semana</div><div class="card">${ob.map(t => `<div class="it2">${esc(t.titulo)} ${accTarea(t)}</div>`).join('')}</div></section>`;
+  const sf = sinDiaVivas();
+  if (sf.length) extra += `<section class="sem-bloque"><div class="mini">Sin día asignado · ${sf.length}</div><div class="card">${sf.map(t => `<div class="it2">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span> ${accTarea(t, { extra: btnDarDia(t) })}</div>`).join('')}<div class="nota" style="margin-top:6px">Toca 📅 Darle día y entra a tu agenda ese día.</div></div></section>`;
   return `<div class="sem2"><div class="sem-dias">${dias}</div>${extra ? `<div class="sem-extra">${extra}</div>` : ''}</div>`;
 }
 
@@ -681,10 +710,7 @@ function vistaMenu() {
   h += `<div class="card mn-aj"><div class="mn-fila"><div><b>Datos</b><div class="nota">${esc(estadoSync) || 'Se actualiza solo al abrir y al volver el internet.'}</div></div><button class="pri" data-a="actualizar">Actualizar</button></div><div class="mn-fila"><b id="mn-ap">Apariencia</b><div class="seg2" role="group" aria-labelledby="mn-ap"><button data-a="temaSet" data-v="oscuro" class="${tema === 'oscuro' ? 'on' : ''}" aria-pressed="${tema === 'oscuro'}">Oscuro</button><button data-a="temaSet" data-v="claro" class="${tema === 'claro' ? 'on' : ''}" aria-pressed="${tema === 'claro'}">Claro</button></div></div><div class="mn-fila mn-vista"><div><b id="mn-vi">Vista</b><div class="nota">Ahora: ${window.__vista ? (window.__vista.modo() === 'app' ? 'App' : 'Escritorio') : ''}. Automática la elige según tu pantalla.</div></div><div class="seg2" role="group" aria-labelledby="mn-vi">${[['auto', 'Automática'], ['app', 'App'], ['escritorio', 'Escritorio']].map(([k, t]) => `<button data-a="vistaSet" data-v="${k}" class="${(window.__vista ? window.__vista.pref() : 'auto') === k ? 'on' : ''}" aria-pressed="${(window.__vista ? window.__vista.pref() : 'auto') === k}">${t}</button>`).join('')}</div></div><div class="mn-fila"><div><b>Alerta de comida con sonido</b><div class="nota">Un pitido suave cuando sube el nivel del aviso.</div></div><button class="sw${sonidoComida ? ' on' : ''}" role="switch" aria-checked="${sonidoComida}" aria-label="Alerta de comida con sonido" data-a="sonido"></button></div></div>`;
   h += `<div class="card"><a class="btn pri" href="../hungry/">🥗 Abrir Hungry</a><div class="nota" style="margin-top:6px">Tu alimentación: régimen, alacena, compras y registro. Se sincroniza con este tablero.</div></div>`;
   av += `<h3>Notas por acomodar (${est.inbox.length})</h3><div class="card">${est.inbox.map(n => `<div class="it2">${n.enviada ? '✓' : '⏳'} ${esc(n.t)} <span class="nota">${n.enviada ? '· enviada' : '· en cola'}</span></div>`).join('') || '<div class="nota">Nada pendiente.</div>'}${est.inbox.length ? '<div class="row" style="margin-top:8px"><button data-a="reenviar">Enviar ahora</button><button data-a="limpiaInbox">Limpiar lista</button></div><div class="nota" style="margin-top:6px">Las notas se mandan solas. Claude las organiza cuando abres una conversación con él.</div>' : ''}</div>`;
-  av += `<h3>Pendientes</h3>`;
-  if ((datos.objetivos_semana || []).length) av += `<div class="card"><b>Objetivos de la semana</b>${datos.objetivos_semana.map(o => `<div class="it2">${esc(o)}</div>`).join('')}</div>`;
-  { const tl = typeof proyTareasLista === 'function' ? proyTareasLista() : [], deT = x => tl.find(t => t.titulo === x && !['hecho', 'prueba', 'archivada'].includes(t.estado));   // ✓ Listo también en lo de "luego" y "bloqueada"
-    Object.entries(datos.pendientes || {}).forEach(([k, v]) => { const vv = v.filter(x => { const t = tl.find(y => y.titulo === x); return !t || !['hecho', 'prueba', 'archivada'].includes(t.estado); }); av += `<div class="card"><b>${esc(k)}</b>${vv.map(x => { const t = deT(x); return `<div class="it2">${esc(x)}${t ? ` <button type="button" class="icd-ok" data-a="tarHecha" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(x)}">✓ Listo</button>` : ''}</div>`; }).join('') || '<div class="nota">Vacío</div>'}</div>`; }); }
+  av += pendientesHtml();
   h += `<h3>Modo del día</h3><div class="card"><div class="seg2" role="group" aria-label="Modo del día">${Object.entries(MODOS).map(([k, v]) => `<button class="${modoActual() === k ? 'on' : ''}" aria-pressed="${modoActual() === k}" data-a="modo" data-v="${k}">${v}</button>`).join('')}</div></div>`;
   h += `<h3>Mañana y cierre</h3><div class="card row"><button data-a="abrirFlujo" data-v="manana">Abrir mañana mínima</button><button data-a="abrirFlujo" data-v="cierre">Abrir cierre</button></div><div class="card"><label class="mn-fila"><span>Sumar el desayuno a la mañana mínima</span><input type="checkbox" class="sw-in" role="switch" data-a="desayuno" ${est.desayuno ? 'checked' : ''}></label></div>`;
   h += `<h3>Sueño</h3><div class="card"><div class="nota" style="margin-bottom:6px">Si te duermes a las:</div><input type="time" data-a="sueno" value="${est.sueno}"><p style="margin:10px 0 0"><b>${hs}</b> <span class="nota">hasta las ${datos.levantarse || '08:30'}. Tú decides.</span></p></div>`;
@@ -903,6 +929,7 @@ function render() {
 function accionBase(a, v, el, ev) {
   switch (a) {
     case 'editarT': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); if (planAbierto) { sel = v; agregando = false; } break; }   // el editor se abre encima de donde estés; ya no te manda al calendario
+    case 'darDia': { const t = tareasConLocales().find(x => x.id === v); if (!t) { toast('Esta no se puede editar'); return; } editarTarea(v); setTimeout(() => { const i = document.querySelector('#editOv [data-et="fecha"]'); if (i) { i.focus(); try { i.showPicker(); } catch (_) { } } }, 60); break; }   // abre el editor directo en el Día
     case 'editGuardar': if (!guardarEdicion()) return; break;
     case 'editCancel': editT = null; break;
     case 'editElim': if (editT) editT.elim = true; break;
