@@ -347,6 +347,29 @@ function gymTemple(fecha) {
   const hecho = (t.ses || []).some(x => x.s >= hoy0 && x.s < hoy0 + 864e5) || (t.activa >= hoy0 && t.activa < hoy0 + 864e5);
   return { dias: t.dias, semana, hecho, faltan: Math.max(0, t.dias - semana), rutina: '', fuente: 'sesiones' };
 }
+// Línea de todo el día (2026-12-16, a pedido de Luis): solo citas reales de tu calendario. Cada tarea se copia a Google Calendar como evento
+// de todo el día; esa copia NO es una cita, así que si se parece a una tarea de tu cuenta (misma fecha o sin fecha; título igual o casi igual,
+// hecha o no) no entra a la línea. La tarea ya sale donde le toca.
+const palabrasT = s => String(s || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(w => w.length > 1);
+function espejoDeTarea(titulo, fecha) {
+  const a = palabrasT(titulo); if (!a.length) return false;
+  const l = (typeof proyTareasLista === 'function' ? proyTareasLista() : []).concat(datos.tareas || []);
+  return l.some(t => {
+    const f = (t.raw && t.raw.fecha) || t.fecha || ''; if (f && f !== fecha) return false;
+    const b = palabrasT(t.titulo); if (!b.length) return false;
+    if (a.join(' ') === b.join(' ')) return true;
+    const [c, L] = a.length <= b.length ? [a, new Set(b)] : [b, new Set(a)];
+    return c.length >= 3 && c.filter(w => L.has(w)).length / c.length >= 0.85;
+  });
+}
+// ¿Es tarea de aprobación (trae "aprobar")? Esas no se acomodan en la agenda; van en Por aprobar del Inicio.
+const esAprobacion = t => { if (typeof Aprobar === 'undefined') return false; const tc = tareaCuenta(String(t.id)); return !!(tc && Aprobar.de(tc)); };
+// Una sola línea corta: hasta 3 citas de todo el día y "+N"; el texto completo sale al dejar el dedo o el mouse encima.
+function lineaTodoDia(l, etq) {
+  if (!l.length) return '';
+  const ver = l.slice(0, 3), mas = l.length - ver.length;
+  return `<div class="todo-dia" title="${esc(l.join(' · '))}"><span class="td-e">📅 ${etq}</span>${ver.map(t => `<span class="td-i">${esc(t)}</span>`).join('')}${mas > 0 ? `<span class="td-mas">+${mas}</span>` : ''}</div>`;
+}
 function construirDia(m, fecha, esHoy, extras) {
   fecha = fecha || hoyKey(); if (esHoy === undefined) esHoy = fecha === hoyKey();
   const E = esHoy ? est : Object.assign({ hechos: {} }, PS(fecha));
@@ -358,7 +381,7 @@ function construirDia(m, fecha, esHoy, extras) {
 
   const todoDia = [];   // eventos de Calendar sin hora (todo el día)
   (datos.calendario || []).filter(e => esHoy ? (!e.fecha || e.fecha === fecha) : e.fecha === fecha).forEach(e => {
-    if (e.todoDia || !e.inicio || !e.fin) { if (!(datos.tareas || []).some(t => t.titulo === e.titulo && t.fecha === fecha)) todoDia.push(e.titulo); return; }   // si ya es una tarea de ese día, no se repite
+    if (e.todoDia || !e.inicio || !e.fin) { if (!espejoDeTarea(e.titulo, fecha)) todoDia.push(e.titulo); return; }   // la copia en Calendar de una tarea (hecha o no) no es una cita: no entra a la línea de todo el día
     const a = toMin(e.inicio), b = toMin(e.fin);
     items.push({ ini: a, fin: b, titulo: e.titulo, tipo: 'cal', id: 'cal-' + e.titulo + a, trabajo: !!e.trabajo, fecha, tareaId: e.tarea || '' });
     ocupados.push([a, b]);
@@ -420,6 +443,7 @@ function construirDia(m, fecha, esHoy, extras) {
   // Hoy: las tareas sin fecha (o con fecha de hoy o vencida). Otro día: solo las que tienen esa fecha, más las arrastradas de hoy.
   let todas = tareasConLocales().filter(t => !(est.cerradas[t.id] && est.cerradas[t.id] < fecha))   // lo que ya cerraste en un día anterior no vuelve a salir
     .filter(t => esHoy ? (!t.fecha || t.fecha <= fecha) : t.fecha === fecha).concat(esHoy ? [] : (extras || []))
+    .filter(t => !esAprobacion(t))   // las tareas de aprobación no van a la agenda: salen como tarjetas en Por aprobar (Inicio)
     .sort((a, b) => (b.esencial - a.esencial) || (a.prioridad - b.prioridad));
   // si ya existe como evento de Calendar ese día (mismo título), la tarea no se repite
   const normT = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -533,7 +557,7 @@ function vistaHoy() {
   // frase: dos líneas; al tocarla se abre con su autor
   const f = fraseDelDia();
   cola += `<div class="frase${fraseAbierta ? ' open' : ''}" data-a="frase"><q>${esc(f.t)}</q><small>${esc(f.a)}</small></div>`;
-  if (dia.todoDia.length) top += `<div class="nota" style="margin:0 0 8px">📅 Hoy, todo el día: ${dia.todoDia.map(t => esc(t) + btnListoCal(t, dia.fecha)).join(' · ')}</div>`;
+  top += lineaTodoDia(dia.todoDia, 'Hoy, todo el día');
 
   // notas que ya escribiste y que Claude todavía no acomoda (se ocultan a las 48 h o con "Limpiar")
   // Las notas en camino a Claude se ven en el Inicio (caminoHtml), un solo lugar
@@ -647,7 +671,7 @@ function vistaDia(fecha) {
   let top = '';
   top += `<div class="dia2-t"><h2>${esc(nombreDia(fecha))}</h2><span class="dia2-chip">${esc(rel)}${dia.modo === 'finde' ? ' · fin de semana' : (MODOS[dia.modo] ? ' · ' + esc(MODOS[dia.modo]) : '')}</span></div>`;
   let rail = `<div class="dia2-res">${tira(its, esHoy)}<div class="dia2-cifras"><div><b>${nCal}</b><span>📅 en Calendar</span></div><div><b>${nTar}</b><span>🎯 tareas</span></div><div><b>${dur(carga)}</b><span>⏱ de tareas</span></div></div><button class="ghost" data-a="planDia" data-v="${fecha}">🗓 Replantear</button></div>`;
-  if (dia.todoDia.length) rail += `<div class="nota dia2-nota">📅 Todo el día: ${dia.todoDia.map(t => esc(t) + btnListoCal(t, fecha)).join(' · ')}</div>`;
+  rail += lineaTodoDia(dia.todoDia, 'Todo el día');
   if (!nCal && !dia.todoDia.length) rail += `<div class="nota dia2-nota">No hay nada agendado en Calendar para este día.</div>`;
   if (dia.sinHora.length) rail += `<div class="mini">No caben · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
   if (!esHoy && sinFecha) rail += `<div class="nota dia2-nota">Hay ${sinFecha} pendiente(s) sin fecha: entran al día cuando les toca.</div>`;
@@ -664,8 +688,16 @@ function sinDiaVivas() {   // pendientes sin fecha: las de tu cuenta y las que a
 }
 const btnDarDia = t => tareaEditable(t.id) ? `<button type="button" class="tacc-dia" data-a="darDia" data-v="${esc(t.id)}" aria-label="Darle día: ${esc(t.titulo)}">📅 Darle día</button>` : '';
 let pendAb = safe.get('tablero-pend-ab', false);   // Inicio > Pendientes: abierto o cerrado, se recuerda
+// Por aprobar (2026-12-16): cada tarea de aprobación que espera tu 👍 Apruebo, como tarjeta con lo que apruebas, 👍 Apruebo y 👀 Ver qué apruebo.
+// Va en el Inicio, junto a Pendientes, siempre a la vista. Las ya aprobadas no salen.
+function porAprobarHtml() {
+  if (typeof Aprobar === 'undefined') return '';
+  const l = tareasVivas().filter(t => !['hecho', 'prueba', 'archivada'].includes(t.estado) && Aprobar.de(t) && !Aprobar.hecho(t));
+  if (!l.length) return '';
+  return `<section class="bcard apr-lista" aria-label="Por aprobar"><div class="bc-h"><b>👍 Por aprobar (${l.length})</b> <span class="nota">Nada se publica sin tu Apruebo.</span></div>${l.map(t => `<div class="esp-i"><div class="esp-t"><b>${esc(t.titulo)}</b></div><div class="esp-b">${accTarea(t)}</div></div>`).join('')}</section>`;
+}
 function pendientesHtml() {   // va en el Inicio, debajo de las columnas (antes estaba escondido en Menú > Más)
-  const l = tareasVivas().filter(t => PEND_EST[t.estado] !== undefined), orden = { pendiente: 0, bloqueada: 1, luego: 2 };
+  const l = tareasVivas().filter(t => PEND_EST[t.estado] !== undefined && !(typeof Aprobar !== 'undefined' && Aprobar.de(t))), orden = { pendiente: 0, bloqueada: 1, luego: 2 };   // las de aprobación van arriba, en Por aprobar
   const nomP = id => { if (!id) return ''; const n = normTit(id), p = (datos.proyectos || []).find(x => x.id === id || normTit(x.nombre) === n); return p ? String(p.nombre || id) : String(id); };   // algunas tareas guardan el nombre del proyecto en lugar de su id
   const grupos = {};
   l.forEach(t => { const g = nomP(t.proyecto) || 'Sin proyecto'; (grupos[g] = grupos[g] || []).push(t); });
