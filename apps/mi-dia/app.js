@@ -497,6 +497,28 @@ function irTarea(t) {
   const donde = ir && typeof ir === 'object' && ir.donde ? String(ir.donde).slice(0, 60) : '';
   return `<a class="tacc-ir" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Ir a trabajarlo${donde ? ' en ' + esc(donde) : ''}: ${esc(t.titulo || '')}">↗ Ir a trabajarlo${donde ? ` <small>${esc(donde)}</small>` : ''}</a>`;
 }
+// Ligas (2026-12-16, regla de Luis: "que pase en todo el ecosistema"): toda tarea que se trabaja en otro lado lleva su liga.
+// dondeDeLiga pone el "dónde" del botón según la liga; ligaEnTexto saca una liga https pegada en el texto de una tarea nueva.
+function dondeDeLiga(u) {
+  try { const x = new URL(u), h = x.hostname.replace(/^www\./, ''), p = x.pathname;
+    if (h === 'claude.ai') return p.startsWith('/code') ? 'tu sesión de Code' : 'Claude';
+    if (h === 'docs.google.com' && p.startsWith('/spreadsheets')) return 'el Sheet';
+    if (h === 'docs.google.com' || h === 'drive.google.com') return 'Drive';
+    if (h === 'luishddez.github.io') return p.startsWith('/hungry') ? 'Hungry' : p.startsWith('/temple') ? 'Temple' : 'Mi día';
+    return h.slice(0, 40);
+  } catch (_) { return ''; }
+}
+const ligaHttps = v => { try { const x = new URL(String(v || '').trim()); return x.protocol === 'https:' ? x.href : ''; } catch (_) { return ''; } };
+function ligaEnTexto(txt) {
+  const t = String(txt || ''), m = t.match(/https:\/\/[^\s<>"']+/i), u = m ? ligaHttps(m[0].replace(/[).,;]+$/, '')) : '';
+  if (!u) return { texto: t, ir: null };
+  const limpio = t.replace(m[0], '').replace(/\s{2,}/g, ' ').trim();
+  return { texto: limpio || t, ir: { liga: u, donde: dondeDeLiga(u) } };
+}
+function ligaDeTarea(id) {
+  const n = (est.notasTarea || []).find(x => x.id === id), c = n ? null : tareaCuenta(id), ir = n ? n.ir : c && c.raw && c.raw.ir;
+  return typeof ir === 'string' ? { liga: ir, donde: '' } : ir && ir.liga ? ir : null;
+}
 function accTarea(t, o) {
   o = o || {}; const id = String(t.id), tit = esc(t.titulo || ''), ir = tareaHecha(id) ? '' : irTarea(t);
   // Tarea de aprobación (trae "aprobar"): 👍 Apruebo + 👀 Ver qué apruebo en lugar de ✓ Listo (ver aprobar.js)
@@ -1172,7 +1194,7 @@ $('#capIn').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); 
 let editT = null;
 function editarTarea(id) {
   const t = tareasConLocales().find(x => x.id === id); if (!t) return;
-  editT = { id, titulo: t.titulo || '', fecha: t.fecha || '', hora: t.hora || '', min: t.min || 30, prioridad: t.prioridad || 3, area: t.area || '', trabajo: !!t.trabajo, elim: false };
+  editT = { id, titulo: t.titulo || '', fecha: t.fecha || '', hora: t.hora || '', min: t.min || 30, prioridad: t.prioridad || 3, area: t.area || '', trabajo: !!t.trabajo, liga: (ligaDeTarea(id) || {}).liga || '', elim: false };
 }
 function editHtml() {
   const e = editT, op = (v, t) => `<option value="${v}"${e.prioridad === v ? ' selected' : ''}>${t}</option>`;
@@ -1186,6 +1208,8 @@ function editHtml() {
     <div class="edg"><div><label class="pl">Minutos</label><input type="number" min="5" max="480" step="5" data-et="min" value="${e.min}"></div><div><label class="pl">Prioridad</label><select data-et="prioridad">${op(1, '1 · Alta')}${op(2, '2 · Media')}${op(3, '3 · Normal')}</select></div></div>
     <label class="pl">Área</label><select data-et="area"><option value=""${e.area ? '' : ' selected'}>Sin área</option>${areas}</select>
     <label class="pchk"><input type="checkbox" data-et="trabajo"${e.trabajo ? ' checked' : ''}> 💼 Es de mi trabajo en MegaGen</label>
+    <label class="pl" for="et-l">↗ Liga para ir a trabajarlo</label><input id="et-l" type="url" inputmode="url" data-et="liga" maxlength="500" autocomplete="off" placeholder="https://… (Code, Drive, un canal, una vista previa)" value="${esc(e.liga || '')}">
+    <div class="nota">Si se trabaja en otro lado, pega aquí su liga y te sale ↗ Ir a trabajarlo. Vacía si no aplica.</div>
     <div class="row edb"><button class="pri" data-a="editGuardar">Guardar</button><button data-a="editCancel">Cancelar</button>${botonElim}</div>
     ${confirma}</div></div>`;
 }
@@ -1259,15 +1283,19 @@ function guardarEdicion() {
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(e.fecha || '') ? e.fecha : '', hora = /^\d{2}:\d{2}$/.test(e.hora || '') ? e.hora : '';
   const n = (est.notasTarea || []).find(x => x.id === e.id);
   const area = String(e.area || ''), trabajo = !!e.trabajo;
-  if (n) { Object.assign(n, { titulo, min, prioridad, fecha, hora, area, trabajo, sinFecha: !fecha, sinHora: !hora, enviada: false, lectura: 'entendida' }); }
+  const ligaTxt = String(e.liga || '').trim(), liga = ligaHttps(ligaTxt);
+  if (ligaTxt && !liga) { toast('La liga tiene que empezar con https://'); return false; }
+  const irAntes = ligaDeTarea(e.id), ir = liga ? { liga, donde: (irAntes && ligaHttps(irAntes.liga) === liga && irAntes.donde) || dondeDeLiga(liga) } : null;
+  const ponIr = d => { if (ir) d.ir = ir; else delete d.ir; return d; };
+  if (n) { Object.assign(n, { titulo, min, prioridad, fecha, hora, area, trabajo, sinFecha: !fecha, sinHora: !hora, enviada: false, lectura: 'entendida' }); ponIr(n); }
   else {
     const it = (typeof proyTareasLista === 'function') && proyTareasLista().find(x => x.id === e.id);
     if (!it || !it.raw) { toast('Todavía no cargo esa tarea de tu cuenta. Actualiza e intenta de nuevo.'); return false; }
-    const doc = { ...it.raw, titulo, fecha, hora, minutos: min, prioridad, area, trabajo };
+    const doc = ponIr({ ...it.raw, titulo, fecha, hora, minutos: min, prioridad, area, trabajo });
     proyEncola('tareas/' + e.id, 'tarea-' + e.id, doc);
   }
   const parche = t => { if (t && t.id === e.id) Object.assign(t, { titulo, fecha, hora, min, minutos: min, prioridad, area, trabajo }); };
-  (datos.tareas || []).forEach(parche); (datos.tareasLista || []).forEach(t => { if (t && t.id === e.id) { t.titulo = titulo; if (t.raw) Object.assign(t.raw, { titulo, fecha, hora, minutos: min, prioridad, area, trabajo }); } });
+  (datos.tareas || []).forEach(parche); (datos.tareasLista || []).forEach(t => { if (t && t.id === e.id) { t.titulo = titulo; if (t.raw) ponIr(Object.assign(t.raw, { titulo, fecha, hora, minutos: min, prioridad, area, trabajo })); } });
   safe.set('tablero-datos', datos);
   if (s_mov_limpia(e.id)) { }
   editT = null; guardar(); if (n) enviarNotasTarea(); toast('Guardado');
@@ -1304,7 +1332,7 @@ let _duda = null, _ultimoReg = null;   // _duda: nota esperando respuesta en pan
 function anotar() {
   const v = $('#capIn').value.trim(); if (!v) return;
   if (_duda) registrar(_duda.v, _duda.r);   // si quedó una pregunta sin contestar, esa nota se guarda como estaba (por revisar)
-  _duda = null; let r = null; try { r = window.NotasParse ? NotasParse.analizar(v, new Date(), (typeof PROY_AREAS !== 'undefined') ? PROY_AREAS : []) : null; } catch (e) { r = null; }
+  _duda = null; let r = null; try { r = window.NotasParse ? NotasParse.analizar(ligaEnTexto(v).texto, new Date(), (typeof PROY_AREAS !== 'undefined') ? PROY_AREAS : []) : null; } catch (e) { r = null; }
   $('#capIn').value = ''; $('#compH').textContent = ''; actualizaBoton();
   if (r && r.dudas.length) { _duda = { v, r }; preguntaEntendi(); return; }
   registrar(v, r);
@@ -1315,7 +1343,8 @@ function registrar(v, r) {
   // El buzón recibe la misma nota marcada "ya creada" para que Claude no cree otra tarea (solo complete: Calendar, prioridad, etc.).
   const id = 'n' + Date.now().toString(36);
   // Notas inteligentes (5.1): reglas fijas entienden fecha, hora, duración y prioridad. Si algo falla, queda como antes (valores por defecto).
-  const nota = { id, titulo: (r && r.titulo ? r.titulo : v).slice(0, 200), original: v.slice(0, 400), ts: Date.now(), enviada: false };
+  const lv = ligaEnTexto(v);   // una liga https pegada en la nota se vuelve su ↗ Ir a trabajarlo (y no se lee como fecha u hora)
+  const nota = { id, titulo: (r && r.titulo ? ligaEnTexto(r.titulo).texto : lv.texto).slice(0, 200), original: v.slice(0, 400), ts: Date.now(), enviada: false, ...(lv.ir ? { ir: lv.ir } : {}) };
   if (r) Object.assign(nota, { min: r.minutos, prioridad: r.prioridad, fecha: r.fecha, hora: r.hora, area: r.area || '', trabajo: !!r.trabajo, tipoEntendido: r.tipo, posibleEvento: r.posible_evento, lectura: (r.dudas.length || r._despues) ? 'por_revisar' : (r._preguntada ? 'preguntada' : 'entendida') });
   const comoProy = r && (r.tipo === 'proyecto' || r.tipo === 'idea') && typeof proyGuardaDoc === 'function' && typeof iniSlug === 'function';
   if (comoProy) {
@@ -1390,7 +1419,7 @@ async function entDeshacer(id) {
 // Tareas nuevas anotadas en la app: se ven ya, con o sin internet. Cuando el servidor ya las trae (datos.tareasLista tiene su id) dejan de añadirse aquí.
 function tareasConLocales() {
   const base = datos.tareas || [], hay = new Set(base.map(t => t.id)), srv = new Set((datos.tareasLista || []).map(t => t.id));
-  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', area: n.area || '', trabajo: !!n.trabajo }));
+  const loc = (est.notasTarea || []).filter(n => !hay.has(n.id) && !srv.has(n.id)).map(n => ({ id: n.id, titulo: n.titulo, min: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', area: n.area || '', trabajo: !!n.trabajo, ir: n.ir || null }));
   return loc.length ? base.concat(loc) : base;
 }
 // Bitácora para Claude: notas-log/<id>. Misma cola offline: se manda cuando hay internet y sesión; si falla, queda y se reintenta.
@@ -1410,7 +1439,7 @@ async function enviarNotasTarea() {
   let estado = 'ok';
   for (const n of pend()) {
     try {
-      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', proyecto: '', area: n.area || '', trabajo: !!n.trabajo, origen: 'nota app ' + hoyKey() });
+      await SB.guardar('tareas/' + n.id, { id: n.id, orden: 900, titulo: n.titulo, minutos: n.min || 30, prioridad: n.prioridad || 3, esencial: false, bloque: 'En mis manos', estado: 'pendiente', facilitador: '', fecha: n.fecha || '', hora: n.hora || '', proyecto: '', area: n.area || '', trabajo: !!n.trabajo, origen: 'nota app ' + hoyKey(), ...(n.ir ? { ir: n.ir } : {}) });
       n.enviada = true;
     } catch (e) { estado = e && e.code === 'nosesion' ? 'nosesion' : 'error'; break; }
   }

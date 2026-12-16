@@ -175,7 +175,8 @@ function iniCrear() {
     const hora = /^\d{2}:\d{2}$/.test(n.hora || '') ? n.hora : '', min = Math.max(5, Math.min(480, Math.round(Number(n.min) || 30)));
     const tid = 'n' + Date.now().toString(36);
     est.notasTarea = est.notasTarea || [];
-    est.notasTarea.push({ id: tid, titulo: nombre, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, area, trabajo: !!n.trabajo, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida' });
+    const lv = (typeof ligaEnTexto === 'function') ? ligaEnTexto(nombre) : { texto: nombre, ir: null };   // liga pegada en el nombre = su ↗ Ir a trabajarlo
+    est.notasTarea.push({ id: tid, titulo: lv.texto, original: nombre, ts: Date.now(), enviada: false, min, prioridad: 3, fecha, hora, area, trabajo: !!n.trabajo, sinFecha: !fecha, sinHora: !hora, lectura: 'entendida', ...(lv.ir ? { ir: lv.ir } : {}) });
     iniNuevo = null; guardar(); toast('Guardando tu tarea…');
     enviarNotasTarea().then(e => { avisoTarea(e); return enviarPendientes(); });
     return true;
