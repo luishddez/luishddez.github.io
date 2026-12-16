@@ -46,15 +46,12 @@ function iniAccion(a, v) {
     case 'iniMas': iniAbierto[v] = !iniAbierto[v]; return true;
     case 'iniFoco': iniFoco = !iniFoco; return true;
     case 'iniPleg': iniPlegar(v, proyCola(ahoraMin()).trab ? 'trabajo' : 'proyectos'); return true;
-    case 'iniCompras': iniCompAb = !iniCompAb; if (iniCompAb) { proySel = null; iniArchAb = false; iniNuevo = null; iniParAb = false; iniJarAb = false; } return true;
-    case 'iniArch': iniArchAb = !iniArchAb; if (iniArchAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniParAb = false; iniJarAb = false; } return true;
-    case 'iniPar': iniParAb = !iniParAb; if (iniParAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; iniJarAb = false; } return true;
-    case 'iniJardin': iniJarAb = !iniJarAb; if (iniJarAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; iniParAb = false; iniJarF = 'todas'; iniJarN = 10; } return true;
-    case 'jarFiltro': iniJarF = String(v); iniJarN = 10; return true;
-    case 'jarMas': iniJarN += 10; return true;
+    case 'iniCompras': iniCompAb = !iniCompAb; if (iniCompAb) { proySel = null; iniArchAb = false; iniNuevo = null; iniParAb = false; } return true;
+    case 'iniArch': iniArchAb = !iniArchAb; if (iniArchAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniParAb = false; } return true;
+    case 'iniPar': iniParAb = !iniParAb; if (iniParAb) { proySel = null; iniCompAb = false; iniNuevo = null; iniArchAb = false; } return true;
     case 'ideaDescongelar': ideaDescongelar(v); return true;
     case 'iniMantener': iniMantener(v); return true;
-    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniJarAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
+    case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
     case 'sinSubir': {   // reintento manual de lo que no ha subido a tu cuenta (si no hay sesión, pide entrar)
       if (!(window.SB && SB.activo() && SB.conSesion())) { if (window.SB && SB.activo()) SB.pedirLogin('Entra para subir lo pendiente a tu cuenta'); return true; }
@@ -127,12 +124,12 @@ function bcHtml() {
 }
 
 // ---------- Orden de las columnas (lo mueve Luis; Trabajo va primero por defecto). Se guarda en inicio/orden, campo "columnas" ----------
-const INI_COLS = ['trabajo', 'proyectos', 'personal', 'ideas'];
+const INI_COLS = ['trabajo', 'proyectos', 'personal'];   // las ideas ya no van aquí: tienen su propio apartado (vista 'ide', botón Ideas del menú)
 let iniAbierto = {};      // qué columnas tienen abierto el "+ N más" (no se guarda: al recargar vuelven a mostrar 3)
 let iniCompAb = false;    // el panel de Compras está abierto
 // 5.2b: panel "Nuevo" (proyecto o idea) y panel "Archivados". Un solo panel a la vez.
 function iniNuevoDesde(o) {   // abre ＋ Nuevo como tarea, ya con día y hora (lo usa ＋ Agregar del planificador)
-  proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniJarAb = false;
+  proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false;
   const hoy = hoyKey(), f = o.fecha || hoy;
   iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: f === hoy ? 'hoy' : f === fechaMas(hoy, 1) ? 'man' : 'otro', fecha: f, hora: o.hora || '', min: '30' };
 }
@@ -352,7 +349,7 @@ function iniColumna(key, titulo, icono, color, tarjetas, vacio, resumen, foco) {
   const ord = iniColOrden(), pos = ord.indexOf(key), n = ord.length;
   const flechas = `<span class="icol-mv"><button data-a="iniColIzq" data-v="${key}" aria-label="Mover la columna ${esc(titulo)} antes"${pos === 0 ? ' disabled' : ''}><span class="hz">◀</span><span class="vt">▲</span></button><button data-a="iniColDer" data-v="${key}" aria-label="Mover la columna ${esc(titulo)} después"${pos === n - 1 ? ' disabled' : ''}><span class="hz">▶</span><span class="vt">▼</span></button></span>`;
   const tg = `<button class="icol-tg" data-a="iniPleg" data-v="${key}" aria-expanded="${!cerrada}" aria-label="${cerrada ? 'Abrir' : 'Cerrar'} la sección ${esc(titulo)}">${cerrada ? '▾' : '▴'}</button>`;
-  return `<section class="icol${cerrada ? ' cerrada' : ''}" data-key="${key}" style="--a:${color}"><div class="icol-h" ${iniFino() ? 'draggable="true" ' : ''}data-colkey="${key}" title="Arrastra para cambiar el orden de las columnas"><span aria-hidden="true">${icono}</span>${esc(titulo)}<small>${tarjetas.length}</small>${flechas}${tg}</div>${resumen || ''}${vis || `<div class="nota">${vacio}</div>`}${mas > 0 ? (key === 'ideas' ? `<button class="imas" data-a="iniJardin" aria-expanded="${iniJarAb}">🌱 Abrir el jardín de ideas (${tarjetas.length})</button>` : `<button class="imas" data-a="iniMas" data-v="${key}" aria-expanded="${abierto}">${abierto ? 'Mostrar menos' : `+ ${mas} más`}</button>`) : ''}</section>`;
+  return `<section class="icol${cerrada ? ' cerrada' : ''}" data-key="${key}" style="--a:${color}"><div class="icol-h" ${iniFino() ? 'draggable="true" ' : ''}data-colkey="${key}" title="Arrastra para cambiar el orden de las columnas"><span aria-hidden="true">${icono}</span>${esc(titulo)}<small>${tarjetas.length}</small>${flechas}${tg}</div>${resumen || ''}${vis || `<div class="nota">${vacio}</div>`}${mas > 0 ? (key === 'ideas' ? '' : `<button class="imas" data-a="iniMas" data-v="${key}" aria-expanded="${abierto}">${abierto ? 'Mostrar menos' : `+ ${mas} más`}</button>`) : ''}</section>`;
 }
 const iniTarjetaIdea = p => `<button class="iidea" data-a="proySel" data-v="${esc(p.id)}"><span>${esc(p.nombre)}</span><span class="ibadge" title="Camino a proyecto">${proyIdeaN(p)}/3</span></button>`;
 
@@ -430,27 +427,18 @@ function iniTarjetaIdeaN(i) {
   return `<div class="iid-w">${btn}${acc}</div>`;
 }
 // ---------- Jardín de ideas: panel propio con TODAS las ideas (vivas, congeladas, por tipo). El Inicio solo muestra 3 y un botón para abrirlo ----------
-let iniJarAb = false, iniJarF = 'todas', iniJarN = 10;
-const JAR_TIPOS = { idea: '💡 Ideas', aprendizaje: '📚 Aprendizajes', 'catálogo': '🗂 Catálogos' };
-const jarTipo = i => JAR_TIPOS[i.tipo] ? i.tipo : 'idea';
-function jardinHtml() {
+let iniCongAb = false;
+function vistaIdeas() {   // apartado propio: UNA lista (arriba las que se congelan primero) y, aparte, las congeladas
   const vivas = iniIdeasVivas(), cong = (datos.ideas || []).filter(i => i && i.id && i.titulo && i.estado === 'congelada');
   const semillas = (typeof proyLista === 'function' ? proyLista() : []).filter(p => p.estado === 'idea semilla');
-  if (iniJarF === 'congeladas' && !cong.length) iniJarF = 'todas';
-  const F = iniJarF, base = F === 'congeladas' ? cong : F === 'todas' ? vivas : vivas.filter(i => jarTipo(i) === F);
-  const cuenta = k => vivas.filter(i => jarTipo(i) === k).length;
-  const chip = (v, t, n) => `<button type="button" class="pfil${F === v ? ' pri' : ''}" data-a="jarFiltro" data-v="${esc(v)}" aria-pressed="${F === v}">${t} <small>${n}</small></button>`;
-  const chips = chip('todas', 'Todas', vivas.length) + Object.keys(JAR_TIPOS).filter(k => cuenta(k)).map(k => chip(k, JAR_TIPOS[k], cuenta(k))).join('') + (cong.length ? chip('congeladas', '❄ Congeladas', cong.length) : '');
-  const vis = base.slice(0, iniJarN);
-  const tarj = i => F === 'congeladas'
-    ? `<div class="iid-w"><div class="iidea iidea-n"><span>${esc(i.titulo)}<span class="nota iid-x">Congelada${i.congelado_fecha ? ' el ' + esc(i.congelado_fecha) : ''}</span></span></div><div class="iid-acc"><button type="button" class="pfil" data-a="ideaDescongelar" data-v="${esc(i.id)}">☀ Regresar al jardín</button></div></div>`
-    : iniTarjetaIdeaN(i);
-  const sem = (F === 'todas' || F === 'idea') && semillas.length ? `<div class="pk">Semillas que creaste con ＋ Nuevo</div>${semillas.map(iniTarjetaIdea).join('')}<div class="pk">Del buzón y de Muse</div>` : '';
-  return `<aside class="ipanel" aria-label="Jardín de ideas"><section class="pcard"><div class="ptop"><div><b class="pt">🌱 Jardín de ideas</b><div class="nota">Aquí viven todas. Nada se borra: las que vencen se congelan y puedes regresarlas.</div></div><button class="pcls2" data-a="iniJardin" aria-label="Cerrar">✕</button></div>
-  <div class="pfils" role="group" aria-label="Filtrar ideas">${chips}</div>${sem}
-  ${vis.length ? vis.map(tarj).join('') : '<div class="nota" style="margin-top:8px">No hay ideas aquí.</div>'}
-  ${base.length > vis.length ? `<button type="button" class="imas" data-a="jarMas">Ver más (${base.length - vis.length})</button>` : ''}</section></aside>`;
+  const n = vivas.length + semillas.length, listas = semillas.filter(p => proyIdeaN(p) === 3).length;
+  const lista = semillas.map(iniTarjetaIdea).concat(vivas.map(iniTarjetaIdeaN));
+  const cg = i => `<div class="iid-w"><div class="iidea iidea-n"><span>${esc(i.titulo)}<span class="nota iid-x">Congelada${i.congelado_fecha ? ' el ' + esc(i.congelado_fecha) : ''}</span></span></div><div class="iid-acc"><button type="button" class="pfil" data-a="ideaDescongelar" data-v="${esc(i.id)}">☀ Regresar a mis ideas</button></div></div>`;
+  return `<section class="pcard ideas-v" aria-label="Ideas"><div class="ptop"><div><b class="pt">💡 Ideas</b><div class="nota">${n} viva${n === 1 ? '' : 's'}${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''} · arriba las que se congelan primero. Nada se borra.</div></div></div>
+  ${lista.length ? lista.join('') : '<div class="nota" style="margin-top:8px">Sin ideas por ahora.</div>'}
+  ${cong.length ? `<details class="esp"${iniCongAb ? ' open' : ''} data-cong="1"><summary>❄ Congeladas <small>${cong.length}</small></summary>${cong.map(cg).join('')}</details>` : ''}</section>`;
 }
+document.addEventListener('toggle', e => { if (e.target && e.target.dataset && e.target.dataset.cong) iniCongAb = e.target.open; }, true);
 // ---------- Botones de las ideas: nada se borra. La idea queda guardada con a dónde se fue (convertida_en) o congelada ----------
 let ideaProyPreg = null;   // idea que pregunta "¿Crear el proyecto?" antes de crearlo
 const ideaNombre = i => { const t = String(i.titulo || '').replace(/…$/, '').trim(), c = t.split(/[:(]/)[0].trim(); return (c.length >= 4 ? c : t).slice(0, 60); };
@@ -478,7 +466,7 @@ function ideaAProyecto(id) {
   // Aviso para la pasada de la noche: agrega la fila en Proyectos vivos del Sheet (la app no escribe en el Sheet)
   proyEncola('bandeja/proy-' + pid, 'bandeja-proy-' + pid, { id: 'proy-' + pid, texto: `Proyecto nuevo desde una idea: ${nombre}. Agregar su fila en Proyectos vivos.`, origen: 'app', fecha: new Date().toISOString(), estado: 'nueva', destino: 'proyectos/' + pid });
   ideaCambia(id, { estado: 'convertida', estado_antes: i.estado || 'viva', convertida_en: 'proyectos/' + pid, convertida_fecha: hoyKey() });
-  ideaProyPreg = null; proySel = pid; toast('Proyecto creado. La idea queda guardada y ligada');
+  ideaProyPreg = null; proySel = pid; vistaSel = 'ini'; toast('Proyecto creado. La idea queda guardada y ligada');
 }
 function ideaDescongelar(id) {   // la idea vuelve al jardín con 30 días más; Deshacer la regresa a congelada
   const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;
@@ -542,15 +530,14 @@ function vistaInicio() {
   if (!iniFoco) { h += sinSubirHtml() + dcHtml(); const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
-  if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; iniJarAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
+  if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
   h += (typeof Esperando !== 'undefined' ? Esperando.html() : '');   // tareas donde ya hiciste tu parte y espera la respuesta de alguien
   const nArch = proyLista().filter(p => p.estado === 'archivado').length;
   const nPar = iniParados().length;
-  h += `<div class="iarch"><button data-a="iniJardin" aria-expanded="${iniJarAb}">🌱 Jardín de ideas</button> ${nPar ? `<button data-a="iniPar" aria-expanded="${iniParAb}">⏳ Parados (${nPar})</button> ` : ''}<button data-a="iniArch" aria-expanded="${iniArchAb}">🗄 Archivados (${nArch})</button></div>`;
+  h += `<div class="iarch">${nPar ? `<button data-a="iniPar" aria-expanded="${iniParAb}">⏳ Parados (${nPar})</button> ` : ''}<button data-a="iniArch" aria-expanded="${iniArchAb}">🗄 Archivados (${nArch})</button></div>`;
   if (iniNuevo) { /* ＋ Nuevo se pinta aparte (#nuevoOv), disponible desde cualquier pantalla */ }
   else if (iniArchAb) h += iniArchHtml();
   else if (iniParAb) h += iniParHtml();
-  else if (iniJarAb) h += jardinHtml();
   else if (iniCompAb) h +=`<aside class="ipanel" aria-label="Compras"><section class="pcard"><div class="ptop"><div><b class="pt">🛒 Compras</b><div class="nota">${toca ? 'Hoy toca el súper' : 'El súper es el domingo'}</div></div><button class="pcls2" data-a="iniCompras" aria-label="Cerrar">✕</button></div>${comprasHtml()}</section></aside>`;
   else if (sel) h += `<aside class="ipanel" aria-label="Tarjeta del proyecto">${proyTarjeta(sel)}${iniFilaPrioridad(sel)}</aside>`;
   return h;

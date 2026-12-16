@@ -424,7 +424,7 @@ function proyAccion(a, v) {
       celebrar('¡Subió a Proyectos! Ya es un proyecto activo.', false); return true;
     }
     case 'pasoLuego': est.proyNoAhora = (est.proyNoAhora || []).filter(x => x !== v).concat(v); toast('Sin culpa: lo mandé al final de la cola de hoy'); return true;
-    case 'proySel': if (proyBloquea()) return true; proySel = proySel === v ? null : v; return true;
+    case 'proySel': if (proyBloquea()) return true; proySel = proySel === v ? null : v; if (proySel && typeof vistaSel !== 'undefined' && vistaSel === 'ide') vistaSel = 'ini'; return true;   // el proyecto se abre en el Inicio
     case 'proyCerrar': if (proyBloquea()) return true; proySel = null; return true;
     case 'proyArea': if (proyBloquea()) return true; proyArea = PROY_AREAS.concat('todas').includes(v) ? v : 'todas'; proySel = null; return true;
     case 'proyIdeas': if (proyBloquea()) return true; proyIdeas = !proyIdeas; proySel = null; return true;
