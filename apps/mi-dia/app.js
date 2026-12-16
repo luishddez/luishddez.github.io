@@ -464,18 +464,27 @@ const hecho = i => !!est.hechos[i.id];
 const tareaCuenta = id => (typeof proyTareasLista === 'function') ? proyTareasLista().find(x => x.id === id) || null : null;
 const tareaHecha = id => !!est.hechos[id] || (() => { const t = tareaCuenta(id); return !!(t && ['hecho', 'prueba'].includes(t.estado)); })();
 const tareaEditable = id => !String(id).startsWith('x') && tareasConLocales().some(x => x.id === id);
+// ↗ Ir a trabajarlo: si la tarea trae "ir" ({ liga: 'https://…', donde: 'tu sesión de Code' }), un botón te lleva justo a ese lugar. Solo ligas https.
+function irTarea(t) {
+  const c = (typeof tareaCuenta === 'function' && tareaCuenta(String(t.id))) || t, r = (c && (c.raw || c)) || {}, ir = r.ir || (t.raw && t.raw.ir) || t.ir;
+  const liga = typeof ir === 'string' ? ir : ir && ir.liga; let u = '';
+  try { const x = new URL(String(liga || '')); if (x.protocol === 'https:') u = x.href; } catch (_) { }
+  if (!u) return '';
+  const donde = ir && typeof ir === 'object' && ir.donde ? String(ir.donde).slice(0, 60) : '';
+  return `<a class="tacc-ir" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Ir a trabajarlo${donde ? ' en ' + esc(donde) : ''}: ${esc(t.titulo || '')}">↗ Ir a trabajarlo${donde ? ` <small>${esc(donde)}</small>` : ''}</a>`;
+}
 function accTarea(t, o) {
-  o = o || {}; const id = String(t.id), tit = esc(t.titulo || '');
+  o = o || {}; const id = String(t.id), tit = esc(t.titulo || ''), ir = tareaHecha(id) ? '' : irTarea(t);
   // Tarea de aprobación (trae "aprobar"): 👍 Apruebo + 👀 Ver qué apruebo en lugar de ✓ Listo (ver aprobar.js)
   { const tc = typeof Aprobar !== 'undefined' ? (tareaCuenta(id) || (t.raw ? t : null)) : null;
     if (tc && Aprobar.de(tc)) { const ed = !Aprobar.hecho(tc) && tareaEditable(id) ? `<button type="button" class="tacc-ed" data-a="editarT" data-v="${esc(id)}" aria-label="Editar: ${tit}">✎ Editar</button>` : '';
-      return `<span class="tacc apr">${Aprobar.linea(tc)}${Aprobar.botones(tc)}${ed}${o.extra || ''}</span>`; } }
+      return `<span class="tacc apr">${Aprobar.linea(tc)}${Aprobar.botones(tc)}${ed}${Aprobar.hecho(tc) ? '' : ir}${o.extra || ''}</span>`; } }
   const ok = tareaHecha(id)
     ? `<button type="button" class="tacc-re" data-a="tListo" data-v="${esc(id)}" aria-label="Reabrir: ${tit}">↩ Reabrir</button>`
     : `<button type="button" class="${o.pri ? 'pri' : 'icd-ok'} tacc-ok" data-a="tListo" data-v="${esc(id)}" aria-label="Marcar como hecha: ${tit}">✓ Listo</button>`;
   const ed = tareaEditable(id) ? `<button type="button" class="tacc-ed" data-a="editarT" data-v="${esc(id)}" aria-label="Editar: ${tit}">✎ Editar</button>` : '';
   const es = (!tareaHecha(id) && ed && typeof esperaAccion === 'function') ? `<button type="button" class="tacc-es" data-a="tEspera" data-v="${esc(id)}" aria-label="Esperando respuesta de alguien: ${tit}">⏳ Esperando</button>` : '';
-  return `<span class="tacc">${ok}${ed}${es}${o.extra || ''}</span>`;
+  return `<span class="tacc">${ir}${ok}${ed}${es}${o.extra || ''}</span>`;
 }
 const btnsTarea = t => `<div class="acc">${accTarea(t, { pri: true })}</div>`;
 // ✓ Listo en tarjetas de agenda o Calendar que son una tarea de tu cuenta (mismo título y día, o el id de la tarea): la cierra y muestra qué sigue en su proyecto
