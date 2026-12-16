@@ -883,14 +883,14 @@ function render() {
   if (menuAbierto) { $('#menuIn').innerHTML = vistaMenu(); $('#menu').classList.remove('hide'); }
   else $('#menu').classList.add('hide');
   const vs = vistaSel, man = fechaMas(hoyKey(), 1);
-  document.body.classList.toggle('ancho', vs === 'proy' || vs === 'sal' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
+  document.body.classList.toggle('ancho', vs === 'proy' || vs === 'sal' || vs === 'ide' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
   const antes = $('#vista').scrollTop;
   const ag = vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:');   // Hoy, Mañana y Semana son una sola pestaña: Agenda
-  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoy() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyectos() : vs === 'sal' ? vistaSalud() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
+  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoy() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyectos() : vs === 'sal' ? vistaSalud() : vs === 'ide' ? vistaIdeas() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
   if (vs === 'proy') { $('#vista').scrollTop = antes; proyPostRender(); }   // el mapa no salta al volver a pintarse
   else if (vs === 'sal') { $('#vista').scrollTop = antes; saludPostRender(); }
-  else if (vs === 'ini') $('#vista').scrollTop = antes;
-  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && ag) || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal')));
+  else if (vs === 'ini' || vs === 'ide') $('#vista').scrollTop = antes;
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && ag) || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal') || (b.dataset.v === 'ide' && vs === 'ide')));
   sincronizaVolver();
   guardar();
 }
