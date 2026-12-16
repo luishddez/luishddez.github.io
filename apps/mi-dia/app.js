@@ -657,7 +657,7 @@ function sinDiaVivas() {   // pendientes sin fecha: las de tu cuenta y las que a
 const btnDarDia = t => tareaEditable(t.id) ? `<button type="button" class="tacc-dia" data-a="darDia" data-v="${esc(t.id)}" aria-label="Darle día: ${esc(t.titulo)}">📅 Darle día</button>` : '';
 function pendientesHtml() {
   const l = tareasVivas().filter(t => PEND_EST[t.estado] !== undefined), orden = { pendiente: 0, bloqueada: 1, luego: 2 };
-  const nomP = id => { const p = (datos.proyectos || []).find(x => x.id === id); return p ? String(p.nombre || id) : ''; };
+  const nomP = id => { if (!id) return ''; const n = normTit(id), p = (datos.proyectos || []).find(x => x.id === id || normTit(x.nombre) === n); return p ? String(p.nombre || id) : String(id); };   // algunas tareas guardan el nombre del proyecto en lugar de su id
   const grupos = {};
   l.forEach(t => { const g = nomP(t.proyecto) || 'Sin proyecto'; (grupos[g] = grupos[g] || []).push(t); });
   const ob = objetivosVivos();
