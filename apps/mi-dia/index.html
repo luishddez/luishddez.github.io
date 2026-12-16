@@ -198,6 +198,9 @@ input[type=time]{font:inherit;border:1.5px solid var(--line);border-radius:var(-
 /* Proyectos: mapa de conexiones. Un solo color de acento (el verde de siempre); sin colores por área, el área va escrita */
 .pbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 6px}
 .ideas-fil{margin:12px 0 4px}.ideas-fil small{opacity:.7;margin-left:2px}
+/* Ideas: cada tipo con su color (💡 ideas ámbar, ✨ inspiración morado, 🎓 aprendizajes azul) para reconocerlo de un vistazo */
+.iid-w.k-idea .iidea{border-left:4px solid var(--k-ess)}.iid-w.k-cat .iidea{border-left:4px solid var(--k-rut)}.iid-w.k-apr .iidea{border-left:4px solid var(--k-cal)}
+.ifk-idea{box-shadow:inset 0 -3px 0 var(--k-ess)}.ifk-cat{box-shadow:inset 0 -3px 0 var(--k-rut)}.ifk-apr{box-shadow:inset 0 -3px 0 var(--k-cal)}.iid-k{font-weight:600}
 .pfil{padding:7px 12px;font-size:13.5px;border-radius:var(--r-pill);background:transparent;box-shadow:none;border:1px solid var(--line);color:var(--ink)}
 .pfil.on{background:var(--now);border-color:var(--now);color:var(--on-now);font-weight:700}
 :where(:root[data-vista="app"]) .pfil{min-height:44px;padding:0 16px}
