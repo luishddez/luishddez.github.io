@@ -565,7 +565,7 @@ function vistaHoy() {
     rail += `</details>`;
   }
   // Escritorio: tira arriba a todo lo ancho, foco a la izquierda y tu día a la derecha. Celular: una columna en ese mismo orden (foco primero).
-  return `<div class="hoy"><div class="hoy-top">${top}</div><div class="hoy-main">${main}</div><div class="hoy-rail">${rail}${cola}</div></div>`;
+  return `<div class="hoy"><div class="hoy-top">${top}</div><div class="hoy-main">${main}</div><div class="hoy-rail">${rail}${cola}${ajustesDiaHtml()}</div></div>`;
 }
 
 // Tarjeta de acceso a "Mi día": una tira con todo el día (un color por tipo de actividad), la hora actual y el resumen en una línea
@@ -713,20 +713,22 @@ function comprasHtml() {
 }
 const listaCompras = () =>(datos.compras || []).map(c => `<div class="it2">${esc(c.articulo)} · <b>${esc(c.cantidad)}</b>${c.regla ? ` <span class="nota">· ${esc(c.regla)}</span>` : ''}</div>`).join('');
 function vistaMenu() {
-  const hs = horasSueno();
-  let av = '';
   let h = `<div class="top"><h1>Menú</h1><button class="mn-x" data-a="cerrarMenu">Cerrar</button></div><div class="mn-cols">`;
   h += `<div class="card mn-aj"><div class="mn-fila"><div><b>Datos</b><div class="nota">${esc(estadoSync) || 'Se actualiza solo al abrir y al volver el internet.'}</div></div><button class="pri" data-a="actualizar">Actualizar</button></div><div class="mn-fila"><b id="mn-ap">Apariencia</b><div class="seg2" role="group" aria-labelledby="mn-ap"><button data-a="temaSet" data-v="oscuro" class="${tema === 'oscuro' ? 'on' : ''}" aria-pressed="${tema === 'oscuro'}">Oscuro</button><button data-a="temaSet" data-v="claro" class="${tema === 'claro' ? 'on' : ''}" aria-pressed="${tema === 'claro'}">Claro</button></div></div><div class="mn-fila mn-vista"><div><b id="mn-vi">Vista</b><div class="nota">Ahora: ${window.__vista ? (window.__vista.modo() === 'app' ? 'App' : 'Escritorio') : ''}. Automática la elige según tu pantalla.</div></div><div class="seg2" role="group" aria-labelledby="mn-vi">${[['auto', 'Automática'], ['app', 'App'], ['escritorio', 'Escritorio']].map(([k, t]) => `<button data-a="vistaSet" data-v="${k}" class="${(window.__vista ? window.__vista.pref() : 'auto') === k ? 'on' : ''}" aria-pressed="${(window.__vista ? window.__vista.pref() : 'auto') === k}">${t}</button>`).join('')}</div></div><div class="mn-fila"><div><b>Alerta de comida con sonido</b><div class="nota">Un pitido suave cuando sube el nivel del aviso.</div></div><button class="sw${sonidoComida ? ' on' : ''}" role="switch" aria-checked="${sonidoComida}" aria-label="Alerta de comida con sonido" data-a="sonido"></button></div></div>`;
   h += `<div class="card"><a class="btn pri" href="../hungry/">🥗 Abrir Hungry</a><div class="nota" style="margin-top:6px">Tu alimentación: régimen, alacena, compras y registro. Se sincroniza con este tablero.</div></div>`;
-  // Notas por acomodar ya no vive en el Menú: las que van en camino están en el Inicio (caminoHtml)
-  h += `<h3>Modo del día</h3><div class="card"><div class="seg2" role="group" aria-label="Modo del día">${Object.entries(MODOS).map(([k, v]) => `<button class="${modoActual() === k ? 'on' : ''}" aria-pressed="${modoActual() === k}" data-a="modo" data-v="${k}">${v}</button>`).join('')}</div></div>`;
-  h += `<h3>Mañana y cierre</h3><div class="card row"><button data-a="abrirFlujo" data-v="manana">Abrir mañana mínima</button><button data-a="abrirFlujo" data-v="cierre">Abrir cierre</button></div><div class="card"><label class="mn-fila"><span>Sumar el desayuno a la mañana mínima</span><input type="checkbox" class="sw-in" role="switch" data-a="desayuno" ${est.desayuno ? 'checked' : ''}></label></div>`;
-  h += `<h3>Sueño</h3><div class="card"><div class="nota" style="margin-bottom:6px">Si te duermes a las:</div><input type="time" data-a="sueno" value="${est.sueno}"><p style="margin:10px 0 0"><b>${hs}</b> <span class="nota">hasta las ${datos.levantarse || '08:30'}. Tú decides.</span></p></div>`;
-  av += `<h3>Totales (nunca rachas)</h3><div class="card"><div>Poemas leídos: <b>${est.totales.poemas}</b></div><div>Veces que llegué a las 9: <b>${est.totales.llegadas_9}</b></div><div class="row" style="margin-top:8px"><button data-a="llegue">Hoy llegué a las 9:00</button></div></div>`;
-  av += `<h3>Facilitadores</h3><div class="card nota"><div class="it2">Libro junto a la cafetera</div><div class="it2">Vaso de agua listo desde la noche anterior</div><div class="it2">Celular cargando lejos de la cama</div></div>`;
+  // Hallazgo 4 (2026-12-16): el Menú queda solo con ajustes y Papelera. Modo del día, mañana mínima, cierre, sueño, totales y facilitadores viven en Agenda › Hoy (ajustesDiaHtml)
   h += `<h3>Papelera</h3><div class="card">${papeleraHtml()}</div>`;
-  h += `<details class="mn-av"><summary>Más: totales y facilitadores</summary>${av}</details>`;
   return h + '</div>';
+}
+// Cómo va tu día (antes en el Menú): modo, mañana mínima, cierre, sueño, totales y facilitadores. Va plegado al final de Agenda › Hoy.
+function ajustesDiaHtml() {
+  const hs = horasSueno();
+  let h = `<div class="mini">Modo del día</div><div class="card"><div class="seg2" role="group" aria-label="Modo del día">${Object.entries(MODOS).map(([k, v]) => `<button class="${modoActual() === k ? 'on' : ''}" aria-pressed="${modoActual() === k}" data-a="modo" data-v="${k}">${v}</button>`).join('')}</div></div>`;
+  h += `<div class="mini">Mañana y cierre</div><div class="card row"><button data-a="abrirFlujo" data-v="manana">Abrir mañana mínima</button><button data-a="abrirFlujo" data-v="cierre">Abrir cierre</button></div><div class="card"><label class="mn-fila"><span>Sumar el desayuno a la mañana mínima</span><input type="checkbox" class="sw-in" role="switch" data-a="desayuno" ${est.desayuno ? 'checked' : ''}></label></div>`;
+  h += `<div class="mini">Sueño</div><div class="card"><div class="nota" style="margin-bottom:6px">Si te duermes a las:</div><input type="time" data-a="sueno" value="${est.sueno}"><p style="margin:10px 0 0"><b>${hs}</b> <span class="nota">hasta las ${datos.levantarse || '08:30'}. Tú decides.</span></p></div>`;
+  h += `<div class="mini">Totales (nunca rachas)</div><div class="card"><div>Poemas leídos: <b>${est.totales.poemas}</b></div><div>Veces que llegué a las 9: <b>${est.totales.llegadas_9}</b></div><div class="row" style="margin-top:8px"><button data-a="llegue">Hoy llegué a las 9:00</button></div></div>`;
+  h += `<div class="mini">Facilitadores</div><div class="card nota"><div class="it2">Libro junto a la cafetera</div><div class="it2">Vaso de agua listo desde la noche anterior</div><div class="it2">Celular cargando lejos de la cama</div></div>`;
+  return `<details class="hoy-aj"><summary>⚙️ Cómo va tu día: modo, mañana, cierre y sueño</summary>${h}</details>`;
 }
 function horasSueno() {
   const [h, m] = est.sueno.split(':').map(Number);
