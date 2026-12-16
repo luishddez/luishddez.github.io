@@ -689,11 +689,11 @@ function sinDiaVivas() {   // pendientes sin fecha: las de tu cuenta y las que a
 const btnDarDia = t => tareaEditable(t.id) ? `<button type="button" class="tacc-dia" data-a="darDia" data-v="${esc(t.id)}" aria-label="Darle día: ${esc(t.titulo)}">📅 Darle día</button>` : '';
 let pendAb = safe.get('tablero-pend-ab', false);   // Inicio > Pendientes: abierto o cerrado, se recuerda
 // Por aprobar (2026-12-16): cada tarea de aprobación que espera tu 👍 Apruebo, como tarjeta con lo que apruebas, 👍 Apruebo y 👀 Ver qué apruebo.
-// Va en el Inicio, junto a Pendientes, siempre a la vista. Las ya aprobadas no salen.
+// Va en el Inicio, junto a Pendientes, siempre a la vista; vacía dice "Nada por aprobar". Las ya aprobadas no salen.
 function porAprobarHtml() {
   if (typeof Aprobar === 'undefined') return '';
   const l = tareasVivas().filter(t => !['hecho', 'prueba', 'archivada'].includes(t.estado) && Aprobar.de(t) && !Aprobar.hecho(t));
-  if (!l.length) return '';
+  if (!l.length) return `<section class="bcard apr-lista vacia" aria-label="Por aprobar"><div class="bc-h"><b>👍 Por aprobar</b> <span class="nota">Nada por aprobar. Cuando te arme una vista previa, aparece aquí con su Apruebo.</span></div></section>`;   // siempre a la vista (Luis, 16-dic)
   return `<section class="bcard apr-lista" aria-label="Por aprobar"><div class="bc-h"><b>👍 Por aprobar (${l.length})</b> <span class="nota">Nada se publica sin tu Apruebo.</span></div>${l.map(t => `<div class="esp-i"><div class="esp-t"><b>${esc(t.titulo)}</b></div><div class="esp-b">${accTarea(t)}</div></div>`).join('')}</section>`;
 }
 function pendientesHtml() {   // va en el Inicio, debajo de las columnas (antes estaba escondido en Menú > Más)
