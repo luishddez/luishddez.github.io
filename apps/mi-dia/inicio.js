@@ -586,6 +586,7 @@ function vistaInicio() {
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
   h += (typeof Esperando !== 'undefined' ? Esperando.html() : '');
+  if (!iniFoco && typeof porAprobarHtml === 'function') h += porAprobarHtml();   // 👍 Por aprobar: tarjetas con Apruebo y Ver qué apruebo, arriba de Pendientes
   if (!iniFoco && typeof pendientesHtml === 'function') h += pendientesHtml();   // Pendientes de tu cuenta, por proyecto, con ✓ Listo / ✎ Editar / 📅 Darle día   // tareas donde ya hiciste tu parte y espera la respuesta de alguien
   const nArch = proyLista().filter(p => p.estado === 'archivado').length;
   const nPar = iniParados().length;
