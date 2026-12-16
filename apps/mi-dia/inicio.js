@@ -134,6 +134,24 @@ function iniNuevoDesde(o) {   // abre ＋ Nuevo como tarea, ya con día y hora (
   const hoy = hoyKey(), f = o.fecha || hoy;
   iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: f === hoy ? 'hoy' : f === fechaMas(hoy, 1) ? 'man' : 'otro', fecha: f, hora: o.hora || '', min: '30' };
 }
+// El único ＋ (en la barra de notas, en todas las pantallas): abre el mismo formulario, ya con el día o el tipo de donde estás
+function agregarDesdeAqui() {
+  let fecha = '';
+  if (typeof planAbierto !== 'undefined' && planAbierto) fecha = planFecha;
+  else if (String(vistaSel).startsWith('d:')) fecha = String(vistaSel).slice(2);
+  else if (vistaSel === 'man') fecha = fechaMas(hoyKey(), 1);
+  if (fecha) { iniNuevoDesde({ fecha, hora: planAbierto ? '10:00' : '' }); return; }
+  proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false;
+  const tipo = vistaSel === 'proy' ? 'proyecto' : vistaSel === 'ide' ? 'idea' : 'tarea';
+  iniNuevo = { nombre: '', tipo, area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' };
+}
+// Notas que mandaste con la barra y van camino a Claude (antes en Agenda y en Menú): un solo lugar, aquí en el Inicio
+function caminoHtml() {
+  const l = (est.inbox || []).filter(n => !/^(✅|↩️|Cambios al día)/.test(n.t) && (!n.enviada || Date.now() - new Date(n.ts).getTime() < 48 * 3600000));
+  if (!l.length) return '';
+  const sin = l.filter(n => !n.enviada).length;
+  return `<details class="bcard" aria-label="Notas en camino"><summary><b>📤 ${l.length} nota${l.length > 1 ? 's' : ''} en camino a Claude</b>${sin ? ` <span class="nota">· ${sin} sin enviar</span>` : ''}</summary>${l.map(n => `<div class="it2">${n.enviada ? '✓' : '⏳'} ${esc(n.t)} <span class="nota">${n.enviada ? '· enviada, Claude la acomoda en su próxima sesión' : '· sin internet, se enviará sola'}</span></div>`).join('')}${sin ? '<div class="row" style="margin-top:6px"><button data-a="reenviar">Enviar ahora</button></div>' : ''}</details>`;
+}
 let iniNuevo = null;      // { nombre, tipo, area, trabajo } mientras el formulario está abierto (vive en variable: sobrevive a cualquier pintado)
 let iniArchAb = false;
 const iniSlug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'nuevo';
@@ -545,8 +563,8 @@ function vistaInicio() {
     ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea).concat(ideasN.map(iniTarjetaIdeaN)), 'Sin ideas por elegir.', res.ideas, fk)
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b><button class="inuevo" data-a="iniNuevoAbrir">＋ Nuevo</button><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
-  if (!iniFoco) { h += sinSubirHtml() + dcHtml(); const bc = bcHtml(); h += bc + sinHoraHtml(dia, !!bc); }
+  let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
+  if (!iniFoco) { h += sinSubirHtml() + dcHtml(); const bc = bcHtml() + caminoHtml(); h += bc + sinHoraHtml(dia, !!bc); }
   h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás

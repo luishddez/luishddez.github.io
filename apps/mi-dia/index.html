@@ -139,6 +139,8 @@ details{margin-top:6px} summary{cursor:pointer;color:var(--mute);font-size:13px;
 #capIn{flex:1;min-width:0;font:inherit;font-size:16px;border:0;background:transparent;color:var(--ink);min-height:44px;padding:0 4px;outline:none}
 #capIn::placeholder{color:var(--mute);opacity:1}
 .cap-k,.cap-go{display:none}
+.cap-mas{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:var(--r-pill);background:var(--now);color:var(--on-now);font-size:22px;font-weight:600;line-height:1;box-shadow:none}.cap-mas-t{display:none;font-size:15px}#cap.tiene .cap-mas{display:none}
+ :where(:root[data-vista="escritorio"]) .cap-mas-t{display:inline}
 .cap-x{flex:none;width:44px;height:44px;padding:0;border-radius:50%;font-size:14px;box-shadow:none;background:transparent;color:var(--mute)}
 #cap:not(.tiene) .cap-x{display:none}
 #entendi{display:none;padding:2px 14px 12px}#entendi.on{display:block}
@@ -741,6 +743,7 @@ body.barras-off #cap:not(:focus-within){transform:translateY(-140%);opacity:0;po
     <kbd class="cap-k" aria-hidden="true" title="Presiona / para escribir una nota">/</kbd>
     <button id="capX" class="cap-x" aria-label="Borrar la nota">✕</button>
     <button id="capGo" class="cap-go" type="button" aria-label="Guardar la nota">Guardar <kbd aria-hidden="true">↵</kbd></button>
+    <button id="capMas" class="cap-mas" type="button" data-a="agregar" aria-label="Agregar una tarea, un proyecto o una idea">＋<span class="cap-mas-t">Agregar</span></button>
   </div>
   <div class="comp-h" id="compH"></div><button id="capRe" class="cap-re hide" type="button">Reintentar el dictado</button>
 </section>
