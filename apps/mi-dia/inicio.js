@@ -313,6 +313,7 @@ document.addEventListener('drop', e => {
 });
 document.addEventListener('dragend', () => { iniArr = null; iniLimpiaArr(); });   // soltar fuera de una tarjeta de su columna no mueve nada
 
+function iniCuando(f) { const h = hoyKey(); if (f === h) return 'Para hoy'; if (f === fechaMas(h, 1)) return 'Para mañana'; if (f < h) return 'Era para el ' + f.slice(8, 10) + '/' + f.slice(5, 7) + ' (ya pasó)'; return 'Para el ' + f.slice(8, 10) + '/' + f.slice(5, 7); }
 function iniTarjetaProyecto(p, i) {
   const paso = String(p.siguiente_paso || '').trim();
   const col = p.trabajo ? 'trabajo' : 'proyectos';
@@ -320,11 +321,11 @@ function iniTarjetaProyecto(p, i) {
   const mv = `<span class="imv"><button data-a="iniSubir" data-v="${esc(p.id)}" aria-label="Subir ${esc(p.nombre)}">▲</button><button data-a="iniBajar" data-v="${esc(p.id)}" aria-label="Bajar ${esc(p.nombre)}">▼</button></span>`;
   if (iniSigue === p.id && !paso) return iniSigueHtml(p);
   const ok = paso ? `<button type="button" class="icd-ok ilisto" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(paso)}">✓ Listo</button>` : '';
-  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><button class="icd${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-x">${paso ? esc(paso) : 'Escribe el siguiente paso'}</span><span class="icd-p">${esc(p.nombre)}</span></button>${ok}${mv}</div>`;
+  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><button class="icd${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-n">${esc(p.nombre)}</span><span class="icd-x">${paso ? esc(paso) : 'Falta escribir qué sigue y para qué'}</span>${paso && p.porque ? `<span class="icd-p">🎯 ${esc(p.porque)}</span>` : ''}${paso && p.para_cuando ? `<span class="icd-c${p.para_cuando < hoyKey() ? ' tarde' : ''}">📅 ${esc(iniCuando(p.para_cuando))}</span>` : ''}</button>${ok}${mv}</div>`;
 }
 // Después de ✓ Listo, si el proyecto no tiene tarea que siga: la tarjeta pregunta "¿Qué sigue?" ahí mismo (clase pform: sincronizar no borra lo que escribes)
 function iniSigueHtml(p) {
-  return `<div class="icd isigue pform"><label class="icd-p" for="sig-${esc(p.id)}">${esc(p.nombre)} · ¿qué sigue?</label><input id="sig-${esc(p.id)}" maxlength="300" placeholder="El siguiente paso, en pocas palabras"><div class="bc-r"><button type="button" class="icd-ok" data-a="iniSigueOk" data-v="${esc(p.id)}">Guardar</button><button type="button" class="pfil" data-a="iniSigueLuego" data-v="${esc(p.id)}">Después</button></div></div>`;
+  return `<div class="icd isigue pform"><label class="icd-p" for="sig-${esc(p.id)}">¿Qué sigue en ${esc(p.nombre)} y para qué?</label><input id="sig-${esc(p.id)}" maxlength="300" placeholder="Ej.: Pedir el precio a Gerardo, para cotizar"><div class="bc-r"><button type="button" class="icd-ok" data-a="iniSigueOk" data-v="${esc(p.id)}">Guardar</button><button type="button" class="pfil" data-a="iniSigueLuego" data-v="${esc(p.id)}">Después</button></div></div>`;
 }
 function iniSigueOk(id) {
   const inp = document.getElementById('sig-' + id), txt = String(inp && inp.value || '').trim().slice(0, 300), p = proyPorId(id);

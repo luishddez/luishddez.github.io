@@ -207,14 +207,15 @@ function proyLigaTarea(tid, pid) {   // pid vacío = desligar. Solo se toca el c
 function proySucio() {
   if (!proyEditando()) return false;
   const o = proyPorId(proyBorrador.id), b = proyBorrador; if (!o) return false;
-  return (o.siguiente_paso || '').trim() !== (b.siguiente_paso || '').trim() || (o.porque || '').trim() !== (b.porque || '').trim() || (o.falta_saber || '').trim() !== (b.falta_saber || '').trim() || o.estado !== b.estado || !!o.trabajo !== !!b.trabajo || proyNum(o.potencia) !== proyNum(b.potencia) || proyNum(o.importancia) !== proyNum(b.importancia);
+  return (o.siguiente_paso || '').trim() !== (b.siguiente_paso || '').trim() || (o.porque || '').trim() !== (b.porque || '').trim() || (o.falta_saber || '').trim() !== (b.falta_saber || '').trim() || String(o.para_cuando || '') !== String(b.para_cuando || '') || o.estado !== b.estado || !!o.trabajo !== !!b.trabajo || proyNum(o.potencia) !== proyNum(b.potencia) || proyNum(o.importancia) !== proyNum(b.importancia);
 }
 const proyCal = (v) => (v === null || v === undefined || v === '') ? 'sin calificar' : `${esc(v)} de 5`;
 function proyFormulario(p) {
   const b = proyBorrador, cal = campo => `<div class="pcal" role="group" aria-label="${campo === 'potencia' ? 'Potencia' : 'Importancia'} de 1 a 5">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${proyNum(b[campo]) === n ? 'on' : ''}" data-a="proyCal" data-v="${campo}:${n}">${n}</button>`).join('')}<button type="button" class="${proyNum(b[campo]) === null ? 'on' : ''}" data-a="proyCal" data-v="${campo}:">sin calificar</button></div>`;
   return `<section class="pcard pform"><div class="ptop"><div><b class="pt">${esc(p.nombre)}</b><div class="nota">Editando · ${esc(p.area)} · ${esc(p.tipo)}</div></div></div>
-  <label class="pl" for="pf-sp">Siguiente paso</label><textarea id="pf-sp" data-pf="siguiente_paso" rows="2" maxlength="300" placeholder="Lo siguiente concreto que harías">${esc(b.siguiente_paso || '')}</textarea>
-  <label class="pl" for="pf-pq">Por qué me importa</label><textarea id="pf-pq" data-pf="porque" rows="2" maxlength="400" placeholder="Una frase">${esc(b.porque || '')}</textarea>
+  <label class="pl" for="pf-sp">Siguiente paso (qué vas a hacer, con quién o con qué)</label><textarea id="pf-sp" data-pf="siguiente_paso" rows="3" maxlength="300" placeholder="Ej.: Pedir a Gerardo el precio del juego de puntas del R2i5">${esc(b.siguiente_paso || '')}</textarea>
+  <label class="pl" for="pf-pq">Para qué sirve este paso</label><textarea id="pf-pq" data-pf="porque" rows="2" maxlength="400" placeholder="Ej.: Para poder cotizarle al cliente">${esc(b.porque || '')}</textarea>
+  <label class="pl" for="pf-pc">Para cuándo (opcional)</label><input id="pf-pc" type="date" data-pf="para_cuando" value="${esc(b.para_cuando || '')}">
   <label class="pl" for="pf-fs">Qué falta saber</label><textarea id="pf-fs" data-pf="falta_saber" rows="2" maxlength="400" placeholder="Lo que tendrías que averiguar antes de empezar">${esc(b.falta_saber || '')}</textarea>
   <label class="pl" for="pf-es">Estado</label><select id="pf-es" data-pf="estado">${PROY_ESTADOS.map(e => `<option value="${e}"${b.estado === e ? ' selected' : ''}>${e}</option>`).join('')}</select>
   <label class="pchk"><input type="checkbox" class="sw-in" role="switch" data-pf="trabajo"${b.trabajo ? ' checked' : ''}> Es de trabajo (MegaGen)</label>
@@ -357,14 +358,14 @@ function proyAccion(a, v) {
     case 'proyEliminar': proyElimId = v; return true;
     case 'proyElimNo': return true;
     case 'proyElimSi': proyEliminar(v); return true;
-    case 'proyEditar': { const p = proyPorId(proySel); if (!p) return true; proyBorrador = { id: p.id, siguiente_paso: p.siguiente_paso || '', porque: p.porque || '', falta_saber: p.falta_saber || '', estado: PROY_ESTADOS.includes(p.estado) ? p.estado : 'activo', trabajo: !!p.trabajo, potencia: proyNum(p.potencia), importancia: proyNum(p.importancia) }; return true; }
+    case 'proyEditar': { const p = proyPorId(proySel); if (!p) return true; proyBorrador = { id: p.id, siguiente_paso: p.siguiente_paso || '', porque: p.porque || '', falta_saber: p.falta_saber || '', para_cuando: p.para_cuando || '', estado: PROY_ESTADOS.includes(p.estado) ? p.estado : 'activo', trabajo: !!p.trabajo, potencia: proyNum(p.potencia), importancia: proyNum(p.importancia) }; return true; }
     case 'proyCancelar': proyBorrador = null; return true;
     case 'proyCal': { const [c, n] = String(v).split(':'); if (proyBorrador && (c === 'potencia' || c === 'importancia')) proyBorrador[c] = proyNum(n); return true; }
     case 'proyGuardar': {
       const b = proyBorrador, o = b && proyPorId(b.id); if (!o) { proyBorrador = null; return true; }
       if (!proySucio()) { proyBorrador = null; toast('Sin cambios'); return true; }
       const aviso = () => toast('Guardado aquí. Se manda solo cuando haya conexión');
-      proyGuardaDoc({ ...o, siguiente_paso: String(b.siguiente_paso || '').trim().slice(0, 300), porque: String(b.porque || '').trim().slice(0, 400), falta_saber: String(b.falta_saber || '').trim().slice(0, 400), estado: PROY_ESTADOS.includes(b.estado) ? b.estado : o.estado, trabajo: !!b.trabajo, potencia: proyNum(b.potencia), importancia: proyNum(b.importancia), ultima_vez: hoyKey() }).then(() => { if (proyPendiente(o.id)) aviso(); });
+      proyGuardaDoc({ ...o, siguiente_paso: String(b.siguiente_paso || '').trim().slice(0, 300), porque: String(b.porque || '').trim().slice(0, 400), falta_saber: String(b.falta_saber || '').trim().slice(0, 400), para_cuando: /^\d{4}-\d{2}-\d{2}$/.test(String(b.para_cuando || '')) ? b.para_cuando : '', estado: PROY_ESTADOS.includes(b.estado) ? b.estado : o.estado, trabajo: !!b.trabajo, potencia: proyNum(b.potencia), importancia: proyNum(b.importancia), ultima_vez: hoyKey() }).then(() => { if (proyPendiente(o.id)) aviso(); });
       proyBorrador = null;
       if (proyConectado()) toast('Guardado ✓'); else aviso();
       return true;
