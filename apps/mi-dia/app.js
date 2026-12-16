@@ -466,6 +466,10 @@ const tareaHecha = id => !!est.hechos[id] || (() => { const t = tareaCuenta(id);
 const tareaEditable = id => !String(id).startsWith('x') && tareasConLocales().some(x => x.id === id);
 function accTarea(t, o) {
   o = o || {}; const id = String(t.id), tit = esc(t.titulo || '');
+  // Tarea de aprobación (trae "aprobar"): 👍 Apruebo + 👀 Ver qué apruebo en lugar de ✓ Listo (ver aprobar.js)
+  { const tc = typeof Aprobar !== 'undefined' ? (tareaCuenta(id) || (t.raw ? t : null)) : null;
+    if (tc && Aprobar.de(tc)) { const ed = !Aprobar.hecho(tc) && tareaEditable(id) ? `<button type="button" class="tacc-ed" data-a="editarT" data-v="${esc(id)}" aria-label="Editar: ${tit}">✎ Editar</button>` : '';
+      return `<span class="tacc apr">${Aprobar.linea(tc)}${Aprobar.botones(tc)}${ed}${o.extra || ''}</span>`; } }
   const ok = tareaHecha(id)
     ? `<button type="button" class="tacc-re" data-a="tListo" data-v="${esc(id)}" aria-label="Reabrir: ${tit}">↩ Reabrir</button>`
     : `<button type="button" class="${o.pri ? 'pri' : 'icd-ok'} tacc-ok" data-a="tListo" data-v="${esc(id)}" aria-label="Marcar como hecha: ${tit}">✓ Listo</button>`;
@@ -485,6 +489,7 @@ function tareaDeCal(titulo, fecha, id) {
 }
 function btnListoCal(titulo, fecha, id, clase) {
   const t = tareaDeCal(titulo, fecha, id); if (!t) return '';
+  if (typeof Aprobar !== 'undefined' && Aprobar.de(t)) return ' ' + accTarea(t);   // tarea de aprobación: 👍 Apruebo, no ✓ Listo
   if (['hecho', 'prueba'].includes(t.estado)) return ' <span class="nota cal-hecha">✓ Hecha</span>';
   return ` <button type="button" class="${clase || 'icd-ok'} cal-listo" data-a="tListo" data-v="${esc(t.id)}" aria-label="Marcar como hecha: ${esc(t.titulo)}">✓ Listo</button>`;
 }
@@ -1004,7 +1009,7 @@ function accionBase(a, v, el, ev) {
     case 'papRecupera': papeleraRecupera(v); return;
     case 'papVacia': papeleraVacia(); return;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
-    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
+    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof aprobarAccion === 'function' && aprobarAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
   }
   render();
 }
