@@ -1,4 +1,4 @@
-const V = 'tablero-v79';
+const V = 'tablero-v81';
 const FILES = ['./', 'index.html', 'app.js', 'notas-parse.js', 'salud-datos.js', 'salud-figura.js', 'salud-vista.js', 'proyectos.js', 'inicio.js', 'citas-otros.js', 'esperando.js', 'aprobar.js', 'config.js', 'supabase.js', 'manifest.json', 'icon.svg', 'icon-192.png'];
 // Los archivos comunes (../shared) se guardan aparte y sin romper la instalación si faltan: la app trae valores de respaldo.
 const COMUNES = ['../shared/tokens.css', '../shared/componentes.css'];

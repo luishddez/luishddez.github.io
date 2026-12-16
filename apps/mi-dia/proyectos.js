@@ -161,7 +161,7 @@ function vistaProyectos() {
   const vecinos = new Set(sel ? [sel].concat((proyPorId(sel).conexiones || [])) : []);
 
   const chips = ['todas'].concat(PROY_AREAS).map(a => `<button class="pfil${proyArea === a ? ' on' : ''}" data-a="proyArea" data-v="${a}">${a === 'todas' ? 'Todas' : a}</button>`).join('');
-  const ideasBtn = ideasOcultas || proyIdeas ? `<button class="pfil" data-a="proyIdeas">${proyIdeas ? 'Ocultar ideas' : `Mostrar ideas (${ideasOcultas})`}</button>` : '';
+  const ideasBtn = ideasOcultas ? `<button class="pfil" data-a="vista" data-v="ide">💡 ${ideasOcultas} idea${ideasOcultas > 1 ? 's' : ''} en Ideas ›</button>` : '';   // las ideas viven en su apartado; el mapa es solo de proyectos
   const leyenda = `<div class="pley" aria-label="Leyenda de colores">${['t', 'p', 'i'].map(k => `<span class="s-${k}">${PROY_SEC[k].ic} ${PROY_SEC[k].nom}</span>`).join('')}</div>`;
   let h = `<div class="pbar">${chips}${ideasBtn}</div>${leyenda}<div class="nota" style="margin:2px 2px 6px">${vis.length} a la vista${cerrados ? ` · ${cerrados} hechos o archivados guardados` : ''}. ${proySel ? '' : 'Toca uno para ver sus conexiones.'}</div>`;
 

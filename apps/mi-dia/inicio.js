@@ -54,6 +54,8 @@ function iniAccion(a, v) {
     case 'iniMantener': iniMantener(v); return true;
     case 'iniNuevoAbrir': proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false; iniNuevo = { nombre: '', tipo: 'tarea', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;
     case 'iniNuevoCancel': iniNuevo = null; return true;
+    case 'ideasFil': ideasFil = v; ideasTodas = false; safe.set('tablero-ideas-fil', v); return true;
+    case 'ideasTodas': ideasTodas = true; return true;
     case 'sinSubir': {   // reintento manual de lo que no ha subido a tu cuenta (si no hay sesión, pide entrar)
       if (!(window.SB && SB.activo() && SB.conSesion())) { if (window.SB && SB.activo()) SB.pedirLogin('Entra para subir lo pendiente a tu cuenta'); return true; }
       toast('Subiendo…'); enviarNotasTarea().then(() => proyEnviar()).then(() => render()); return true;
@@ -444,15 +446,17 @@ const ideaDias = f => { if (!f) return null; const [y, m, d] = String(f).split('
 const ideaAviso = i => { const d = ideaDias(i.vence); return d !== null && d <= 7 ? (d <= 0 ? 'se congela hoy' : d === 1 ? 'se congela mañana' : 'se congela en ' + d + ' días') : ''; };
 function iniTarjetaIdeaN(i) {
   const ab = iniIdeaAb === i.id, st = !!i.importante, corto = ideaCorto(i), av = ideaAviso(i);
-  const tags = (Array.isArray(i.etiquetas) ? i.etiquetas : []).filter(x => x !== 'aprendizaje' && x !== 'catalogo').slice(0, 3).map(x => '<span class="iid-tag">' + esc(String(x).replace(/-/g, ' ')) + '</span>').join('');
+  const tipoTag = { cat: '<span class="iid-tag iid-k">✨ Inspiración</span>', apr: '<span class="iid-tag iid-k">🎓 Aprendizaje</span>' }[ideaTipo(i)] || '';
+  const tags = tipoTag + (Array.isArray(i.etiquetas) ? i.etiquetas : []).filter(x => x !== 'aprendizaje' && x !== 'catalogo').slice(0, 3).map(x => '<span class="iid-tag">' + esc(String(x).replace(/-/g, ' ')) + '</span>').join('');
   const largo = ab && corto.replace(/…$/, '') !== String(i.titulo || '').trim() ? `<span class="iid-full">${esc(i.titulo)}</span>` : '';
   const btn = `<div class="iid-r"><button type="button" class="iidea iidea-n" data-a="iniIdea" data-v="${esc(i.id)}" aria-expanded="${ab}"><span class="iid-t">${esc(corto)}</span>${i.primer_paso ? `<span class="iid-p">▸ ${esc(i.primer_paso)}</span>` : ''}${tags || av ? `<span class="iid-m">${tags}${av ? `<span class="iid-av">❄ ${esc(av)}</span>` : ''}</span>` : ''}${largo}</button><button type="button" class="iid-star${st ? ' on' : ''}" data-a="ideaEstrella" data-v="${esc(i.id)}" aria-pressed="${st}" aria-label="${st ? 'Quitar de las que me importan' : 'Me interesa'}: ${esc(corto)}">${st ? '⭐' : '☆'}</button></div>`;
-  if (!ab) return `<div class="iid-w">${btn}</div>`;
+  const k = ideaTipo(i);
+  if (!ab) return `<div class="iid-w k-${k}">${btn}</div>`;
   const preg = ideaProyPreg === i.id;
   const acc = preg
     ? `<div class="iid-acc"><span class="nota">¿Crear el proyecto “${esc(ideaNombre(i))}”${i.primer_paso ? ' con su primer paso' : ''}? La idea queda guardada y ligada.</span><button type="button" class="icd-ok" data-a="ideaProySi" data-v="${esc(i.id)}">Sí, crear</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">No</button></div>`
     : `<div class="iid-acc"><button type="button" class="pfil" data-a="ideaTarea" data-v="${esc(i.id)}">→ Hacer tarea</button><button type="button" class="pfil" data-a="ideaProy" data-v="${esc(i.id)}">→ Hacer proyecto</button><button type="button" class="pfil" data-a="ideaCongelar" data-v="${esc(i.id)}">❄ Congelar</button></div>`;
-  return `<div class="iid-w">${btn}${acc}</div>`;
+  return `<div class="iid-w k-${k}">${btn}${acc}</div>`;
 }
 function ideaEstrella(id) {   // ⭐ Me interesa: sube la idea arriba. Se guarda en ideas/<id> como importante
   const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;
@@ -461,9 +465,15 @@ function ideaEstrella(id) {   // ⭐ Me interesa: sube la idea arriba. Se guarda
 }
 // ---------- Jardín de ideas: panel propio con TODAS las ideas (vivas, congeladas, por tipo). El Inicio solo muestra 3 y un botón para abrirlo ----------
 let iniCongAb = false;
+let ideasFil = null, ideasTodas = false;   // ideasFil se lee de lo guardado la primera vez que abres Ideas   // filtro por tipo (se recuerda) y si se ven todas o solo las primeras
+const IDEAS_MAX = 12;
+const ideaTipo = i => { const t = String(i.tipo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), e = Array.isArray(i.etiquetas) ? i.etiquetas : []; return t === 'catalogo' || e.includes('catalogo') ? 'cat' : t === 'aprendizaje' || e.includes('aprendizaje') ? 'apr' : 'idea'; };
 function vistaIdeas() {   // apartado propio: UNA lista (arriba las que se congelan primero) y, aparte, las congeladas
-  const vivas = iniIdeasVivas(), cong = (datos.ideas || []).filter(i => i && i.id && i.titulo && i.estado === 'congelada');
-  const semillas = (typeof proyLista === 'function' ? proyLista() : []).filter(p => p.estado === 'idea semilla');
+  const todasV = iniIdeasVivas(), cuenta = { idea: 0, cat: 0, apr: 0 }; todasV.forEach(i => cuenta[ideaTipo(i)]++);
+  if (ideasFil === null) ideasFil = safe.get('tablero-ideas-fil', 'idea');
+  if (!['idea', 'cat', 'apr', 'todas'].includes(ideasFil)) ideasFil = 'idea';
+  const vivas = ideasFil === 'todas' ? todasV : todasV.filter(i => ideaTipo(i) === ideasFil), cong = (datos.ideas || []).filter(i => i && i.id && i.titulo && i.estado === 'congelada');
+  const semillas = ['idea', 'todas'].includes(ideasFil) ? (typeof proyLista === 'function' ? proyLista() : []).filter(p => p.estado === 'idea semilla') : [];
   const n = vivas.length + semillas.length, listas = semillas.filter(p => proyIdeaN(p) === 3).length;
   const imp = vivas.filter(i => i.importante), resto = vivas.filter(i => !i.importante), pron = vivas.filter(i => { const d = ideaDias(i.vence); return d !== null && d <= 7; }).length;
   const prim = vivas.map(i => i.vence).filter(Boolean).sort()[0], fm = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
@@ -471,8 +481,15 @@ function vistaIdeas() {   // apartado propio: UNA lista (arriba las que se conge
   const sub = txt => `<div class="pk">${txt}</div>`;
   const lista = semillas.map(iniTarjetaIdea).concat(imp.length ? [sub('⭐ Las que me importan · ' + imp.length)].concat(imp.map(iniTarjetaIdeaN), resto.length ? [sub('Las demás · ' + resto.length)] : []) : [], resto.map(iniTarjetaIdeaN));
   const cg = i => `<div class="iid-w"><div class="iidea iidea-n"><span>${esc(i.titulo)}<span class="nota iid-x">Congelada${i.congelado_fecha ? ' el ' + esc(i.congelado_fecha) : ''}</span></span></div><div class="iid-acc"><button type="button" class="pfil" data-a="ideaDescongelar" data-v="${esc(i.id)}">☀ Regresar a mis ideas</button></div></div>`;
-  return `<section class="pcard ideas-v" aria-label="Ideas"><div class="ptop"><div><b class="pt">💡 Ideas</b><div class="nota">${n} viva${n === 1 ? '' : 's'}${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''}${aviso}. Marca con ☆ las que te importan. Nada se borra.</div></div></div>
-  ${lista.length ? lista.join('') : '<div class="nota" style="margin-top:8px">Sin ideas por ahora.</div>'}
+  const nSem = (typeof proyLista === 'function' ? proyLista() : []).filter(p => p.estado === 'idea semilla').length;
+  const fch = (k, t, c) => `<button type="button" class="pfil ifk-${k}${ideasFil === k ? ' on' : ''}" data-a="ideasFil" data-v="${k}" aria-pressed="${ideasFil === k}">${t} <small>${c}</small></button>`;
+  const filtros = `<div class="pbar ideas-fil" role="group" aria-label="Qué ver">${fch('idea', '💡 Ideas', cuenta.idea + nSem)}${fch('cat', '✨ Inspiración', cuenta.cat)}${fch('apr', '🎓 Aprendizajes', cuenta.apr)}${fch('todas', 'Todas', todasV.length + nSem)}</div>`;
+  const filas = lista.filter(x => !String(x).startsWith('<div class="pk">')).length;
+  let vistos = 0; const corta = ideasTodas ? lista : lista.filter(x => { if (String(x).startsWith('<div class="pk">')) return vistos < IDEAS_MAX; return ++vistos <= IDEAS_MAX; });
+  const verTodas = !ideasTodas && filas > IDEAS_MAX ? `<div class="acc" style="margin-top:10px"><button type="button" class="pfil" data-a="ideasTodas">Ver todas (${filas})</button></div>` : '';
+  return `<section class="pcard ideas-v" aria-label="Ideas"><div class="ptop"><div><b class="pt">💡 Ideas</b><div class="nota">${n} viva${n === 1 ? '' : 's'} aquí${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''}${aviso}. Marca con ☆ las que te importan. Nada se borra.</div></div></div>
+  ${filtros}
+  ${corta.length ? corta.join('') + verTodas : '<div class="nota" style="margin-top:8px">Nada en este filtro por ahora.</div>'}
   ${cong.length ? `<details class="esp"${iniCongAb ? ' open' : ''} data-cong="1"><summary>❄ Congeladas <small>${cong.length}</small></summary>${cong.map(cg).join('')}</details>` : ''}</section>`;
 }
 document.addEventListener('toggle', e => { if (e.target && e.target.dataset && e.target.dataset.cong) iniCongAb = e.target.open; }, true);
