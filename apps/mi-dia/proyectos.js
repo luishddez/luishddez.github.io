@@ -178,7 +178,7 @@ function vistaProyectos() {
   const nIdeas = todos.filter(p => p.estado === 'idea semilla').length, nParados = todos.filter(p => ['en pausa', 'bloqueado'].includes(p.estado)).length, nArch = todos.filter(p => p.estado === 'archivado').length;
   const vacio = `<div class="pvacio card"><b>Tu mapa</b><div class="pres"><div><b>${cuenta('t')}</b><span>${PROY_SEC.t.ic} Trabajo activos</span></div><div><b>${cuenta('p')}</b><span>${PROY_SEC.p.ic} Proyectos activos</span></div><div><b>${nIdeas}</b><span>${PROY_SEC.i.ic} Ideas</span></div><div><b>${nParados}</b><span>⏸ En pausa o bloqueados</span></div></div>
   <div class="nota">Toca un nodo para ver su siguiente paso, por qué te importa y con qué se conecta. ${propios} de tus ${activos.length} activos no son de trabajo.${nArch ? ` Hay ${nArch} archivado${nArch > 1 ? 's' : ''}: se recuperan desde el Inicio.` : ''}</div>
-  <div class="acc" style="margin-top:12px"><button class="pri" data-a="proyNuevo">＋ Nuevo</button></div></div>`;
+  <div class="nota" style="margin-top:8px">Para crear uno, toca ＋ en la barra de arriba.</div></div>`;
   return `<div class="pwrap"><div class="pizq">${h}</div><aside class="pder">${sel ? proyTarjeta(proyPorId(sel)) : vacio}</aside></div>`;
 }
 
