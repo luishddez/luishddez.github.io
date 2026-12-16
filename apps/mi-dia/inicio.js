@@ -68,6 +68,7 @@ function iniAccion(a, v) {
     case 'iniHeroTog': iniHeroAb = !iniHeroAb; return true;
     case 'iniIdea': iniIdeaAb = iniIdeaAb === v ? null : v; return true;
     case 'iniSigueOk': iniSigueOk(v); return true;
+    case 'iniSigueAbre': iniSigue = v; setTimeout(() => { const i = document.getElementById('sig-' + v); if (i) i.focus(); }, 0); return true;
     case 'iniSigueLuego': iniSigue = null; toast('Queda sin paso. Lo escribes cuando quieras'); return true;
     case 'ideaTarea': ideaATarea(v); return true;
     case 'ideaProy': ideaProyPreg = ideaProyPreg === v ? null : v; return true;
@@ -342,8 +343,9 @@ function iniTarjetaProyecto(p, i) {
   // Subir y Bajar van EN la tarjeta (se ven en celular y con teclado; en compu con mouse se arrastra). Arrastrar solo con mouse: en pantallas táctiles estorbaría al desplazarte.
   const mv = `<span class="imv"><button data-a="iniSubir" data-v="${esc(p.id)}" aria-label="Subir ${esc(p.nombre)}">▲</button><button data-a="iniBajar" data-v="${esc(p.id)}" aria-label="Bajar ${esc(p.nombre)}">▼</button></span>`;
   if (iniSigue === p.id && !paso) return iniSigueHtml(p);
-  const ok = paso ? `<button type="button" class="icd-ok ilisto" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(paso)}">✓ Listo</button>` : '';
-  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><button class="icd${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-n">${esc(p.nombre)}</span><span class="icd-x">${paso ? esc(paso) : 'Falta escribir qué sigue y para qué'}</span>${paso && p.porque ? `<span class="icd-p">🎯 ${esc(p.porque)}</span>` : ''}${paso && p.para_cuando ? `<span class="icd-c${p.para_cuando < hoyKey() ? ' tarde' : ''}">📅 ${esc(iniCuando(p.para_cuando))}</span>` : ''}</button>${ok}${mv}</div>`;
+  // Pulido 16-dic: ✓ Listo va DENTRO de la tarjeta (abajo a la derecha). Sin paso: renglón tenue "+ Agregar siguiente paso" que abre ¿Qué sigue? ahí mismo
+  const ok = paso ? `<div class="icd-acc"><button type="button" class="icd-ok ilisto" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(paso)}">✓ Listo</button></div>` : `<button type="button" class="icd-add" data-a="iniSigueAbre" data-v="${esc(p.id)}" aria-label="Agregar el siguiente paso de ${esc(p.nombre)}">+ Agregar siguiente paso</button>`;
+  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><div class="icd icard${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}"><button type="button" class="icd-ed" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-n">${esc(p.nombre)}</span>${paso ? `<span class="icd-x">${esc(paso)}</span>` : ''}${paso && p.porque ? `<span class="icd-p">🎯 ${esc(p.porque)}</span>` : ''}${paso && p.para_cuando ? `<span class="icd-c${p.para_cuando < hoyKey() ? ' tarde' : ''}">📅 ${esc(iniCuando(p.para_cuando))}</span>` : ''}</button>${ok}</div>${mv}</div>`;
 }
 // Después de ✓ Listo, si el proyecto no tiene tarea que siga: la tarjeta pregunta "¿Qué sigue?" ahí mismo (clase pform: sincronizar no borra lo que escribes)
 function iniSigueHtml(p) {
@@ -567,9 +569,9 @@ function vistaInicio() {
   let ph = 0, pt = 0; actP.forEach(p => { const a = proyAvanceLargo(p); if (a) { ph += a.h; pt += a.t; } });
   const listas = ideas.filter(p => proyIdeaN(p) === 3).length;
   const res = {
-    trabajo: iniResumen(iniAnillo(dT + nTd, actT.length + nTt), `${dT + nTd} de ${actT.length + nTt} pasos y tareas hoy · se reinicia cada día`),
-    proyectos: iniResumen(iniAnillo(ph, pt), pt ? `${Math.round(ph / pt * 100)}% · ${ph} de ${pt} tareas ligadas (avance largo)` : 'Sin medir · liga tareas a tus proyectos'),
-    personal: iniResumen(iniAnillo(rutD, rut.length), `${rutD} de ${rut.length} de hoy · se reinicia cada día`),
+    trabajo: iniResumen(iniAnillo(dT + nTd, actT.length + nTt), `${dT + nTd} de ${actT.length + nTt} hechas hoy`),
+    proyectos: iniResumen(iniAnillo(ph, pt), pt ? `${ph} de ${pt} hechas en total` : 'Sin medir · liga tareas a tus proyectos'),
+    personal: iniResumen(iniAnillo(rutD, rut.length), `${rutD} de ${rut.length} hechas hoy`),
     ideas: `<div class="icol-r"><span class="nota">${ideasN.length + ideas.length} vivas${ideasCong ? ` · ${ideasCong} congeladas` : ''}${listas ? ` · ${listas} lista${listas > 1 ? 's' : ''} para pasar a Proyectos` : ''} · arriba las que se congelan primero</span></div>`
   };
   const fk = proyCola(m).trab ? 'trabajo' : 'proyectos';   // la sección del foco: es la que arranca abierta en celular
