@@ -38,6 +38,7 @@ function proyEncola(path, id, doc, opts) {
   if (!path.startsWith('tareas/')) doc.actualizado = Date.now();   // en las tareas NO se agrega ningún campo: solo se toca "proyecto" (y "estado" con hecho/reabrir)
   const x = path.startsWith('proyectos/') ? { id, data: doc } : { id, path, data: doc };
   if (opts && opts.soloEstado) { x.soloEstado = true; x.ts = Date.now(); }
+  if (opts && opts.reabre) x.reabre = true;   // Deshacer de 👍 Apruebo (aprobar.js): la tarea completa regresa como estaba, también su estado
   proySetPend(proyPend().filter(y => y.id !== id).concat([x]));
   return proyEnviar();
 }
@@ -68,7 +69,7 @@ async function proyEnviar() {
         // Una tarea que se borró en la cuenta no resucita por un "hecho" que quedó en cola.
         if (it.soloEstado && !s) { quita(it.id, it.data.actualizado, it.ts); continue; }
         if (s && it.soloEstado) dato = { ...s, estado: it.data.estado };   // hecho/reabrir: solo cambia el estado, lo demás queda como está en la cuenta
-        else if (s && esHecho(s.estado) && !esHecho(it.data.estado)) dato = { ...it.data, estado: s.estado };   // una edición con copia vieja NO reabre sola una tarea ya hecha
+        else if (s && esHecho(s.estado) && !esHecho(it.data.estado) && !it.reabre) dato = { ...it.data, estado: s.estado };   // una edición con copia vieja NO reabre sola una tarea ya hecha
       }
       try { await SB.guardar(ruta, dato, it.ts); srv.set(ruta, dato); quita(it.id, it.data.actualizado, it.ts); } catch (e) { fallo = true; break; }
     }
