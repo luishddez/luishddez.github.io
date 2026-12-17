@@ -1218,6 +1218,17 @@ section.bcard .bc-t,section.bcard .esp-t{font-weight:600;line-height:1.35}
 /* Línea a Te espera: los tres conteos en un renglón separados por punto medio */
 .ini-te-b>span{display:block!important;line-height:1.5}
 .ini-te-b>span>i{display:inline!important;margin:0 var(--s2);color:var(--mute)}
+/* Te espera: Esperando y Pendientes se ven como las demás secciones (título grande, flecha para abrir), no como cajas grises */
+.esp-v>details.esp{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:var(--s6) 0 0!important}
+.esp-v>details.esp>summary{font-size:var(--t-l);font-weight:700;color:var(--ink);padding:0 var(--s1);list-style:none;justify-content:flex-start}
+.esp-v>details.esp>summary::-webkit-details-marker{display:none}
+.esp-v>details.esp>summary::after{content:"▾";margin-left:auto;color:var(--mute);font-size:var(--t-m);transition:transform var(--dur-1)}
+.esp-v>details.esp[open]>summary::after{transform:rotate(180deg)}
+.esp-v>details.esp>summary small{font-size:var(--t-s);font-weight:600;background:var(--card2)!important;color:var(--ink)}
+.esp-v>details.esp>summary .nota{font-weight:500}
+.esp-v>details.esp>:not(summary){background:var(--card);padding-left:var(--s4);padding-right:var(--s4)}
+.esp-v>details.esp>:not(summary):first-of-type{border-radius:var(--r-m) var(--r-m) 0 0}
+.esp-v>details.esp>:not(summary):last-child{border-radius:0 0 var(--r-m) var(--r-m);padding-bottom:var(--s3)}
 
 </style>
 </head>
@@ -3353,7 +3364,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.classList &&
 
 // Diseño 17-dic: los títulos de sección van sin emoji (solo texto). Solo cambia cómo se ve; no toca datos.
 (function () {
-  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
+  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, details.esp > summary, .icol-h > b, .vh h2';
   // Botones y ligas: el emoji de color se cambia por un símbolo de una sola tinta (o se quita) para que todo se vea del mismo juego
   const BTN = 'button, a.apr-ver, .ini-te-b span', MONO = { '⏳': '◷ ', '⌛': '◷ ', '⏸': '‖ ', '🎯': '◎ ', '👍': '', '👀': '', '🗄': '', '📋': '○ ', '📅': '', '💼': '', '🚀': '', '💡': '', '📌': '' };
   const RXB = /^(\s*)([\p{Extended_Pictographic}](?:\uFE0F)?)\s*/u, KEEP = /[✓✎☆⭐❄☀✕▲▼◀▶↩↕↗›＋]/u;
