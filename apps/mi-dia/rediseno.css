@@ -1,0 +1,107 @@
+/* Rediseño completo de Mi día (17-dic-2026).
+   Capa final: va después del <style> de index.html y solo cambia cómo se ve.
+   - Paleta más limpia (oscuro OLED y claro), superficies con borde fino, esquinas de 16 px y botones píldora.
+   - Sin tarjeta lateral: lo que antes se abría a la derecha (.ipanel) ahora se abre como página completa.
+   - La liga de una tarea va en el título de la actividad (.tlink): tocarla te lleva a trabajarla.
+   Para quitar el rediseño basta con borrar el <link> a este archivo. */
+
+/* ---------- Colores ---------- */
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--card2:#f0eee8;--ink:#17171a;--mute:#6b6b73;--line:#e3e0d8;
+  --now:#0f7a52;--now-t:#0b6644;--now-g1:#e3f5ec;--on-now:#ffffff;
+  --sh:0 1px 2px rgba(20,20,30,.05),0 0 0 1px var(--line);
+  --r-s:8px;--r-m:14px;--r-l:14px;--r-xl:18px;--r-2xl:20px;
+  --rd-glass:color-mix(in srgb,var(--card) 78%,transparent);
+}
+:root[data-tema="oscuro"]{
+  --bg:#000000;--card:#101113;--card2:#17181b;--ink:#f4f4f5;--mute:#8e8e97;--line:#24262a;
+  --now:#0df2a6;--now-t:#3ff5b8;--now-g1:#062a1d;--on-now:#04140d;
+  --sh:0 0 0 1px var(--line);
+  --rd-glass:color-mix(in srgb,#101113 72%,transparent);
+}
+
+/* ---------- Base ---------- */
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+h3,.mini{font-size:11.5px;font-weight:700;letter-spacing:.11em;color:var(--mute);margin:22px 4px 10px}
+.nota{font-size:13.5px}
+a{color:var(--now-t)}
+
+/* ---------- Botones: dos tipos y nada más ---------- */
+button{background:transparent;border:1px solid var(--line);box-shadow:none;border-radius:var(--r-pill);padding:10px 16px;font-weight:500;transition:background .15s,border-color .15s,color .15s}
+button:hover{border-color:color-mix(in srgb,var(--now) 45%,var(--line))}
+button.pri,.bcard button.pri{background:var(--now);color:var(--on-now);border-color:var(--now);font-weight:650}
+button.pri:hover{filter:brightness(1.06)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+
+/* ---------- Superficies ---------- */
+.card,.pcard,section.bcard,details.bcard,.esp,.estado{background:var(--card);border:1px solid var(--line);box-shadow:none;border-radius:var(--r-2xl)}
+.card{padding:14px 16px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:var(--r-2xl);padding:18px}
+.hero::after{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--now);opacity:.85}
+.hero.cal::after{background:var(--cal)}
+.hero h2{font-size:22px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 0}
+.etq{font-size:11.5px;letter-spacing:.12em}
+
+/* Filas de la agenda y listas */
+.it{border-bottom:1px solid var(--line);padding:12px 4px 12px 10px}
+.it:last-child{border-bottom:0}
+
+/* Tarjetas del Inicio (Trabajo / Personal / Proyectos) */
+.icol-h{border-bottom:0;padding:0 2px 4px;margin-bottom:10px;font-size:15px;letter-spacing:-.01em}
+.icol-h::after{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--a);order:-1}
+.icd{background:var(--card);border:1px solid var(--line);border-left:1px solid var(--line);box-shadow:none;border-radius:var(--r-m);padding:12px 14px;margin-bottom:8px;position:relative}
+.icd::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--a,var(--line))}
+button.icd:hover,.icd:has(.icd-ed:hover){border-color:color-mix(in srgb,var(--now) 40%,var(--line))}
+.icd-ab{float:right;color:var(--mute);font-weight:400;margin-left:8px}
+.icd-acc{margin-top:10px}
+
+/* Pendientes y Por aprobar */
+section.bcard,details.bcard{padding:14px 16px}
+
+/* ---------- La actividad es el botón: su título lleva a la liga ---------- */
+.tlink{color:inherit;text-decoration:none;display:inline;border-radius:6px;-webkit-tap-highlight-color:transparent}
+.tlink:hover{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--now) 60%,transparent);text-underline-offset:3px}
+.tlink-d{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:1px 8px;border-radius:var(--r-pill);font-size:12px;font-weight:600;line-height:1.6;vertical-align:1px;white-space:nowrap;color:var(--now-t);background:color-mix(in srgb,var(--now) 13%,transparent)}
+.tlink:active .tlink-d{background:color-mix(in srgb,var(--now) 24%,transparent)}
+.tacc-ir{display:none!important}
+
+/* ---------- Sin tarjeta lateral: lo que se abría a la derecha ahora es página completa ---------- */
+.ipanel{position:fixed;inset:0;width:auto;max-width:none;box-shadow:none;border:0;z-index:30;background:var(--bg);
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;
+  animation:rd-sube .22s cubic-bezier(.2,.8,.2,1)}
+.ipanel>*{max-width:720px;margin-left:auto;margin-right:auto}
+.ipanel .pcard{margin-top:0;border-radius:var(--r-2xl);padding:18px 18px 20px;font-size:15.5px}
+.ipanel .pcard .pt{font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.ipanel .ptop{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:1;background:var(--card);margin:-18px -18px 6px;padding:18px 18px 10px;border-radius:var(--r-2xl) var(--r-2xl) 0 0}
+.pcls2,.ipanel .ptop>button{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:var(--mute)}
+#nuevoOv .ipanel{z-index:40}
+#btnVolver{z-index:45;background:var(--rd-glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root[data-vista="app"] .ipanel~#btnVolver,:root[data-vista="app"] body:has(.ipanel) #btnVolver{bottom:calc(16px + env(safe-area-inset-bottom))}
+@keyframes rd-sube{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ipanel{animation:none}}
+
+/* Proyectos: una sola columna; el resumen va debajo del mapa */
+:where(:root[data-vista="escritorio"]) body.ancho .pwrap{display:block}
+:where(:root[data-vista="escritorio"]) body.ancho .pder{position:static;max-width:none;margin-top:14px}
+.pvacio .pres{gap:10px}
+
+/* ---------- Barra de captura ---------- */
+#cap{background:var(--rd-glass);border:1px solid var(--line);border-radius:var(--r-pill)}
+.cap-mas{border:0}
+
+/* ---------- Pestañas ---------- */
+.seg button{border:0;border-bottom:2px solid transparent;border-radius:0}
+:root[data-vista="app"] #topbar .seg{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:4px;border:1px solid var(--line);border-radius:26px;background:var(--rd-glass);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+:root[data-vista="app"] #topbar .seg button{border-radius:20px;min-height:52px;font-size:11.5px}
+:root[data-vista="app"] #topbar .seg button.on{background:color-mix(in srgb,var(--now) 14%,transparent);color:var(--now-t)}
+:root[data-vista="app"] #topbar .seg button.on::before{display:none}
+:root[data-vista="app"] #vista{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 40px)}
+:root[data-vista="app"] #toast{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 30px)}
+:root[data-vista="app"] #btnVolver{bottom:calc(84px + env(safe-area-inset-bottom))}
+:root[data-vista="escritorio"] #topbar .seg button.on{border-bottom-color:var(--now)}
+
+/* ---------- Menú y avisos ---------- */
+#menu .card{border:1px solid var(--line)}
+#toast{border-radius:var(--r-pill)}
+.pfil{padding:6px 12px;font-size:13px}
+.pfil.on{background:var(--now);color:var(--on-now);border-color:var(--now)}

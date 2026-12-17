@@ -103,7 +103,7 @@ function bcAccion(a, id, x) {
 // Tareas pendientes que no caben hoy (sin hora): siempre a la vista arriba de las columnas, con ✓ Listo y ✎ Editar. Nada queda sin poder marcarse.
 function sinHoraHtml(dia, plegado) {
   const l = (dia.sinHora || []).concat(dia.pospuestas || []).filter(t => !est.hechos[t.id]); if (!l.length) return '';
-  const una = t => `<div class="bc-n sh"><div class="bc-t">${esc(t.titulo)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r">${accTarea(t)}</div></div>`;
+  const una = t => `<div class="bc-n sh"><div class="bc-t">${tituloLiga(t)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r">${accTarea(t)}</div></div>`;
   const cuerpo = `${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}`;
   if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
   return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
@@ -345,11 +345,16 @@ function iniTarjetaProyecto(p, i) {
   const mv = `<span class="imv"><button data-a="iniSubir" data-v="${esc(p.id)}" aria-label="Subir ${esc(p.nombre)}">▲</button><button data-a="iniBajar" data-v="${esc(p.id)}" aria-label="Bajar ${esc(p.nombre)}">▼</button></span>`;
   if (iniSigue === p.id && !paso) return iniSigueHtml(p);
   // Pulido 16-dic: ✓ Listo va DENTRO de la tarjeta (abajo a la derecha). Sin paso: renglón tenue "+ Agregar siguiente paso" que abre ¿Qué sigue? ahí mismo
-  // ↗ Ir a trabajarlo del paso: si una tarea abierta de este proyecto se llama igual que el paso y trae liga, su botón sale abajo, junto a ✓ Listo
+  // Tarea del paso: una tarea abierta de este proyecto que se llama igual que el paso (si trae liga, el paso mismo es la liga)
   const tPaso = paso && typeof proyTareasDe === 'function' ? proyTareasDe(p.id).find(t => !['hecho', 'archivada'].includes(t.estado) && normTit(t.titulo) === normTit(paso)) : null;
-  const irP = tPaso && typeof irTarea === 'function' ? irTarea(tPaso) : '';
-  const ok = paso ? `<div class="icd-acc">${irP}<button type="button" class="icd-ok ilisto" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(paso)}">✓ Listo</button></div>` : `<button type="button" class="icd-add" data-a="iniSigueAbre" data-v="${esc(p.id)}" aria-label="Agregar el siguiente paso de ${esc(p.nombre)}">+ Agregar siguiente paso</button>`;
-  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><div class="icd icard${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}"><button type="button" class="icd-ed" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-n">${esc(p.nombre)}</span>${paso ? `<span class="icd-x">${esc(paso)}</span>` : ''}${paso && p.porque ? `<span class="icd-p">🎯 ${esc(p.porque)}</span>` : ''}${paso && p.para_cuando ? `<span class="icd-c${p.para_cuando < hoyKey() ? ' tarde' : ''}">📅 ${esc(iniCuando(p.para_cuando))}</span>` : ''}</button>${ok}</div>${mv}</div>`;
+  // Rediseño 17-dic: la liga va EN la actividad. Si el paso tiene liga, tocar el paso te lleva ahí; tocar el nombre abre la página del proyecto.
+  const conLiga = !!(tPaso && typeof ligaUrl === 'function' && ligaUrl(tPaso));
+  const ok = paso ? `<div class="icd-acc"><button type="button" class="icd-ok ilisto" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(paso)}">✓ Listo</button></div>` : `<button type="button" class="icd-add" data-a="iniSigueAbre" data-v="${esc(p.id)}" aria-label="Agregar el siguiente paso de ${esc(p.nombre)}">+ Agregar siguiente paso</button>`;
+  const meta = `${paso && p.porque ? `<span class="icd-p">🎯 ${esc(p.porque)}</span>` : ''}${paso && p.para_cuando ? `<span class="icd-c${p.para_cuando < hoyKey() ? ' tarde' : ''}">📅 ${esc(iniCuando(p.para_cuando))}</span>` : ''}`;
+  const cuerpo = conLiga
+    ? `<button type="button" class="icd-ed" data-a="proySel" data-v="${esc(p.id)}" aria-label="Abrir el proyecto ${esc(p.nombre)}"><span class="icd-n">${esc(p.nombre)} <span class="icd-ab" aria-hidden="true">›</span></span></button><span class="icd-x">${tituloLiga(tPaso, esc(paso))}</span>${meta}`
+    : `<button type="button" class="icd-ed" data-a="proySel" data-v="${esc(p.id)}"><span class="icd-n">${esc(p.nombre)} <span class="icd-ab" aria-hidden="true">›</span></span>${paso ? `<span class="icd-x">${esc(paso)}</span>` : ''}${meta}</button>`;
+  return `<div class="idrag" ${iniFino() ? 'draggable="true" ' : ''}data-id="${esc(p.id)}" data-col="${col}"><div class="icd icard${i === 0 && paso ? ' top' : ''}${paso ? '' : ' vacio'}">${cuerpo}${ok}</div>${mv}</div>`;
 }
 // Después de ✓ Listo, si el proyecto no tiene tarea que siga: la tarjeta pregunta "¿Qué sigue?" ahí mismo (clase pform: sincronizar no borra lo que escribes)
 function iniSigueHtml(p) {
@@ -551,9 +556,9 @@ function vistaInicio() {
   const rut = real.filter(i => (i.tipo === 'base' || i.tipo === 'tarea') && i.id !== 'pregunta' && i.fin > i.ini);
   const esT = i => i.tipo === 'tarea' && !!i.trabajo;   // una tarea marcada "es de MegaGen" va a la columna Trabajo (y sigue saliendo en Hoy)
   const tarT = rut.filter(i => esT(i) && !hecho(i) && i.fin > m).concat(real.filter(i => i.tipo === 'cal' && i.trabajo && i.fin > m)).sort((a, b) => a.ini - b.ini)
-    .map(i => i.tipo === 'cal' ? `<div class="icd per"><span class="icd-x">📅 ${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${btnListoCal(i.titulo, i.fecha, i.tareaId)}</div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${accTarea(i)}</div>`);
+    .map(i => i.tipo === 'cal' ? `<div class="icd per"><span class="icd-x">📅 ${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${btnListoCal(i.titulo, i.fecha, i.tareaId)}</div>` : `<div class="icd per"><span class="icd-x">${tituloLiga(i)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${accTarea(i)}</div>`);
   const per = rut.filter(i => !esT(i) && !hecho(i) && i.fin > m).sort((a, b) => a.ini - b.ini)
-    .map(i => i.tipo === 'tarea' ? `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${accTarea(i)}</div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
+    .map(i => i.tipo === 'tarea' ? `<div class="icd per"><span class="icd-x">${tituloLiga(i)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span>${accTarea(i)}</div>` : `<div class="icd per"><span class="icd-x">${esc(i.titulo)}</span><span class="icd-p">${fmt(i.ini)}–${fmt(i.fin)}</span></div>`);
   // Línea de comida de hoy tomada de resumen/hungry (solo lectura). Si es de ayer, lo dice y no cuenta.
   { const H = datos.temple && datos.temple.hres, hoyS = hoyKey();
     if (H && Number(H.actualizado) > 0) {

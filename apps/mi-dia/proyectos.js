@@ -172,14 +172,15 @@ function vistaProyectos() {
     return `<g class="${cl}" data-a="proySel" data-v="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.nombre)}. ${PROY_SEC[proySec(p)].nom}, ${esc(p.area)}, ${esc(p.estado)}"><rect x="${(q.x - w / 2).toFixed(1)}" y="${(q.y - 22).toFixed(1)}" width="${w}" height="44" rx="14"/><text x="${q.x.toFixed(1)}" y="${(q.y - 3).toFixed(1)}" text-anchor="middle" class="nm">${esc(proyCorto(p))}</text><text x="${q.x.toFixed(1)}" y="${(q.y + 12).toFixed(1)}" text-anchor="middle" class="sub">${esc(proySub(p))}</text></g>`;
   }).join('');
   h += `<div class="pmapa${sel ? ' cc' : ''}" id="pmapa"><svg width="${VB.w}" height="${VB.h}" viewBox="${VB.x.toFixed(0)} ${VB.y.toFixed(0)} ${VB.w} ${VB.h}" role="group" aria-label="Mapa de proyectos y sus conexiones">${lineas}${nodos}</svg></div>`;
-  // Computadora: mapa a la izquierda y tarjeta a la derecha (los dos a la vista). Celular: uno debajo del otro.
+  // Mapa arriba, resumen debajo; el proyecto elegido se abre como página completa (sin tarjeta lateral).
   const activos = todos.filter(p => p.estado === 'activo'), propios = activos.filter(p => !p.trabajo).length;
   const cuenta = k => todos.filter(p => p.estado === 'activo' && proySec(p) === k).length;
   const nIdeas = todos.filter(p => p.estado === 'idea semilla').length, nParados = todos.filter(p => ['en pausa', 'bloqueado'].includes(p.estado)).length, nArch = todos.filter(p => p.estado === 'archivado').length;
   const vacio = `<div class="pvacio card"><b>Tu mapa</b><div class="pres"><div><b>${cuenta('t')}</b><span>${PROY_SEC.t.ic} Trabajo activos</span></div><div><b>${cuenta('p')}</b><span>${PROY_SEC.p.ic} Proyectos activos</span></div><div><b>${nIdeas}</b><span>${PROY_SEC.i.ic} Ideas</span></div><div><b>${nParados}</b><span>⏸ En pausa o bloqueados</span></div></div>
   <div class="nota">Toca un nodo para ver su siguiente paso, por qué te importa y con qué se conecta. ${propios} de tus ${activos.length} activos no son de trabajo.${nArch ? ` Hay ${nArch} archivado${nArch > 1 ? 's' : ''}: se recuperan desde el Inicio.` : ''}</div>
   <div class="nota" style="margin-top:8px">Para crear uno, toca ＋ en la barra de arriba.</div></div>`;
-  return `<div class="pwrap"><div class="pizq">${h}</div><aside class="pder">${sel ? proyTarjeta(proyPorId(sel)) : vacio}</aside></div>`;
+  // Rediseño 17-dic: sin tarjeta lateral. El resumen va debajo del mapa y el proyecto elegido se abre como página completa.
+  return `<div class="pwrap"><div class="pizq">${h}</div><section class="pder">${vacio}</section></div>${sel ? `<aside class="ipanel" aria-label="Proyecto">${proyTarjeta(proyPorId(sel))}</aside>` : ''}`;
 }
 
 // ---------- Tarjeta: se mira y se edita (5.2a) ----------
@@ -238,7 +239,7 @@ function proyAvanceHtml(p) {
 const PROY_ESTADO_TXT = { hecho: '✓ hecha', pendiente: 'pendiente', bloqueada: 'bloqueada', luego: 'luego', objetivo: 'objetivo', prueba: 'prueba' };
 function proyTareasHtml(p) {
   const l = proyTareasDe(p.id), libres = proyTareasLista().filter(t => !t.proyecto && !['hecho', 'prueba'].includes(t.estado));
-  return `<div class="pk">Tareas de este proyecto</div>${l.length ? l.map(t => `<div class="ptar"><span class="ptar-t">${esc(t.titulo)} <small class="nota">· ${esc(PROY_ESTADO_TXT[t.estado] || t.estado)}</small></span>${t.estado === 'archivada' ? '' : accTarea(t, { extra: `<button type="button" data-a="tarDesligar" data-v="${esc(t.id)}" aria-label="Quitar la tarea ${esc(t.titulo)} de este proyecto">Quitar del proyecto</button>` })}</div>`).join('') : '<div class="nota">Todavía no tiene tareas ligadas.</div>'}
+  return `<div class="pk">Tareas de este proyecto</div>${l.length ? l.map(t => `<div class="ptar"><span class="ptar-t">${tituloLiga(t)} <small class="nota">· ${esc(PROY_ESTADO_TXT[t.estado] || t.estado)}</small></span>${t.estado === 'archivada' ? '' : accTarea(t, { extra: `<button type="button" data-a="tarDesligar" data-v="${esc(t.id)}" aria-label="Quitar la tarea ${esc(t.titulo)} de este proyecto">Quitar del proyecto</button>` })}</div>`).join('') : '<div class="nota">Todavía no tiene tareas ligadas.</div>'}
   ${libres.length ? `<div class="ptar-n"><select id="lig-sel" aria-label="Elegir una tarea para ligar"><option value="">Ligar una tarea…</option>${libres.map(t => `<option value="${esc(t.id)}">${esc(t.titulo)}</option>`).join('')}</select><button data-a="tarLigar" data-v="${esc(p.id)}">Ligar</button></div>` : '<div class="nota">No hay tareas sueltas para ligar.</div>'}`;
 }
 // Eliminar de verdad (a diferencia de Archivar): pide confirmar y necesita internet y sesión. Las tareas que tenía ligadas quedan sueltas.
