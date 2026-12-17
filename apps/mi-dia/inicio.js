@@ -106,7 +106,7 @@ function sinHoraHtml(dia, plegado) {
   const una = t => `<div class="bc-n sh"><div class="bc-t">${tituloLiga(t)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r">${accTarea(t)}</div></div>`;
   const cuerpo = `${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}`;
   if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
-  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
+  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy (${l.length})</b> <span class="nota">No caben en tu horario de hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
 }
 let bcAbre = null, bcPleg = null;   // nota con su panel abierto; tarjeta plegada (null = por defecto: plegada si hay más de una nota)
 function bcHtml() {

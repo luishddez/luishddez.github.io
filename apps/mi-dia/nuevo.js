@@ -207,11 +207,22 @@ document.addEventListener('toggle', e => { if (e.target && e.target.classList &&
 
 // Diseño 17-dic: los títulos de sección van sin emoji (solo texto). Solo cambia cómo se ve; no toca datos.
 (function () {
-  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
+  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, details.esp > summary, .icol-h > b, .vh h2';
+  // Botones y ligas: el emoji de color se cambia por un símbolo de una sola tinta (o se quita) para que todo se vea del mismo juego
+  const BTN = 'button, a.apr-ver, .ini-te-b span', MONO = { '⏳': '◷ ', '⌛': '◷ ', '⏸': '‖ ', '🎯': '◎ ', '👍': '', '👀': '', '🗄': '', '📋': '○ ', '📅': '', '💼': '', '🚀': '', '💡': '', '📌': '' };
+  const RXB = /^(\s*)([\p{Extended_Pictographic}](?:\uFE0F)?)\s*/u, KEEP = /[✓✎☆⭐❄☀✕▲▼◀▶↩↕↗›＋]/u;
+  function limpiaTxt(n) {
+    if (!n || n.nodeType !== 3) return; const s = n.nodeValue, m = s.match(RXB); if (!m || KEEP.test(m[2])) return;
+    const base = m[2].replace('\uFE0F', ''), t = m[1] + (MONO[base] !== undefined ? MONO[base] : '') + s.slice(m[0].length); if (t.trim()) n.nodeValue = t;
+  }
   function limpia(root) {
     (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(el => {
       const n = el.firstChild; if (!n || n.nodeType !== 3) return;
       const s = n.nodeValue, t = s.replace(RX, ''); if (t !== s && t.trim()) n.nodeValue = t;
+    });
+    (root.querySelectorAll ? root.querySelectorAll(BTN) : []).forEach(el => {
+      if (el.closest('#alerta, .iid-star, #pv')) return;
+      el.childNodes.forEach(c => { if (c.nodeType === 3) limpiaTxt(c); });
     });
   }
   function arranca() {
