@@ -207,7 +207,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.classList &&
 
 // Diseño 17-dic: los títulos de sección van sin emoji (solo texto). Solo cambia cómo se ve; no toca datos.
 (function () {
-  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
+  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
   function limpia(root) {
     (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(el => {
       const n = el.firstChild; if (!n || n.nodeType !== 3) return;
