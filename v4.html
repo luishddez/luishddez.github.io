@@ -1087,6 +1087,9 @@ a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:
 /* ---------- Foco visible y movimiento ---------- */
 button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--now)!important;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
+/* Encabezado de cada columna: el punto de color basta, sin emoji */
+.icol-h>span[aria-hidden="true"]:first-child{display:none}
+.icol-h small{margin-left:var(--s1);color:var(--mute);font-weight:500;font-size:var(--t-s)}
 
 </style>
 </head>
@@ -3222,7 +3225,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.classList &&
 
 // Diseño 17-dic: los títulos de sección van sin emoji (solo texto). Solo cambia cómo se ve; no toca datos.
 (function () {
-  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
+  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
   function limpia(root) {
     (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(el => {
       const n = el.firstChild; if (!n || n.nodeType !== 3) return;
@@ -5100,5 +5103,10 @@ actualizar(false);
 
 </script>
 <div id="pv" style="position:fixed;top:50%;right:2px;flex-direction:column;z-index:9999;display:flex;gap:6px;align-items:center;font:600 12px system-ui;background:rgba(20,20,24,.85);color:#fff;border:1px solid #333;border-radius:14px;padding:6px 4px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)"><span style="font-size:10px;opacity:.7">Vista</span><button onclick="__vista.set('app')" style="all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;background:#0df2a6;color:#04140d">📱 Celular</button><button onclick="__vista.set('escritorio')" style="all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid #555">💻 Compu</button></div>
-</body>
+<script>(function(){var h=new URLSearchParams(location.hash.slice(1));if(!h.has('cap'))return;document.getElementById('pv').style.display='none';
+function go(){try{if(h.get('w'))__vista.set(h.get('w'));}catch(e){}
+setTimeout(function(){var v=h.get('v');if(v){var b=document.querySelector('#seg button[data-v="'+v+'"]');b&&b.click();}
+setTimeout(function(){var c=h.get('c');if(c){c.split('|').forEach(function(sel,i){setTimeout(function(){var e=document.querySelector(sel);e&&e.click();},i*400);});}
+var y=+h.get('y')||0;setInterval(function(){var s=document.querySelector('.ipanel')||document.getElementById('vista');if(s&&y){s.scrollTop=y;}if(y)window.scrollTo(0,y);},300);},500);},500);}
+setTimeout(go,700);})();</script>\n</body>
 </html>
