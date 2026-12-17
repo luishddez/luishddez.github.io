@@ -158,3 +158,29 @@ button[data-a="proyArchivar"]{background:var(--card2)!important;border-color:tra
 /* Panel del proyecto: la fila de prioridad es secundaria, botones suaves */
 .ipanel button[data-a="iniSubir"], .ipanel button[data-a="iniBajar"]{background:var(--surface-2,#16181a)!important;border:1px solid transparent!important;color:var(--ink,#f2f2f2)!important;font-weight:600;font-size:13.3px;min-height:40px;padding:0 14px}
 .ipanel select{font-size:13.3px;min-height:40px}
+
+/* Menú: página propia por encima de la barra de notas, fondo sólido y un solo verde */
+#menu{z-index:35!important;background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-tema="claro"] #menu{background:var(--bg)!important}
+#menu .top{background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid var(--line-2,#424a46)}
+:root[data-tema="claro"] #menu .top{background:var(--bg)!important}
+#menu h1{font-size:27.6px!important;font-weight:700!important}
+#menu .card{background:var(--surface,#0b0b0d);border:1px solid var(--line,#1f2321)!important;border-radius:12px}
+#menu button.pri[data-a="actualizar"], #menu a.btn.pri{background:transparent!important;color:var(--acc,#0df2a6)!important;border:1px solid var(--acc,#0df2a6)!important;box-shadow:none!important}
+#menu .seg2{background:var(--surface-2,#16181a);border:0;border-radius:999px;padding:3px}
+#menu .seg2 button{background:transparent!important;border:0!important;color:var(--mut,#8a8a92)!important;font-weight:600;min-height:40px}
+#menu .seg2 button.on{background:var(--surface,#0b0b0d)!important;color:var(--ink,#f2f2f2)!important;box-shadow:inset 0 -2px 0 var(--acc,#0df2a6)}
+#menu .mini{font-size:13.3px!important;color:var(--mut,#8a8a92)!important;font-weight:600}
+
+/* Aviso de comida en celular: la flechita va junto al texto, no en su propia línea */
+:root[data-vista="app"] #alerta .at{flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;column-gap:6px}
+:root[data-vista="app"] #alerta .at::before{order:0}
+:root[data-vista="app"] #alerta .at .as{flex-basis:100%}
+
+/* Formulario Nuevo: etiquetas en tipo oración y campos de día, hora y minutos con el mismo estilo que Nombre */
+#nuevoOv .pl{text-transform:none!important;letter-spacing:0!important;font-size:13.3px!important;font-weight:600;color:var(--mut,#8a8a92)}
+#nuevoOv input[type="date"], #nuevoOv input[type="time"], #nuevoOv input[type="number"]{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-2,#424a46);background:var(--surface,#0b0b0d);color:var(--ink,#f2f2f2);font:inherit;font-size:16px;color-scheme:dark;box-sizing:border-box}
+:root[data-tema="claro"] #nuevoOv input[type="date"], :root[data-tema="claro"] #nuevoOv input[type="time"], :root[data-tema="claro"] #nuevoOv input[type="number"]{color-scheme:light}
+#nuevoOv input[type="date"]{width:100%}
+#nuevoOv .row > label{display:flex;flex-direction:column;gap:6px;font-size:13.3px;font-weight:600;color:var(--mut,#8a8a92);flex:1;min-width:120px}
+#nuevoOv .row > label input{width:100%!important}
