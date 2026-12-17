@@ -1148,6 +1148,14 @@ button[data-a="proyArchivar"]{background:var(--card2)!important;border-color:tra
 :root[data-vista="app"] #alerta .at::before{order:0}
 :root[data-vista="app"] #alerta .at .as{flex-basis:100%}
 
+/* Formulario Nuevo: etiquetas en tipo oración y campos de día, hora y minutos con el mismo estilo que Nombre */
+#nuevoOv .pl{text-transform:none!important;letter-spacing:0!important;font-size:13.3px!important;font-weight:600;color:var(--mut,#8a8a92)}
+#nuevoOv input[type="date"], #nuevoOv input[type="time"], #nuevoOv input[type="number"]{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-2,#424a46);background:var(--surface,#0b0b0d);color:var(--ink,#f2f2f2);font:inherit;font-size:16px;color-scheme:dark;box-sizing:border-box}
+:root[data-tema="claro"] #nuevoOv input[type="date"], :root[data-tema="claro"] #nuevoOv input[type="time"], :root[data-tema="claro"] #nuevoOv input[type="number"]{color-scheme:light}
+#nuevoOv input[type="date"]{width:100%}
+#nuevoOv .row > label{display:flex;flex-direction:column;gap:6px;font-size:13.3px;font-weight:600;color:var(--mut,#8a8a92);flex:1;min-width:120px}
+#nuevoOv .row > label input{width:100%!important}
+
 </style>
 </head>
 <body>
