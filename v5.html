@@ -1212,6 +1212,12 @@ section.bcard .bc-t,section.bcard .esp-t{font-weight:600;line-height:1.35}
 /* 7. Columnas del Inicio: encabezado de sección limpio, sin caja alrededor de cada columna en celular */
 :root[data-vista="app"] .icol{background:transparent!important;border:0!important;padding:0!important;margin-top:var(--s6)!important}
 :root[data-vista="app"] .icol-h{padding:0 var(--s1)!important;margin-bottom:2px!important;border:0!important;background:transparent!important}
+:root[data-vista="app"] .icol{margin-top:var(--s3)!important}
+:root[data-vista="app"] .icol.cerrada .icol-r{margin-bottom:0!important}
+:root[data-vista="app"] .icols{gap:var(--s2)!important}
+/* Línea a Te espera: los tres conteos en un renglón separados por punto medio */
+.ini-te-b>span{display:block!important;line-height:1.5}
+.ini-te-b>span>i{display:inline!important;margin:0 var(--s2);color:var(--mute)}
 
 </style>
 </head>
@@ -2635,7 +2641,7 @@ function sinHoraHtml(dia, plegado) {
   const una = t => `<div class="bc-n sh"><div class="bc-t">${tituloLiga(t)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r">${accTarea(t)}</div></div>`;
   const cuerpo = `${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}`;
   if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
-  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
+  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy (${l.length})</b> <span class="nota">No caben en tu horario de hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
 }
 let bcAbre = null, bcPleg = null;   // nota con su panel abierto; tarjeta plegada (null = por defecto: plegada si hay más de una nota)
 function bcHtml() {
@@ -3349,7 +3355,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.classList &&
 (function () {
   const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, .icol-h > b, .vh h2';
   // Botones y ligas: el emoji de color se cambia por un símbolo de una sola tinta (o se quita) para que todo se vea del mismo juego
-  const BTN = 'button, a.apr-ver, .ini-te-b span', MONO = { '⏳': '◷ ', '⌛': '◷ ', '⏸': '‖ ', '🎯': '◎ ', '👍': '', '👀': '', '🗄': '', '📋': '', '📅': '', '💼': '', '🚀': '', '💡': '', '📌': '' };
+  const BTN = 'button, a.apr-ver, .ini-te-b span', MONO = { '⏳': '◷ ', '⌛': '◷ ', '⏸': '‖ ', '🎯': '◎ ', '👍': '', '👀': '', '🗄': '', '📋': '○ ', '📅': '', '💼': '', '🚀': '', '💡': '', '📌': '' };
   const RXB = /^(\s*)([\p{Extended_Pictographic}](?:\uFE0F)?)\s*/u, KEEP = /[✓✎☆⭐❄☀✕▲▼◀▶↩↕↗›＋]/u;
   function limpiaTxt(n) {
     if (!n || n.nodeType !== 3) return; const s = n.nodeValue, m = s.match(RXB); if (!m || KEEP.test(m[2])) return;
