@@ -1,0 +1,264 @@
+/* Diseño nuevo de Mi día (17-dic-2026, segunda vuelta).
+   Capa final de estilo: va después de rediseno.css y no cambia lo que hace ningún botón.
+   Sigue la guía de marca (estetica/01_GUIA_MARCA_EXTRACTO.md): escala tipográfica 1.2, rejilla de 4 px,
+   esquinas 6 / 12 / 18, sin sombras, un solo botón principal por pantalla, estado con símbolo además de color,
+   y el rojo nunca para avisar que algo va tarde.
+   Para quitarlo basta con borrar el <link> a este archivo. */
+
+:root{
+  --t-xs:11.1px;--t-s:13.3px;--t-m:16px;--t-l:19.2px;--t-xl:23px;--t-2xl:27.6px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
+  --r-s:6px;--r-m:12px;--r-l:18px;--r-2xl:18px;
+  --dur-1:160ms;--dur-2:280ms;
+}
+:root[data-tema="oscuro"]{
+  --bg:#000;--card:#0b0b0d;--card2:#131316;--ink:#f2f2f2;--mute:#8a8a92;--line:#1f2321;--line-2:#424a46;
+  --now:#0df2a6;--now-t:#0df2a6;--on-now:#111;--warn:#b36b00;
+}
+
+/* ---------- Texto ---------- */
+body{font-size:var(--t-m);line-height:1.5;letter-spacing:0}
+/* Títulos de sección: en minúsculas normales, más grandes y claros (antes: mayúsculas chiquitas y grises) */
+h3,.mini,.pk,.ipend .pk{text-transform:none!important;letter-spacing:0!important;font-size:var(--t-m)!important;font-weight:700;color:var(--ink)!important;margin:var(--s6) var(--s1) var(--s2)!important}
+.etq{text-transform:none;letter-spacing:0;font-size:var(--t-s);font-weight:600}
+.nota{font-size:var(--t-s);color:var(--mute);line-height:1.45}
+.hn-pn{text-transform:none!important;letter-spacing:0!important;font-size:var(--t-s)!important}
+b,strong{font-weight:600}
+
+/* ---------- Superficies: un solo tipo de tarjeta ---------- */
+.card,.pcard,section.bcard,details.bcard,.esp,.estado,.pl-i,.icd,.hero{border-radius:var(--r-m)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+.hero{padding:var(--s5)!important}
+.hero::after{display:none}
+.icd::before,.pl-i::before{top:var(--s3);bottom:var(--s3)}
+section.bcard,details.bcard{padding:var(--s4)!important}
+.bc-h{font-size:var(--t-m)}
+
+/* ---------- Botones ---------- */
+button{min-height:40px;border-radius:var(--r-m);font-weight:600;transition:background var(--dur-1),border-color var(--dur-1),color var(--dur-1)}
+button.pri{border-radius:var(--r-m)}
+/* En cada actividad: ✓ Listo es la acción que se ve; Editar y Esperando quedan en texto, sin caja */
+.tacc{gap:var(--s1)!important}
+.tacc-ok,.icd-ok,.tacc .icd-ok{min-height:36px!important;padding:0 var(--s3)!important;border-radius:var(--r-m)!important;background:transparent!important;border:1px solid var(--line-2,#424a46)!important;color:var(--now-t)!important;font-weight:600!important;font-size:var(--t-s)!important}
+.tacc-ok:hover,.icd-ok:hover{border-color:var(--now)!important}
+.tacc-ed,.tacc-es,.tacc-re,.tacc-dia{min-height:36px!important;padding:0 var(--s2)!important;border:0!important;background:transparent!important;color:var(--mute)!important;font-weight:500!important;font-size:var(--t-s)!important;border-radius:var(--r-s)!important}
+.tacc-ed:hover,.tacc-es:hover,.tacc-re:hover,.tacc-dia:hover{color:var(--ink)!important;background:var(--card2)!important}
+.isigue .icd-ok,.hero .icd-ok{background:var(--now)!important;border-color:var(--now)!important;color:var(--on-now)!important}
+.pfil{border-radius:var(--r-m);min-height:36px}
+.pfil.on{background:color-mix(in srgb,var(--now) 16%,transparent)!important;color:var(--now-t)!important;border-color:color-mix(in srgb,var(--now) 45%,transparent)!important}
+.psub{border-radius:var(--r-m)!important}
+.psub button{border-radius:var(--r-s)!important}
+.psub button.on{background:var(--card2)!important;color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--now)}
+a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.tlink,.hn-at{text-decoration:none}
+
+/* ---------- Aviso de comida: ámbar siempre, sin rojo ni parpadeo ---------- */
+#alerta,#alerta.n1,#alerta.n2,#alerta.n3{--c:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card))!important;border:1px solid color-mix(in srgb,var(--warn) 55%,transparent)!important;border-left:4px solid var(--warn)!important;color:var(--ink)!important;animation:none!important;border-radius:var(--r-m)!important}
+#alerta .at{font-weight:600!important}
+#alerta button,#alerta.n2 button,#alerta.n3 button{background:transparent!important;border:1px solid color-mix(in srgb,var(--warn) 70%,transparent)!important;color:var(--ink)!important;font-weight:600!important;border-radius:var(--r-m)!important}
+.aviso{border-left-width:4px;border-radius:var(--r-m)}
+
+/* ---------- Pestañas ---------- */
+:root[data-vista="app"] #topbar .seg{border-radius:var(--r-l)!important;background:color-mix(in srgb,var(--card) 92%,transparent)!important}
+:root[data-vista="app"] #topbar .seg button{border-radius:var(--r-m)!important;font-size:var(--t-xs)!important;font-weight:600}
+:root[data-vista="app"] #topbar .seg button.on{background:var(--card2)!important;color:var(--now-t)!important}
+.tb-n{background:var(--card2);color:var(--ink);border:1px solid var(--line-2,#424a46);line-height:16px}
+
+/* ---------- Página de cada pantalla: título claro ---------- */
+.vh h2{font-size:var(--t-2xl)!important;font-weight:700;letter-spacing:-.01em}
+.vh .nota{font-size:var(--t-m)}
+
+/* ---------- Página del proyecto: fondo sólido, nada de lo de atrás ---------- */
+.ipanel{background:#000!important;backdrop-filter:none!important}
+:root:not([data-tema="oscuro"]) .ipanel{background:var(--bg)!important}
+.ipanel .pcard{border:0!important;background:transparent!important;padding:var(--s2) 0 var(--s6)!important}
+.ipanel .ptop{background:#000!important;margin:0 0 var(--s3)!important;padding:var(--s3) 0!important;border-bottom:1px solid var(--line);border-radius:0!important}
+:root:not([data-tema="oscuro"]) .ipanel .ptop{background:var(--bg)!important}
+.ipanel .pcard .pt{font-size:var(--t-2xl)!important}
+.ipanel section,.ipanel details{border-radius:var(--r-m)}
+
+/* ======================================================================
+   Inicio
+   ====================================================================== */
+/* Encabezado: la fecha una sola vez; Ordenar y Modo enfoque como botones de texto */
+:root[data-vista="escritorio"] .ihead>b{font-size:var(--t-xl);font-weight:700}
+.ihead{justify-content:space-between}
+.ihead-b{display:inline-flex;gap:var(--s1);margin-left:auto}
+.ihead .ifoco{min-height:36px;padding:0 var(--s3);border:0;background:transparent;color:var(--mute);font-weight:500;font-size:var(--t-s)}
+.ihead .ifoco:hover{color:var(--ink);background:var(--card2)}
+.ihead .ifoco.on{color:var(--now-t);background:color-mix(in srgb,var(--now) 12%,transparent)}
+/* Arriba de todo: lo que toca ahora */
+.ini-ahora{margin:0 0 var(--s4)}
+.ini-ahora .hero{margin:0 0 var(--s2)}
+.ini-ahora .hero .acc{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
+.ini-ahora .hero h2{font-size:var(--t-xl)!important;line-height:1.2}
+.ini-ahora .hn-paso{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;padding:var(--s3) var(--s4);border:1px dashed var(--line-2,#424a46);border-radius:var(--r-m)}
+.ini-ahora .hn-paso .hn-pt{flex:1;min-width:140px;font-weight:600}
+.ini-ahora .hero.paso .pk2,.ini-ahora .hero.paso .pv{display:none}
+/* Flechas para reordenar: solo al tocar "Ordenar" */
+.icols:not(.ordenando) .imv,.icols:not(.ordenando) .icol-mv{display:none!important}
+.icols.ordenando .imv{display:inline-flex!important}
+.icols.ordenando .icol-mv{display:inline-flex!important}
+.icols.ordenando .icd{border-style:dashed!important}
+/* Sin anillos: el avance va como una línea de texto */
+.icr{display:none!important}
+.icol-r{margin:0 var(--s1) var(--s3)!important;font-size:var(--t-s)!important;color:var(--mute)}
+.icol-h{font-size:var(--t-l)!important;font-weight:700}
+/* Abajo: una sola línea hacia Te espera */
+.ini-te{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin:var(--s6) 0 var(--s4)}
+.ini-te-b{flex:1 1 280px;display:flex;align-items:center;gap:var(--s3);justify-content:space-between;text-align:left;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--card);color:var(--ink);font-weight:500}
+.ini-te-b span{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2)}
+.ini-te-b i{font-style:normal;color:var(--mute)}
+.ini-te-b b{font-size:var(--t-l);color:var(--mute)}
+.ini-te-b:hover{border-color:var(--line-2,#424a46)}
+.ini-te-a{border:0;background:transparent;color:var(--mute);font-weight:500;font-size:var(--t-s)}
+.ini-te-a:hover{color:var(--ink)}
+
+/* ---------- Foco visible y movimiento ---------- */
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--now)!important;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
+/* Encabezado de cada columna: el punto de color basta, sin emoji */
+.icol-h>span[aria-hidden="true"]:first-child{display:none}
+.icol-h small{margin-left:var(--s1);color:var(--mute);font-weight:500;font-size:var(--t-s)}
+/* Abrir y cerrar cada columna: flecha sin caja */
+.icol-tg{border:0!important;background:transparent!important;color:var(--mute)!important;min-width:40px!important}
+.icol-tg:hover{color:var(--ink)!important;background:var(--card2)!important}
+.ini-te-b span{flex-direction:column;gap:2px}
+.ini-te-b i{display:none}
+
+/* ======================================================================
+   Hoy
+   ====================================================================== */
+/* Hoy · Mañana · Semana · Línea: un selector segmentado, no cuatro botones */
+.agchips{display:inline-flex!important;gap:2px!important;padding:3px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--card);flex-wrap:nowrap!important;max-width:100%;overflow-x:auto}
+.agc{min-height:36px!important;padding:0 var(--s3)!important;border:0!important;border-radius:var(--r-s)!important;background:transparent!important;color:var(--mute)!important;font-weight:600;font-size:var(--t-s)}
+.agc.on{background:var(--card2)!important;color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--now)}
+/* Filas del día: el ícono más chico y tenue; lo que importa es la hora y el nombre */
+.it>.e{font-size:16px!important;width:28px!important;opacity:.7;filter:saturate(.5)}
+.it .h{font-size:var(--t-s);color:var(--mute);font-variant-numeric:tabular-nums}
+.hn-at{border-radius:var(--r-m)!important}
+
+/* ======================================================================
+   Te espera
+   ====================================================================== */
+/* Botones de cada fila: chips grises suaves en vez de cajas con borde */
+.bc-r .pfil:not(.on),.ppar-b button{border-color:transparent!important;background:var(--card2)!important;color:var(--ink);font-weight:500;font-size:var(--t-s)}
+.bc-r .pfil:not(.on):hover,.ppar-b button:hover{background:color-mix(in srgb,var(--ink) 10%,var(--card2))!important}
+.esp summary small,.esp summary .nota{font-weight:500}
+
+/* ======================================================================
+   Página del proyecto
+   ====================================================================== */
+/* Etiqueta chica y gris, valor en blanco debajo: se lee como ficha */
+.ipanel .pk{font-size:var(--t-s)!important;color:var(--mute)!important;font-weight:600!important;margin:var(--s5) 0 var(--s1)!important}
+.ipanel .ptar{padding:var(--s3) 0;border-top:1px solid var(--line)}
+button[data-a="tarDesligar"],button[data-a="proyEliminar"],button.edel{border:0!important;background:transparent!important;color:var(--mute)!important;font-weight:500!important;font-size:var(--t-s)!important;min-height:36px}
+button[data-a="tarDesligar"]:hover,button[data-a="proyEliminar"]:hover,button.edel:hover{color:var(--ink)!important;background:var(--card2)!important}
+button[data-a="proyArchivar"]{background:var(--card2)!important;border-color:transparent!important}
+
+/* Panel del proyecto: la fila de prioridad es secundaria, botones suaves */
+.ipanel button[data-a="iniSubir"], .ipanel button[data-a="iniBajar"]{background:var(--surface-2,#16181a)!important;border:1px solid transparent!important;color:var(--ink,#f2f2f2)!important;font-weight:600;font-size:13.3px;min-height:40px;padding:0 14px}
+.ipanel select{font-size:13.3px;min-height:40px}
+
+/* Menú: página propia por encima de la barra de notas, fondo sólido y un solo verde */
+#menu{z-index:35!important;background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-tema="claro"] #menu{background:var(--bg)!important}
+#menu .top{background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid var(--line-2,#424a46)}
+:root[data-tema="claro"] #menu .top{background:var(--bg)!important}
+#menu h1{font-size:27.6px!important;font-weight:700!important}
+#menu .card{background:var(--surface,#0b0b0d);border:1px solid var(--line,#1f2321)!important;border-radius:12px}
+#menu button.pri[data-a="actualizar"], #menu a.btn.pri{background:transparent!important;color:var(--acc,#0df2a6)!important;border:1px solid var(--acc,#0df2a6)!important;box-shadow:none!important}
+#menu .seg2{background:var(--surface-2,#16181a);border:0;border-radius:999px;padding:3px}
+#menu .seg2 button{background:transparent!important;border:0!important;color:var(--mut,#8a8a92)!important;font-weight:600;min-height:40px}
+#menu .seg2 button.on{background:var(--surface,#0b0b0d)!important;color:var(--ink,#f2f2f2)!important;box-shadow:inset 0 -2px 0 var(--acc,#0df2a6)}
+#menu .mini{font-size:13.3px!important;color:var(--mut,#8a8a92)!important;font-weight:600}
+
+/* Aviso de comida en celular: la flechita va junto al texto, no en su propia línea */
+:root[data-vista="app"] #alerta .at{flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;column-gap:6px}
+:root[data-vista="app"] #alerta .at::before{order:0}
+:root[data-vista="app"] #alerta .at .as{flex-basis:100%}
+
+/* Formulario Nuevo: etiquetas en tipo oración y campos de día, hora y minutos con el mismo estilo que Nombre */
+#nuevoOv .pl{text-transform:none!important;letter-spacing:0!important;font-size:13.3px!important;font-weight:600;color:var(--mut,#8a8a92)}
+#nuevoOv input[type="date"], #nuevoOv input[type="time"], #nuevoOv input[type="number"]{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-2,#424a46);background:var(--surface,#0b0b0d);color:var(--ink,#f2f2f2);font:inherit;font-size:16px;color-scheme:dark;box-sizing:border-box}
+:root[data-tema="claro"] #nuevoOv input[type="date"], :root[data-tema="claro"] #nuevoOv input[type="time"], :root[data-tema="claro"] #nuevoOv input[type="number"]{color-scheme:light}
+#nuevoOv input[type="date"]{width:100%}
+#nuevoOv .row > label{display:flex;flex-direction:column;gap:6px;font-size:13.3px;font-weight:600;color:var(--mut,#8a8a92);flex:1;min-width:120px}
+#nuevoOv .row > label input{width:100%!important}
+
+/* ======================================================================
+   Tercera vuelta (17-dic, "MEJÓRALO"): de app hecha a mano a app de diseñador.
+   Criterios con fuente (habilidad diseno-de-apps, lista de chequeo):
+   - Lo importante destaca por tamaño y contraste y se quita lo que no se usa (NN/g 2020; heurística #8)
+   - Zona táctil de 44 x 44 px (WCAG 2.5.5; Apple 44 pt) y bordes de controles con contraste 3:1 (WCAG 1.4.11)
+   - Estado con símbolo además de color (Apple HIG)
+   ====================================================================== */
+
+/* 1. Inicio con encabezado: la fecha grande arriba, también en celular. Ordenar y Enfoque a la derecha, discretos */
+:root .ihead{position:static!important;margin:var(--s1) 0 var(--s4)!important;padding:0!important;background:transparent!important;align-items:flex-end}
+:root[data-vista="app"] .ihead>b,:root .ihead>b{display:block!important;font-size:var(--t-2xl)!important;font-weight:700;letter-spacing:-.01em;line-height:1.15;color:var(--ink)}
+.ihead .ifoco{min-height:44px!important}
+
+/* 2. Menos cajas: Pendientes sin hora, Por aprobar y De Claude son secciones con título, no tarjetas encimadas */
+section.bcard,details.bcard{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:var(--s6) 0 0!important}
+section.bcard>.bc-h,section.bcard>.bc-sum,details.bcard>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--s2);padding:0 var(--s1) var(--s2)!important;margin:0!important;background:transparent!important;border:0!important;min-height:0}
+section.bcard>.bc-h>b,section.bcard>.bc-sum>b,details.bcard>summary>b{font-size:var(--t-l)!important;font-weight:700!important;color:var(--ink)}
+section.bcard>.bc-h>.nota{flex-basis:100%;margin-top:2px}
+section.bcard>.bc-sum{width:100%;justify-content:space-between;text-align:left}
+/* Filas dentro de cada sección: una lista con líneas finas, sin caja por fila */
+section.bcard .bc-n,section.bcard .esp-i,details.bcard .bc-n{background:var(--card)!important;border:0!important;border-radius:0!important;margin:0!important;padding:var(--s3) var(--s4)!important;border-top:1px solid var(--line)!important}
+section.bcard .bc-n:first-of-type,section.bcard .esp-i:first-of-type,section.bcard>.bc-h+.bc-n,section.bcard>.bc-sum+.bc-n,section.bcard>.bc-h+.esp-i{border-top:0!important;border-top-left-radius:var(--r-m)!important;border-top-right-radius:var(--r-m)!important}
+section.bcard .bc-n:last-child,section.bcard .esp-i:last-child,details.bcard .bc-n:last-child{border-bottom-left-radius:var(--r-m)!important;border-bottom-right-radius:var(--r-m)!important}
+section.bcard .bc-t,section.bcard .esp-t{font-weight:600;line-height:1.35}
+
+/* 3. Completar una actividad = tocar el círculo de la izquierda (como en Recordatorios o Todoist).
+      Mismo botón ✓ Listo de siempre; solo cambia cómo se ve. Zona táctil 44 px, círculo con contraste 5:1 */
+:is(.bc-n,.icd,.esp-i,.it,.hn-i):has(.tacc-ok:not(.pri),.tacc-re){position:relative;padding-left:56px!important}
+:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-ok:not(.pri),:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-re{position:absolute!important;left:6px;top:4px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;font-size:0!important;color:transparent!important;display:grid!important;place-items:center}
+:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-ok:not(.pri)::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);box-sizing:border-box;transition:border-color var(--dur-1),background var(--dur-1)}
+:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-ok:not(.pri):hover::before{border-color:var(--now);background:color-mix(in srgb,var(--now) 14%,transparent)}
+:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-re::before{content:"✓";width:22px;height:22px;border-radius:50%;background:var(--now);color:var(--on-now,#111);font-size:13px;font-weight:800;line-height:22px;text-align:center}
+:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-ok:not(.pri):focus-visible,:is(.bc-n,.icd,.esp-i,.it,.hn-i) .tacc-re:focus-visible{outline-offset:-6px}
+/* Editar y Esperando: texto gris chico debajo del nombre */
+.tacc{display:inline-flex!important;flex-wrap:wrap;gap:0 var(--s1)!important;align-items:center}
+.tacc-ed,.tacc-es{min-height:32px!important;padding:0 var(--s2)!important;margin-left:calc(var(--s2) * -1)}
+.tacc-ed+.tacc-es{margin-left:0}
+.bc-n.sh .bc-r{margin-top:2px}
+
+/* 4. Por aprobar: el Apruebo es el único verde de la sección; "Ver qué apruebo" es una liga */
+.apr-ver{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s2);color:var(--ink);font-weight:500;font-size:var(--t-s)}
+.apr-que{margin:2px 0 var(--s2)}
+.tacc.apr{gap:var(--s2)!important}
+
+/* 5. Línea a Te espera: renglones limpios con número grande */
+.ini-te-b{padding:var(--s4)!important;border-radius:var(--r-m)!important}
+.ini-te-b span{font-size:var(--t-s);color:var(--ink)}
+.ini-te-a{min-height:44px}
+
+/* 6. Ahora: la tarjeta héroe con un poco más de aire y el número de tiempo legible */
+.ini-ahora .hero{padding:var(--s5) var(--s5) var(--s4)!important;background:var(--card)!important;border-color:var(--line-2,#424a46)!important}
+.ini-ahora .hero .pk2{font-size:var(--t-xs)!important;letter-spacing:.06em!important;font-weight:700}
+
+/* 7. Columnas del Inicio: encabezado de sección limpio, sin caja alrededor de cada columna en celular */
+:root[data-vista="app"] .icol{background:transparent!important;border:0!important;padding:0!important;margin-top:var(--s6)!important}
+:root[data-vista="app"] .icol-h{padding:0 var(--s1)!important;margin-bottom:2px!important;border:0!important;background:transparent!important}
+:root[data-vista="app"] .icol{margin-top:var(--s3)!important}
+:root[data-vista="app"] .icol.cerrada .icol-r{margin-bottom:0!important}
+:root[data-vista="app"] .icols{gap:var(--s2)!important}
+/* Línea a Te espera: los tres conteos en un renglón separados por punto medio */
+.ini-te-b>span{display:block!important;line-height:1.5}
+.ini-te-b>span>i{display:inline!important;margin:0 var(--s2);color:var(--mute)}
+/* Te espera: Esperando y Pendientes se ven como las demás secciones (título grande, flecha para abrir), no como cajas grises */
+.esp-v>details.esp{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;margin:var(--s6) 0 0!important}
+.esp-v>details.esp>summary{font-size:var(--t-l);font-weight:700;color:var(--ink);padding:0 var(--s1);list-style:none;justify-content:flex-start}
+.esp-v>details.esp>summary::-webkit-details-marker{display:none}
+.esp-v>details.esp>summary::after{content:"▾";margin-left:auto;color:var(--mute);font-size:var(--t-m);transition:transform var(--dur-1)}
+.esp-v>details.esp[open]>summary::after{transform:rotate(180deg)}
+.esp-v>details.esp>summary small{font-size:var(--t-s);font-weight:600;background:var(--card2)!important;color:var(--ink)}
+.esp-v>details.esp>summary .nota{font-weight:500}
+.esp-v>details.esp>:not(summary){background:var(--card);padding-left:var(--s4);padding-right:var(--s4)}
+.esp-v>details.esp>:not(summary):first-of-type{border-radius:var(--r-m) var(--r-m) 0 0}
+.esp-v>details.esp>:not(summary):last-child{border-radius:0 0 var(--r-m) var(--r-m);padding-bottom:var(--s3)}
+/* Por aprobar: lo que apruebas arriba y los botones alineados a la izquierda, también en compu */
+.apr-lista .esp-b,.apr-lista .tacc.apr{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center;margin-left:0!important;width:100%}
+.apr-lista .tacc.apr .apr-que{flex-basis:100%;margin:0 0 var(--s2)!important}
+html[data-vista="escritorio"] .icols{margin-top:var(--s6,24px)!important}

@@ -1,5 +1,5 @@
 /* Mi día · Rediseño 17-dic (pedido de Luis: "rediseña TODA LA APLICACION").
-   Cuatro pestañas: Hoy · Te espera · Proyectos · Salud.
+   Cinco pestañas: Inicio · Hoy · Te espera · Proyectos · Salud. (17-dic, Luis: el Inicio regresa tal cual, es de las más importantes.)
    - Hoy junta el Inicio y la Agenda: una sola tarjeta "Ahora", tu día en una línea de tiempo y lo que no tiene hora. Trabajo y Personal son un filtro.
    - Te espera junta lo que necesita tu decisión o tu respuesta: Por aprobar, De Claude, Esperando, Citas de otros y Parados.
    - Proyectos es una lista por área (con su siguiente paso y hace cuánto lo tocaste); Ideas y Mapa son vistas dentro de Proyectos.
@@ -15,7 +15,6 @@ let hoySinMas = false, hoyHechoAb = false;
 // Las vistas viejas (Inicio, Agenda › Hoy, Ideas) caen en su lugar nuevo
 function vistaNorm(v) {
   nuevoLee();
-  if (v === 'ini') return 'hoy';
   if (v === 'ide') { proyVer = 'ideas'; return 'proy'; }
   return v;
 }
@@ -86,6 +85,30 @@ function ahoraPaso(p, sig, libre) {   // sin nada agendado ahorita, la tarjeta A
 function pasoMini(p) {   // cuando hay algo agendado ahorita, el paso de proyecto queda en una línea debajo
   return `<div class="hn-paso"><span class="nota">🎯 Después, ${esc(p.nombre)}:</span> <span class="hn-pt">${pasoTitulo(p)}</span><button type="button" class="icd-ok" data-a="pasoListo" data-v="${esc(p.id)}" aria-label="Marcar como hecho: ${esc(p.siguiente_paso)}">✓ Listo</button></div>`;
 }
+// La tarjeta "Ahora" (la misma en Inicio y en Hoy): lo que toca en este momento o, si nada está agendado, el siguiente paso de tus proyectos
+function ahoraHtml() {
+  const m = ahoraMin(), dia = construirDia(m), real = dia.items.filter(i => i.tipo !== 'ctx');
+  const ess = dia.todas.filter(t => t.esencial), esencialListo = ess.length > 0 && ess.every(t => est.hechos[t.id]);
+  const activos = real.filter(i => !hecho(i) && i.ini <= m && m < i.fin && i.fin > i.ini);
+  const prio = i => i.tipo === 'cal' ? 0 : (i.id === 'manana' || i.id === 'cierre') ? 1 : (i.id === 'comida' || String(i.id).startsWith('com-')) ? 2 : i.tipo === 'tarea' ? 3 : 4;
+  activos.sort((a, b) => prio(a) - prio(b));
+  const ahora = activos[0] || null, futuros = real.filter(i => !hecho(i) && i.ini > m && i !== ahora);
+  const p = proyCola(m).cola[0];
+  const flujoId = est.forzar || (ahora && (ahora.id === 'manana' || ahora.id === 'cierre') ? ahora.id : null);
+  let h = flujoId ? heroFlujo(flujoId, !!est.forzar) : ahora ? heroAhora(ahora, futuros, m, esencialListo) : p ? ahoraPaso(p, futuros[0], true) : heroAhora(null, futuros, m, esencialListo);
+  if ((flujoId || ahora) && p) h += pasoMini(p);
+  return `<div class="ini-ahora">${h}</div>`;
+}
+// Inicio: una sola línea hacia Te espera (Esperando, Pendientes, Parados) en lugar de tres bloques al final
+function iniTeEsperaLinea() {
+  const c = esperaCuenta();
+  const pend = tareasVivas().filter(t => t.estado === 'pendiente' && !(typeof Aprobar !== 'undefined' && Aprobar.de(t))).length;
+  const partes = [c.esp ? `⌛ ${c.esp} esperando respuesta` : '', pend ? `📋 ${pend} pendientes` : '', c.par ? `⏸ ${c.par} parados` : ''].filter(Boolean);
+  const nArch = proyLista().filter(p => p.estado === 'archivado').length;
+  return `<div class="ini-te">${partes.length ? `<button type="button" class="ini-te-b" data-a="vista" data-v="esp"><span>${partes.join('<i aria-hidden="true">·</i>')}</span><b aria-hidden="true">›</b></button>` : ''}<button type="button" class="ini-te-a" data-a="iniArch" aria-expanded="${iniArchAb}">🗄 Archivados (${nArch})</button></div>`;
+}
+let iniOrdenar = false;   // ▲▼ solo se ven al tocar "Ordenar"
+
 function vistaHoyN() {
   const m = ahoraMin(), dia = construirDia(m), real = dia.items.filter(i => i.tipo !== 'ctx');
   const ess = dia.todas.filter(t => t.esencial), esencialListo = ess.length > 0 && ess.every(t => est.hechos[t.id]);
@@ -174,9 +197,38 @@ function vistaProyN() {
 function nuevoAccion(a, v) {
   switch (a) {
     case 'hoyFil': hoyFil = ['trabajo', 'personal'].includes(v) ? v : 'todo'; safe.set('tablero-hoy-fil', hoyFil); return true;
+    case 'iniOrdenar': iniOrdenar = !iniOrdenar; return true;
     case 'hoySinMas': hoySinMas = !hoySinMas; return true;
     case 'proyVer': if (!cierraCapas()) return true; proyVer = ['ideas', 'mapa'].includes(v) ? v : 'lista'; safe.set('tablero-proy-ver', proyVer); return true;
   }
   return false;
 }
 document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('hn-hecho')) hoyHechoAb = e.target.open; }, true);
+
+// Diseño 17-dic: los títulos de sección van sin emoji (solo texto). Solo cambia cómo se ve; no toca datos.
+(function () {
+  const RX = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, SEL = 'h3, .mini, .pk, .bc-sum > b, .bc-h > b, .bc-h > span:first-child, .esp summary > b, details.esp > summary, .icol-h > b, .vh h2';
+  // Botones y ligas: el emoji de color se cambia por un símbolo de una sola tinta (o se quita) para que todo se vea del mismo juego
+  const BTN = 'button, a.apr-ver, .ini-te-b span', MONO = { '⏳': '◷ ', '⌛': '◷ ', '⏸': '‖ ', '🎯': '◎ ', '👍': '', '👀': '', '🗄': '', '📋': '○ ', '📅': '', '💼': '', '🚀': '', '💡': '', '📌': '' };
+  const RXB = /^(\s*)([\p{Extended_Pictographic}](?:\uFE0F)?)\s*/u, KEEP = /[✓✎☆⭐❄☀✕▲▼◀▶↩↕↗›＋]/u;
+  function limpiaTxt(n) {
+    if (!n || n.nodeType !== 3) return; const s = n.nodeValue, m = s.match(RXB); if (!m || KEEP.test(m[2])) return;
+    const base = m[2].replace('\uFE0F', ''), t = m[1] + (MONO[base] !== undefined ? MONO[base] : '') + s.slice(m[0].length); if (t.trim()) n.nodeValue = t;
+  }
+  function limpia(root) {
+    (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(el => {
+      const n = el.firstChild; if (!n || n.nodeType !== 3) return;
+      const s = n.nodeValue, t = s.replace(RX, ''); if (t !== s && t.trim()) n.nodeValue = t;
+    });
+    (root.querySelectorAll ? root.querySelectorAll(BTN) : []).forEach(el => {
+      if (el.closest('#alerta, .iid-star, #pv')) return;
+      el.childNodes.forEach(c => { if (c.nodeType === 3) limpiaTxt(c); });
+    });
+  }
+  function arranca() {
+    const v = document.getElementById('vista'); if (!v || typeof MutationObserver === 'undefined') return;
+    limpia(document); let p = false;
+    new MutationObserver(() => { if (p) return; p = true; requestAnimationFrame(() => { p = false; limpia(document); }); }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arranca); else arranca();
+})();

@@ -106,7 +106,7 @@ function sinHoraHtml(dia, plegado) {
   const una = t => `<div class="bc-n sh"><div class="bc-t">${tituloLiga(t)} <span class="nota">· ${t.min || 30} min</span></div><div class="bc-r">${accTarea(t)}</div></div>`;
   const cuerpo = `${l.slice(0, 6).map(una).join('')}${l.length > 6 ? `<div class="nota">+ ${l.length - 6} más</div>` : ''}`;
   if (plegado) return `<details class="bcard" aria-label="Pendientes sin hora"><summary><b>🕐 Pendientes sin hora hoy (${l.length})</b></summary>${cuerpo}</details>`;
-  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy</b> <span class="nota">${l.length}: no caben hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
+  return `<section class="bcard" aria-label="Pendientes sin hora"><div class="bc-h"><b>🕐 Pendientes sin hora hoy (${l.length})</b> <span class="nota">No caben en tu horario de hoy, sin culpa. Márcalas cuando las hagas.</span></div>${cuerpo}</section>`;
 }
 let bcAbre = null, bcPleg = null;   // nota con su panel abierto; tarjeta plegada (null = por defecto: plegada si hay más de una nota)
 function bcHtml() {
@@ -591,17 +591,14 @@ function vistaInicio() {
     ideas: () => iniColumna('ideas', 'Ideas', '💡', 'var(--mute)', ideas.map(iniTarjetaIdea).concat(ideasN.map(iniTarjetaIdeaN)), 'Sin ideas por elegir.', res.ideas, fk)
   };
   const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b><button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></div>` + iniHero(real, m);
-  if (!iniFoco) { h += sinSubirHtml() + dcHtml(); const bc = bcHtml() + caminoHtml(); h += bc + sinHoraHtml(dia, !!bc); }
-  h += `<div class="icols${iniFoco ? ' foco' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
+  const ord = typeof iniOrdenar !== 'undefined' && !iniFoco ? `<button class="ifoco iord${iniOrdenar ? ' on' : ''}" data-a="iniOrdenar" aria-pressed="${iniOrdenar}">${iniOrdenar ? '✓ Listo de ordenar' : '↕ Ordenar'}</button>` : '';
+  let h = `<div class="ihead"><b>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</b><span class="ihead-b">${ord}<button class="ifoco${iniFoco ? ' on' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? '✕ Salir del modo enfoque' : '🎯 Modo enfoque'}</button></span></div>` + (typeof ahoraHtml === 'function' ? ahoraHtml() : iniHero(real, m));
+  if (!iniFoco) { h += sinSubirHtml() + dcHtml(); const bc = bcHtml() + caminoHtml(); h += bc + sinHoraHtml(dia, !!bc); if (typeof porAprobarHtml === 'function') h += porAprobarHtml(); }
+  h += `<div class="icols${iniFoco ? ' foco' : ''}${typeof iniOrdenar !== 'undefined' && iniOrdenar ? ' ordenando' : ''}"${iniFoco ? ' aria-hidden="true" inert' : ''}>${iniColOrden().map(k => cols[k]()).join('')}</div>${iniFoco ? '<div class="nota ifoco-n">Modo enfoque: solo lo que toca ahora. Lo demás sigue guardado.</div>' : ''}`;
   const sel = proySel && proyPorId(proySel);
   if (sel) { iniCompAb = false; iniArchAb = false; iniNuevo = null; iniParAb = false; }   // un solo panel a la vez; abrir un proyecto cierra los demás
-  h += (typeof Esperando !== 'undefined' ? Esperando.html() : '');
-  if (!iniFoco && typeof porAprobarHtml === 'function') h += porAprobarHtml();   // 👍 Por aprobar: tarjetas con Apruebo y Ver qué apruebo, arriba de Pendientes
-  if (!iniFoco && typeof pendientesHtml === 'function') h += pendientesHtml();   // Pendientes de tu cuenta, por proyecto, con ✓ Listo / ✎ Editar / 📅 Darle día   // tareas donde ya hiciste tu parte y espera la respuesta de alguien
-  const nArch = proyLista().filter(p => p.estado === 'archivado').length;
-  const nPar = iniParados().length;
-  h += `<div class="iarch">${nPar ? `<button data-a="iniPar" aria-expanded="${iniParAb}">⏳ Parados (${nPar})</button> ` : ''}<button data-a="iniArch" aria-expanded="${iniArchAb}">🗄 Archivados (${nArch})</button></div>`;
+  // Rediseño 17-dic: Por aprobar sube arriba de las columnas; Esperando, Pendientes y Parados viven en Te espera (aquí, una sola línea que lleva allá)
+  if (!iniFoco) h += (typeof iniTeEsperaLinea === 'function' ? iniTeEsperaLinea() : '');
   if (iniNuevo) { /* ＋ Nuevo se pinta aparte (#nuevoOv), disponible desde cualquier pantalla */ }
   else if (iniArchAb) h += iniArchHtml();
   else if (iniParAb) h += iniParHtml();
