@@ -675,7 +675,7 @@ function heroFlujo(id, forzado) {
 }
 
 // ---------- otros días: mañana y la semana ----------
-let vistaSel = document.documentElement.getAttribute('data-vista') === 'escritorio' ? 'ini' : 'hoy';   // 'ini' | 'hoy' | 'man' | 'sem' | 'proy' | 'd:AAAA-MM-DD'. En computadora se abre el Inicio tablero; en celular, Hoy (hasta terminar el diseño móvil)
+let vistaSel = 'hoy';   // 'hoy' | 'man' | 'sem' | 'd:AAAA-MM-DD' (pestaña Hoy) | 'esp' (Te espera) | 'proy' | 'sal'. Rediseño 17-dic: Inicio y Agenda son una sola pestaña, Hoy
 function carryHoy() {   // lo que hoy no cupo (o se quitó) pasa a mañana
   const d = construirDia(ahoraMin());
   return d.sinHora.concat(d.pospuestas).map(t => ({ ...t, deHoy: true }));
@@ -778,6 +778,7 @@ function vistaMenu() {
   let h = `<div class="top"><h1>Menú</h1><button class="mn-x" data-a="cerrarMenu">Cerrar</button></div><div class="mn-cols">`;
   h += `<div class="card mn-aj"><div class="mn-fila"><div><b>Datos</b><div class="nota">${esc(estadoSync) || 'Se actualiza solo al abrir y al volver el internet.'}</div></div><button class="pri" data-a="actualizar">Actualizar</button></div><div class="mn-fila"><b id="mn-ap">Apariencia</b><div class="seg2" role="group" aria-labelledby="mn-ap"><button data-a="temaSet" data-v="oscuro" class="${tema === 'oscuro' ? 'on' : ''}" aria-pressed="${tema === 'oscuro'}">Oscuro</button><button data-a="temaSet" data-v="claro" class="${tema === 'claro' ? 'on' : ''}" aria-pressed="${tema === 'claro'}">Claro</button></div></div><div class="mn-fila mn-vista"><div><b id="mn-vi">Vista</b><div class="nota">Ahora: ${window.__vista ? (window.__vista.modo() === 'app' ? 'App' : 'Escritorio') : ''}. Automática la elige según tu pantalla.</div></div><div class="seg2" role="group" aria-labelledby="mn-vi">${[['auto', 'Automática'], ['app', 'App'], ['escritorio', 'Escritorio']].map(([k, t]) => `<button data-a="vistaSet" data-v="${k}" class="${(window.__vista ? window.__vista.pref() : 'auto') === k ? 'on' : ''}" aria-pressed="${(window.__vista ? window.__vista.pref() : 'auto') === k}">${t}</button>`).join('')}</div></div><div class="mn-fila"><div><b>Alerta de comida con sonido</b><div class="nota">Un pitido suave cuando sube el nivel del aviso.</div></div><button class="sw${sonidoComida ? ' on' : ''}" role="switch" aria-checked="${sonidoComida}" aria-label="Alerta de comida con sonido" data-a="sonido"></button></div></div>`;
   h += `<div class="card"><a class="btn pri" href="../hungry/">🥗 Abrir Hungry</a><div class="nota" style="margin-top:6px">Tu alimentación: régimen, alacena, compras y registro. Se sincroniza con este tablero.</div></div>`;
+  h += `<div class="card"><div class="mn-fila"><div><b>🎯 Modo enfoque</b><div class="nota">En Hoy solo ves lo que toca ahora. Lo demás sigue guardado.</div></div><button class="${iniFoco ? 'pri' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? 'Apagar' : 'Encender'}</button></div><div class="nota" style="margin-top:8px">Para cambiar el orden de tus proyectos, abre uno en Proyectos y usa Subir o Bajar.</div></div>`;
   // Hallazgo 4 (2026-12-16): el Menú queda solo con ajustes y Papelera. Modo del día, mañana mínima, cierre, sueño, totales y facilitadores viven en Agenda › Hoy (ajustesDiaHtml)
   h += `<h3>Papelera</h3><div class="card">${papeleraHtml()}</div>`;
   return h + '</div>';
@@ -925,7 +926,7 @@ function capaTop() {
   if (planAbierto) return 'plan';
   if (menuAbierto) return 'menu';
   if (est.forzar) return 'flujo';
-  if (typeof iniFoco !== 'undefined' && iniFoco && vistaSel === 'ini') return 'foco';
+  if (typeof iniFoco !== 'undefined' && iniFoco && vistaSel === 'hoy') return 'foco';
   if (typeof iniNuevo !== 'undefined' && iniNuevo) return 'nuevo';
   if ((typeof iniCompAb !== 'undefined' && iniCompAb) || (typeof iniArchAb !== 'undefined' && iniArchAb) || (typeof iniParAb !== 'undefined' && iniParAb)) return 'panel';
   if (typeof proySel !== 'undefined' && proySel) return 'proy';
@@ -945,7 +946,7 @@ function volverAtras() {
     case 'nuevo': iniNuevo = null; break;
     case 'panel': iniCompAb = false; iniArchAb = false; iniParAb = false; break;
     case 'proy': if (typeof proyAccion === 'function') proyAccion('proyCerrar'); if (proySel && typeof proyBloquea === 'function' && proyBloquea()) return true; proySel = null; break;
-    case 'vista': vistaSel = vistaPila.pop() || 'ini'; render(); $('#vista').scrollTop = 0; return true;
+    case 'vista': vistaSel = vistaPila.pop() || 'hoy'; render(); $('#vista').scrollTop = 0; return true;
     default: return false;
   }
   render(); return true;
@@ -985,15 +986,17 @@ function render() {
   $('#btnMenu').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span>${menuBadge()}`;
   if (menuAbierto) { $('#menuIn').innerHTML = vistaMenu(); $('#menu').classList.remove('hide'); }
   else $('#menu').classList.add('hide');
+  vistaSel = vistaNorm(vistaSel);   // Inicio, Agenda e Ideas viejos caen en su lugar nuevo (nuevo.js)
   const vs = vistaSel, man = fechaMas(hoyKey(), 1);
-  document.body.classList.toggle('ancho', vs === 'proy' || vs === 'sal' || vs === 'ide' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
+  document.body.classList.toggle('ancho', vs === 'esp' || vs === 'proy' || vs === 'sal' || vs === 'ide' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
   const antes = $('#vista').scrollTop;
   const ag = vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:');   // Hoy, Mañana y Semana son una sola pestaña: Agenda
-  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoy() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyectos() : vs === 'sal' ? vistaSalud() : vs === 'ide' ? vistaIdeas() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
+  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoyN() : vs === 'esp' ? vistaEspera() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyN() : vs === 'sal' ? vistaSalud() : vs === 'ide' ? vistaIdeas() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
   if (vs === 'proy') { $('#vista').scrollTop = antes; proyPostRender(); }   // el mapa no salta al volver a pintarse
   else if (vs === 'sal') { $('#vista').scrollTop = antes; saludPostRender(); }
-  else if (vs === 'ini' || vs === 'ide') $('#vista').scrollTop = antes;
-  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && ag) || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal') || (b.dataset.v === 'ide' && vs === 'ide')));
+  else if (vs === 'hoy' || vs === 'esp') $('#vista').scrollTop = antes;
+  document.querySelectorAll('#seg button').forEach(b => { const on = b.dataset.v === vistaPestana(vs); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  navBadge();
   sincronizaVolver();
   guardar();
 }
@@ -1021,7 +1024,7 @@ function accionBase(a, v, el, ev) {
     case 'sonido': sonidoComida = !sonidoComida; safe.set('tablero-sonido', sonidoComida); if (sonidoComida) pitido(); break;
     case 'salCita': saludCita(true); return;
     case 'salDeshacer': saludCita(false); return;
-    case 'vista': vistaPila = []; vistaSel = v; render(); $('#vista').scrollTop = 0; return;
+    case 'vista': if (!cierraCapas()) return; vistaPila = []; vistaSel = vistaNorm(v); render(); $('#vista').scrollTop = 0; return;   // cambiar de pestaña cierra lo que esté abierto encima
     case 'volver': volverAtras(); return;
     case 'undoGen': undoEjecuta(); return;
     case 'dia': if (vistaSel !== 'd:' + v) vistaPila.push(vistaSel); vistaSel = 'd:' + v; render(); $('#vista').scrollTop = 0; return;
@@ -1108,7 +1111,7 @@ function accionBase(a, v, el, ev) {
     case 'papRecupera': papeleraRecupera(v); return;
     case 'papVacia': papeleraVacia(); return;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
-    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof aprobarAccion === 'function' && aprobarAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
+    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof aprobarAccion === 'function' && aprobarAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v)) || (typeof nuevoAccion === 'function' && nuevoAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
   }
   render();
 }

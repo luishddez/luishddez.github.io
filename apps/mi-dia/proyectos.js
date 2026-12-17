@@ -382,12 +382,12 @@ function proyAccion(a, v) {
       const t = proyTareasLista().find(x => x.id === v); if (!t) { toast('No encontré esa tarea en tu cuenta'); return true; }
       const norm = x => String(x || '').trim().toLowerCase(), p = t.proyecto ? proyPorId(t.proyecto) : null;
       est.hechos[v] = true; if (est.cerradas) est.cerradas[v] = hoyKey();
-      if (p && norm(p.siguiente_paso) === norm(t.titulo)) { proyAccion('pasoListo', p.id); if (typeof iniSigue !== 'undefined' && iniSigue === p.id) vistaSel = 'ini'; return true; }
+      if (p && norm(p.siguiente_paso) === norm(t.titulo)) { proyAccion('pasoListo', p.id); if (typeof iniSigue !== 'undefined' && iniSigue === p.id && vistaSel !== 'proy') vistaSel = 'hoy'; return true; }
       proyEncola('tareas/' + v, 'tarea-' + v, { ...t.raw, estado: 'hecho' }, { soloEstado: true });
       if (!p) { celebrar('¡Listo! Una menos.', false); return true; }
       let paso = String(p.siguiente_paso || '').trim();
       if (!paso) { const sig = proyTareasDe(p.id).find(x => x.id !== v && ['pendiente', 'luego'].includes(x.estado)); if (sig) { paso = sig.titulo; proyGuardaDoc({ ...p, siguiente_paso: paso, ultima_vez: hoyKey() }); } }
-      if (!paso && typeof iniSigue !== 'undefined') { iniSigue = p.id; vistaSel = 'ini'; }
+      if (!paso && typeof iniSigue !== 'undefined') { iniSigue = p.id; if (vistaSel !== 'proy') vistaSel = 'hoy'; }
       celebrar(paso ? `¡Listo! En ${p.nombre} sigue: ${paso}` : `¡Listo! ${p.nombre} se quedó sin siguiente paso. Escríbelo en su tarjeta.`, false); return true;
     }
     case 'pasoListo': {
@@ -403,7 +403,7 @@ function proyAccion(a, v) {
       if (!sig && typeof iniSigue !== 'undefined') iniSigue = p.id;
       celebrar(sig ? `¡Listo! Sigue: ${sig.titulo}` : '¡Listo! Ese paso ya cuenta. Escribe el que sigue en su tarjeta.', false); return true;
     }
-    case 'proyNuevo': vistaSel = 'ini'; proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;   // el formulario Nuevo vive en el Inicio
+    case 'proyNuevo': proySel = null; iniCompAb = false; iniArchAb = false; iniNuevo = { nombre: '', tipo: 'proyecto', area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' }; return true;   // el formulario Nuevo vive en el Inicio
     case 'proyArchivar': {   // archivar NUNCA borra: guarda el estado de antes para poder recuperarlo
       const p = proyPorId(v); if (!p || p.estado === 'archivado') return true;
       proyGuardaDoc({ ...p, estado: 'archivado', estado_antes: p.estado, archivado_fecha: hoyKey() });
@@ -426,7 +426,7 @@ function proyAccion(a, v) {
       celebrar('¡Subió a Proyectos! Ya es un proyecto activo.', false); return true;
     }
     case 'pasoLuego': est.proyNoAhora = (est.proyNoAhora || []).filter(x => x !== v).concat(v); toast('Sin culpa: lo mandé al final de la cola de hoy'); return true;
-    case 'proySel': if (proyBloquea()) return true; proySel = proySel === v ? null : v; if (proySel && typeof vistaSel !== 'undefined' && vistaSel === 'ide') vistaSel = 'ini'; return true;   // el proyecto se abre en el Inicio
+    case 'proySel': if (proyBloquea()) return true; proySel = proySel === v ? null : v; return true;   // el proyecto se abre en el Inicio
     case 'proyCerrar': if (proyBloquea()) return true; proySel = null; return true;
     case 'proyArea': if (proyBloquea()) return true; proyArea = PROY_AREAS.concat('todas').includes(v) ? v : 'todas'; proySel = null; return true;
     case 'proyIdeas': if (proyBloquea()) return true; proyIdeas = !proyIdeas; proySel = null; return true;

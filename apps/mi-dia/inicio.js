@@ -145,7 +145,7 @@ function agregarDesdeAqui() {
   else if (vistaSel === 'man') fecha = fechaMas(hoyKey(), 1);
   if (fecha) { iniNuevoDesde({ fecha, hora: planAbierto ? '10:00' : '' }); return; }
   proySel = null; iniCompAb = false; iniArchAb = false; iniParAb = false;
-  const tipo = vistaSel === 'proy' ? 'proyecto' : vistaSel === 'ide' ? 'idea' : 'tarea';
+  const tipo = vistaSel === 'proy' ? 'proyecto' : (vistaSel === 'ide' || (vistaSel === 'proy' && typeof proyVer !== 'undefined' && proyVer === 'ideas')) ? 'idea' : 'tarea';
   iniNuevo = { nombre: '', tipo, area: 'Yo', otra: false, areaNueva: '', trabajo: false, cuando: 'hoy', fecha: '', hora: '', min: '30' };
 }
 // Notas que mandaste con la barra y van camino a Claude (antes en Agenda y en Menú): un solo lugar, aquí en el Inicio
@@ -531,7 +531,7 @@ function ideaAProyecto(id) {
   // Aviso para la pasada de la noche: agrega la fila en Proyectos vivos del Sheet (la app no escribe en el Sheet)
   proyEncola('bandeja/proy-' + pid, 'bandeja-proy-' + pid, { id: 'proy-' + pid, texto: `Proyecto nuevo desde una idea: ${nombre}. Agregar su fila en Proyectos vivos.`, origen: 'app', fecha: new Date().toISOString(), estado: 'nueva', destino: 'proyectos/' + pid });
   ideaCambia(id, { estado: 'convertida', estado_antes: i.estado || 'viva', convertida_en: 'proyectos/' + pid, convertida_fecha: hoyKey() });
-  ideaProyPreg = null; proySel = pid; vistaSel = 'ini'; toast('Proyecto creado. La idea queda guardada y ligada');
+  ideaProyPreg = null; proySel = pid; vistaSel = 'proy'; if (typeof proyVer !== 'undefined') proyVer = 'lista'; toast('Proyecto creado. La idea queda guardada y ligada');
 }
 function ideaDescongelar(id) {   // la idea vuelve al jardín con 30 días más; Deshacer la regresa a congelada
   const i = (datos.ideas || []).find(x => x && x.id === id); if (!i) return;

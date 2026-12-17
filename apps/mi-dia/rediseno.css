@@ -105,3 +105,75 @@ section.bcard,details.bcard{padding:14px 16px}
 #toast{border-radius:var(--r-pill)}
 .pfil{padding:6px 12px;font-size:13px}
 .pfil.on{background:var(--now);color:var(--on-now);border-color:var(--now)}
+
+/* ======================================================================
+   Estructura nueva (nuevo.js): Hoy · Te espera · Proyectos · Salud
+   ====================================================================== */
+/* Pestañas: el número de Te espera */
+.seg button{position:relative}
+.tb-n{position:absolute;top:4px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--now);color:var(--on-now);font-size:11px;font-weight:700;line-height:18px;text-align:center}
+:root[data-vista="escritorio"] .tb-n{position:static;display:inline-block;margin-left:6px;vertical-align:1px}
+
+/* Hoy: en celular una columna; en compu, tu día a la izquierda y lo demás a la derecha */
+.hn{display:block}
+.hn .hero{margin:0 0 12px}
+.hn .hero .acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hn .hero.paso .pk2,.hn .hero.paso .pv{display:none}
+.hn-t{margin:18px 4px 6px}
+.hn-fil{display:flex;gap:6px;margin:14px 0 0;flex-wrap:wrap}
+.hn-paso{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;padding:10px 14px;border:1px dashed var(--line);border-radius:var(--r-m)}
+.hn-paso .hn-pt{flex:1;min-width:140px;font-weight:600}
+.hn-ats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.hn-at{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-size:14px;font-weight:550;text-decoration:none}
+.hn-at:first-child{border-color:color-mix(in srgb,var(--now) 45%,var(--line))}
+.hn-vacio{padding:10px 4px}
+.hn-hecho{margin-top:10px}
+.hn-hecho summary{cursor:pointer;color:var(--mute);font-size:13.5px;padding:8px 4px}
+.hn-rail>*{margin-bottom:12px}
+.hn-sh .imas{margin-top:8px}
+.hn .ihead,.hn .ihero{display:none}
+:where(:root[data-vista="escritorio"]) .hn{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:28px;align-items:start}
+:where(:root[data-vista="escritorio"]) .hn.foco{display:block;max-width:720px;margin:0 auto}
+:where(:root[data-vista="escritorio"]) .hn-rail{position:sticky;top:12px}
+
+/* Te espera */
+.vh{margin:6px 2px 14px}
+.vh h2{font-size:26px;letter-spacing:-.02em;margin:0 0 4px}
+.esp-v{max-width:760px;margin:0 auto}
+.esp-v>section,.esp-v>details{margin-bottom:12px}
+
+/* Proyectos: Lista · Ideas · Mapa */
+.psub{display:flex;gap:4px;padding:4px;margin:4px 0 16px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);width:max-content;max-width:100%}
+.psub button{border:0;padding:8px 18px;font-size:14px;font-weight:600;color:var(--mute)}
+.psub button.on{background:var(--now);color:var(--on-now)}
+.pl{max-width:820px}
+.pl-g{margin-bottom:8px}
+.pl-g>h3{margin:18px 4px 8px}
+.pl-g>h3 small{font-weight:500;letter-spacing:0;margin-left:4px}
+.pl-i{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);padding:4px 6px 10px;margin-bottom:8px;position:relative}
+.pl-i::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--k-rut,#a78bfa)}
+.pl-i.t::before{background:var(--cal)}
+.pl-n{display:flex;align-items:baseline;gap:8px;width:100%;border:0;border-radius:var(--r-s);padding:8px 10px 4px;text-align:left;background:transparent}
+.pl-n b{font-size:15.5px;flex:1;min-width:0}
+.pl-h{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.pl-h.tarde{color:var(--warn,#e0a03a)}
+.pl-ab{color:var(--mute)}
+.pl-c{display:flex;align-items:center;gap:10px;padding:0 10px}
+.pl-p{flex:1;min-width:0;font-size:14.5px;color:var(--ink)}
+.pl-i.vacio .pl-c{padding-top:2px}
+.pl-c .icd-ok{flex:none;padding:6px 12px;font-size:13px}
+.pl-c .icd-add{border:0;padding:4px 0;color:var(--mute);font-size:13.5px;background:transparent}
+.pl-pausa{margin-top:16px}
+.pl-pausa summary{cursor:pointer;color:var(--mute);padding:8px 4px;font-weight:600}
+.pl-pausa .pl-n{border-bottom:1px solid var(--line);border-radius:0}
+.pl-sem{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.pl-sem .nota{width:100%}
+:where(:root[data-vista="escritorio"]) .pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;max-width:none}
+:where(:root[data-vista="escritorio"]) .pl>.pl-pausa,:where(:root[data-vista="escritorio"]) .pl>.iarch{grid-column:1/-1}
+/* Hoy en celular: los botones de cada actividad van abajo del título, a lo ancho */
+:root[data-vista="app"] .hn .it{flex-wrap:wrap}
+:root[data-vista="app"] .hn .it>.tacc{flex-basis:100%;margin:6px 0 0 41px;justify-content:flex-start}
+.hn-sp .bc-t{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.hn-pn{all:unset;cursor:pointer;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.hn-pn:hover{color:var(--ink)}.hn-pn:focus-visible{outline:2px solid var(--now);outline-offset:2px;border-radius:4px}
+.hn-sp .bc-n.sh{display:flex;align-items:center;gap:10px}.hn-sp .bc-n.sh .bc-r{margin-left:auto;flex:none}
