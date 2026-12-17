@@ -1,5 +1,5 @@
 /* Mi día · Rediseño 17-dic (pedido de Luis: "rediseña TODA LA APLICACION").
-   Cuatro pestañas: Hoy · Te espera · Proyectos · Salud.
+   Cinco pestañas: Inicio · Hoy · Te espera · Proyectos · Salud. (17-dic, Luis: el Inicio regresa tal cual, es de las más importantes.)
    - Hoy junta el Inicio y la Agenda: una sola tarjeta "Ahora", tu día en una línea de tiempo y lo que no tiene hora. Trabajo y Personal son un filtro.
    - Te espera junta lo que necesita tu decisión o tu respuesta: Por aprobar, De Claude, Esperando, Citas de otros y Parados.
    - Proyectos es una lista por área (con su siguiente paso y hace cuánto lo tocaste); Ideas y Mapa son vistas dentro de Proyectos.
@@ -15,7 +15,6 @@ let hoySinMas = false, hoyHechoAb = false;
 // Las vistas viejas (Inicio, Agenda › Hoy, Ideas) caen en su lugar nuevo
 function vistaNorm(v) {
   nuevoLee();
-  if (v === 'ini') return 'hoy';
   if (v === 'ide') { proyVer = 'ideas'; return 'proy'; }
   return v;
 }

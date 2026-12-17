@@ -675,7 +675,7 @@ function heroFlujo(id, forzado) {
 }
 
 // ---------- otros días: mañana y la semana ----------
-let vistaSel = 'hoy';   // 'hoy' | 'man' | 'sem' | 'd:AAAA-MM-DD' (pestaña Hoy) | 'esp' (Te espera) | 'proy' | 'sal'. Rediseño 17-dic: Inicio y Agenda son una sola pestaña, Hoy
+let vistaSel = 'ini';   // 'ini' (Inicio, tal como estaba) | 'hoy' | 'man' | 'sem' | 'd:AAAA-MM-DD' (pestaña Hoy) | 'esp' (Te espera) | 'proy' | 'sal'. Rediseño 17-dic: Inicio y Agenda son una sola pestaña, Hoy
 function carryHoy() {   // lo que hoy no cupo (o se quitó) pasa a mañana
   const d = construirDia(ahoraMin());
   return d.sinHora.concat(d.pospuestas).map(t => ({ ...t, deHoy: true }));
@@ -778,7 +778,7 @@ function vistaMenu() {
   let h = `<div class="top"><h1>Menú</h1><button class="mn-x" data-a="cerrarMenu">Cerrar</button></div><div class="mn-cols">`;
   h += `<div class="card mn-aj"><div class="mn-fila"><div><b>Datos</b><div class="nota">${esc(estadoSync) || 'Se actualiza solo al abrir y al volver el internet.'}</div></div><button class="pri" data-a="actualizar">Actualizar</button></div><div class="mn-fila"><b id="mn-ap">Apariencia</b><div class="seg2" role="group" aria-labelledby="mn-ap"><button data-a="temaSet" data-v="oscuro" class="${tema === 'oscuro' ? 'on' : ''}" aria-pressed="${tema === 'oscuro'}">Oscuro</button><button data-a="temaSet" data-v="claro" class="${tema === 'claro' ? 'on' : ''}" aria-pressed="${tema === 'claro'}">Claro</button></div></div><div class="mn-fila mn-vista"><div><b id="mn-vi">Vista</b><div class="nota">Ahora: ${window.__vista ? (window.__vista.modo() === 'app' ? 'App' : 'Escritorio') : ''}. Automática la elige según tu pantalla.</div></div><div class="seg2" role="group" aria-labelledby="mn-vi">${[['auto', 'Automática'], ['app', 'App'], ['escritorio', 'Escritorio']].map(([k, t]) => `<button data-a="vistaSet" data-v="${k}" class="${(window.__vista ? window.__vista.pref() : 'auto') === k ? 'on' : ''}" aria-pressed="${(window.__vista ? window.__vista.pref() : 'auto') === k}">${t}</button>`).join('')}</div></div><div class="mn-fila"><div><b>Alerta de comida con sonido</b><div class="nota">Un pitido suave cuando sube el nivel del aviso.</div></div><button class="sw${sonidoComida ? ' on' : ''}" role="switch" aria-checked="${sonidoComida}" aria-label="Alerta de comida con sonido" data-a="sonido"></button></div></div>`;
   h += `<div class="card"><a class="btn pri" href="../hungry/">🥗 Abrir Hungry</a><div class="nota" style="margin-top:6px">Tu alimentación: régimen, alacena, compras y registro. Se sincroniza con este tablero.</div></div>`;
-  h += `<div class="card"><div class="mn-fila"><div><b>🎯 Modo enfoque</b><div class="nota">En Hoy solo ves lo que toca ahora. Lo demás sigue guardado.</div></div><button class="${iniFoco ? 'pri' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? 'Apagar' : 'Encender'}</button></div><div class="nota" style="margin-top:8px">Para cambiar el orden de tus proyectos, abre uno en Proyectos y usa Subir o Bajar.</div></div>`;
+  h += `<div class="card"><div class="mn-fila"><div><b>🎯 Modo enfoque</b><div class="nota">En Inicio y Hoy solo ves lo que toca ahora. Lo demás sigue guardado.</div></div><button class="${iniFoco ? 'pri' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? 'Apagar' : 'Encender'}</button></div><div class="nota" style="margin-top:8px">Para cambiar el orden de tus proyectos, abre uno en Proyectos y usa Subir o Bajar.</div></div>`;
   // Hallazgo 4 (2026-12-16): el Menú queda solo con ajustes y Papelera. Modo del día, mañana mínima, cierre, sueño, totales y facilitadores viven en Agenda › Hoy (ajustesDiaHtml)
   h += `<h3>Papelera</h3><div class="card">${papeleraHtml()}</div>`;
   return h + '</div>';
@@ -926,7 +926,7 @@ function capaTop() {
   if (planAbierto) return 'plan';
   if (menuAbierto) return 'menu';
   if (est.forzar) return 'flujo';
-  if (typeof iniFoco !== 'undefined' && iniFoco && vistaSel === 'hoy') return 'foco';
+  if (typeof iniFoco !== 'undefined' && iniFoco && (vistaSel === 'hoy' || vistaSel === 'ini')) return 'foco';
   if (typeof iniNuevo !== 'undefined' && iniNuevo) return 'nuevo';
   if ((typeof iniCompAb !== 'undefined' && iniCompAb) || (typeof iniArchAb !== 'undefined' && iniArchAb) || (typeof iniParAb !== 'undefined' && iniParAb)) return 'panel';
   if (typeof proySel !== 'undefined' && proySel) return 'proy';
@@ -946,7 +946,7 @@ function volverAtras() {
     case 'nuevo': iniNuevo = null; break;
     case 'panel': iniCompAb = false; iniArchAb = false; iniParAb = false; break;
     case 'proy': if (typeof proyAccion === 'function') proyAccion('proyCerrar'); if (proySel && typeof proyBloquea === 'function' && proyBloquea()) return true; proySel = null; break;
-    case 'vista': vistaSel = vistaPila.pop() || 'hoy'; render(); $('#vista').scrollTop = 0; return true;
+    case 'vista': vistaSel = vistaPila.pop() || 'ini'; render(); $('#vista').scrollTop = 0; return true;
     default: return false;
   }
   render(); return true;
