@@ -1143,6 +1143,11 @@ button[data-a="proyArchivar"]{background:var(--card2)!important;border-color:tra
 #menu .seg2 button.on{background:var(--surface,#0b0b0d)!important;color:var(--ink,#f2f2f2)!important;box-shadow:inset 0 -2px 0 var(--acc,#0df2a6)}
 #menu .mini{font-size:13.3px!important;color:var(--mut,#8a8a92)!important;font-weight:600}
 
+/* Aviso de comida en celular: la flechita va junto al texto, no en su propia línea */
+:root[data-vista="app"] #alerta .at{flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;column-gap:6px}
+:root[data-vista="app"] #alerta .at::before{order:0}
+:root[data-vista="app"] #alerta .at .as{flex-basis:100%}
+
 </style>
 </head>
 <body>
