@@ -962,6 +962,9 @@ section.bcard,details.bcard{padding:14px 16px}
 /* Hoy en celular: los botones de cada actividad van abajo del título, a lo ancho */
 :root[data-vista="app"] .hn .it{flex-wrap:wrap}
 :root[data-vista="app"] .hn .it>.tacc{flex-basis:100%;margin:6px 0 0 41px;justify-content:flex-start}
+.hn-sp .bc-t{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.hn-pn{all:unset;cursor:pointer;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.hn-pn:hover{color:var(--ink)}.hn-pn:focus-visible{outline:2px solid var(--now);outline-offset:2px;border-radius:4px}
 
 </style>
 </head>
@@ -3019,10 +3022,13 @@ function vistaHoyN() {
   if (nC || domingo) atajos += `<button type="button" class="hn-at" data-a="iniCompras">🛒 ${nC ? `${nC} por comprar` : 'Compras'}${domingo ? ' · hoy toca el súper' : ''} ›</button>`;
   if (datos.comido && datos.comido.k) atajos += `<a class="hn-at" href="../hungry/">🍽️ Hoy llevas ${datos.comido.k} kcal ›</a>`;
 
+  // Lo que sigue en tus proyectos (los siguientes de la cola, sin repetir el de Ahora)
+  const sigP = c.cola.slice(1).filter(q => String(q.siguiente_paso || '').trim()).slice(0, 4);
+  const sigueP = sigP.length ? `<section class="bcard hn-sp" aria-label="Lo que sigue en tus proyectos"><div class="bc-h"><b>🎯 Lo que sigue en tus proyectos</b></div>${sigP.map(q => `<div class="bc-n sh"><div class="bc-t"><button type="button" class="hn-pn" data-a="proySel" data-v="${esc(q.id)}">${esc(q.nombre)}</button>${pasoTitulo(q)}</div><div class="bc-r"><button type="button" class="icd-ok" data-a="pasoListo" data-v="${esc(q.id)}" aria-label="Marcar como hecho: ${esc(q.siguiente_paso)}">✓ Listo</button></div></div>`).join('')}<button type="button" class="imas" data-a="vista" data-v="proy">Ver todos los proyectos ›</button></section>` : '';
   const f = fraseDelDia();
   const cola = `${typeof bcHtml === 'function' ? bcHtml() + caminoHtml() : ''}<div class="frase${fraseAbierta ? ' open' : ''}" data-a="frase"><q>${esc(f.t)}</q><small>${esc(f.a)}</small></div>${ajustesDiaHtml()}`;
   const sigue = iniSigue && proyPorId(iniSigue) && !String(proyPorId(iniSigue).siguiente_paso || '').trim() ? iniSigueHtml(proyPorId(iniSigue)) : '';
-  return `<div class="hn"><div class="hn-main">${sinSubirHtml()}${sigue}${ahoraH}${atajos ? `<div class="hn-ats">${atajos}</div>` : ''}${proyBarra(real, m)}${fil}<h3 class="hn-t">Tu día</h3>${dia1}</div><div class="hn-rail">${sinHora}${cola}</div></div>` + panelesHtml();
+  return `<div class="hn"><div class="hn-main">${sinSubirHtml()}${sigue}${ahoraH}${atajos ? `<div class="hn-ats">${atajos}</div>` : ''}${proyBarra(real, m)}${fil}<h3 class="hn-t">Tu día</h3>${dia1}</div><div class="hn-rail">${sinHora}${sigueP}${cola}</div></div>` + panelesHtml();
 }
 
 // ---------- Proyectos: Lista · Ideas · Mapa ----------
