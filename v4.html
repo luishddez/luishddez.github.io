@@ -1096,6 +1096,18 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .ini-te-b span{flex-direction:column;gap:2px}
 .ini-te-b i{display:none}
 
+/* ======================================================================
+   Hoy
+   ====================================================================== */
+/* Hoy · Mañana · Semana · Línea: un selector segmentado, no cuatro botones */
+.agchips{display:inline-flex!important;gap:2px!important;padding:3px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--card);flex-wrap:nowrap!important;max-width:100%;overflow-x:auto}
+.agc{min-height:36px!important;padding:0 var(--s3)!important;border:0!important;border-radius:var(--r-s)!important;background:transparent!important;color:var(--mute)!important;font-weight:600;font-size:var(--t-s)}
+.agc.on{background:var(--card2)!important;color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--now)}
+/* Filas del día: el ícono más chico y tenue; lo que importa es la hora y el nombre */
+.it>.e{font-size:16px!important;width:28px!important;opacity:.7;filter:saturate(.5)}
+.it .h{font-size:var(--t-s);color:var(--mute);font-variant-numeric:tabular-nums}
+.hn-at{border-radius:var(--r-m)!important}
+
 </style>
 </head>
 <body>
