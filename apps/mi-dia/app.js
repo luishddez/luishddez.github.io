@@ -488,15 +488,23 @@ const hecho = i => !!est.hechos[i.id];
 const tareaCuenta = id => (typeof proyTareasLista === 'function') ? proyTareasLista().find(x => x.id === id) || null : null;
 const tareaHecha = id => !!est.hechos[id] || (() => { const t = tareaCuenta(id); return !!(t && ['hecho', 'prueba'].includes(t.estado)); })();
 const tareaEditable = id => !String(id).startsWith('x') && tareasConLocales().some(x => x.id === id);
-// ↗ Ir a trabajarlo: si la tarea trae "ir" ({ liga: 'https://…', donde: 'tu sesión de Code' }), un botón te lleva justo a ese lugar. Solo ligas https.
-function irTarea(t) {
+// Liga de la actividad (rediseño 17-dic, Luis: "no en la tarjeta sino en el botón"): si la tarea trae "ir" ({ liga: 'https://…', donde: '…' }),
+// tocar el TÍTULO de la actividad te lleva a ese lugar. Ya no hay un botón "Ir a trabajarlo" aparte. Solo ligas https.
+function ligaUrl(t) {
   const c = (typeof tareaCuenta === 'function' && tareaCuenta(String(t.id))) || t, r = (c && (c.raw || c)) || {}, ir = r.ir || (t.raw && t.raw.ir) || t.ir;
   const liga = typeof ir === 'string' ? ir : ir && ir.liga; let u = '';
   try { const x = new URL(String(liga || '')); if (x.protocol === 'https:') u = x.href; } catch (_) { }
-  if (!u) return '';
-  const donde = ir && typeof ir === 'object' && ir.donde ? String(ir.donde).slice(0, 60) : '';
-  return `<a class="tacc-ir" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Ir a trabajarlo${donde ? ' en ' + esc(donde) : ''}: ${esc(t.titulo || '')}">↗ Ir a trabajarlo${donde ? ` <small>${esc(donde)}</small>` : ''}</a>`;
+  if (!u) return null;
+  const donde = ir && typeof ir === 'object' && ir.donde ? String(ir.donde).slice(0, 60) : dondeDeLiga(u);
+  return { u, donde };
 }
+function tituloLiga(t, txt) {
+  const html = txt != null ? txt : esc(t.titulo || '');
+  if (!t || tareaHecha(String(t.id))) return html;
+  const l = ligaUrl(t); if (!l) return html;
+  return `<a class="tlink" href="${esc(l.u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t.titulo || '')}. Abrir${l.donde ? ' en ' + esc(l.donde) : ''}">${html}<span class="tlink-d" aria-hidden="true">↗${l.donde ? ' ' + esc(l.donde) : ''}</span></a>`;
+}
+const irTarea = () => '';   // compatibilidad: el botón aparte ya no existe
 // Ligas (2026-12-16, regla de Luis: "que pase en todo el ecosistema"): toda tarea que se trabaja en otro lado lleva su liga.
 // dondeDeLiga pone el "dónde" del botón según la liga; ligaEnTexto saca una liga https pegada en el texto de una tarea nueva.
 function dondeDeLiga(u) {
@@ -520,7 +528,7 @@ function ligaDeTarea(id) {
   return typeof ir === 'string' ? { liga: ir, donde: '' } : ir && ir.liga ? ir : null;
 }
 function accTarea(t, o) {
-  o = o || {}; const id = String(t.id), tit = esc(t.titulo || ''), ir = tareaHecha(id) ? '' : irTarea(t);
+  o = o || {}; const id = String(t.id), tit = esc(t.titulo || ''), ir = '';   // la liga va en el título (tituloLiga)
   // Tarea de aprobación (trae "aprobar"): 👍 Apruebo + 👀 Ver qué apruebo en lugar de ✓ Listo (ver aprobar.js)
   { const tc = typeof Aprobar !== 'undefined' ? (tareaCuenta(id) || (t.raw ? t : null)) : null;
     if (tc && Aprobar.de(tc)) { const ed = !Aprobar.hecho(tc) && tareaEditable(id) ? `<button type="button" class="tacc-ed" data-a="editarT" data-v="${esc(id)}" aria-label="Editar: ${tit}">✎ Editar</button>` : '';
@@ -606,7 +614,7 @@ function vistaHoy() {
   if (n) {
     rail += `<details${capAncho() ? ' open' : ''}><summary>Ver el resto del día · ${n}</summary>`;
     if (mas.length) rail += `<div class="mini">Más tarde</div>` + mas.map(i => fila(i, esencialListo)).join('');
-    if (dia.sinHora.length) rail += `<div class="mini">No caben hoy · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
+    if (dia.sinHora.length) rail += `<div class="mini">No caben hoy · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${tituloLiga(t)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
     if (pasados.length) rail += `<div class="mini">Hecho</div>` + pasados.map(i => `<div class="it opc k-${cat(i)}"><div class="t ${hecho(i) ? 'hecho' : ''}"><span class="h">${i.ini ? fmt(i.ini) : ''}</span>${esc(i.titulo)}</div></div>`).join('');
     rail += `</details>`;
   }
@@ -627,7 +635,7 @@ function fila(i, esencialListo, fecha) {
   // Sin etiquetas de texto: el color y el ícono dicen el tipo; "opcional" se atenúa; la hora y la duración van pequeñas arriba
   const sr = i.tipo === 'cal' ? 'Calendario. ' : i.esencial ? 'Esencial. ' : '';
   const dd = i.tipo === 'tarea' ? ` · ${dur(i.min)}${i.deHoy ? ' · ↪ de hoy' : ''}` : '';
-  return `<div class="it k-${cat(i)}${opcional ? ' opc' : ''}"><div class="e" aria-hidden="true">${emoDe(i)}</div><div class="t"><span class="h">${fmt(i.ini)}–${fmt(i.fin)}${dd}</span><span class="sr">${sr}${opcional ? 'Opcional. ' : ''}</span>${esc(i.titulo)}${facDe(i).length ? ' <span class="fi" aria-label="Tiene facilitador">💡</span>' : ''}</div>${listoDeItem(i, fecha)}</div>`;
+  return `<div class="it k-${cat(i)}${opcional ? ' opc' : ''}"><div class="e" aria-hidden="true">${emoDe(i)}</div><div class="t"><span class="h">${fmt(i.ini)}–${fmt(i.fin)}${dd}</span><span class="sr">${sr}${opcional ? 'Opcional. ' : ''}</span>${i.tipo === 'tarea' ? tituloLiga(i) : esc(i.titulo)}${facDe(i).length ? ' <span class="fi" aria-label="Tiene facilitador">💡</span>' : ''}</div>${listoDeItem(i, fecha)}</div>`;
 }
 
 function heroAhora(a, futuros, m, esencialListo) {
@@ -652,7 +660,7 @@ function heroAhora(a, futuros, m, esencialListo) {
   }
   const accCal = a.tipo === 'cal' ? btnListoCal(a.titulo, a.fecha, a.tareaId, 'pri') : '';
   const acc = a.tipo === 'cal' ? (accCal ? `<div class="acc">${accCal}</div>` : '') : a.tipo === 'tarea' ? btnsTarea(a) : `<div class="acc"><button class="pri" data-a="ok" data-v="${esc(a.id)}">✓ Listo</button></div>`;
-  return `<section class="hero ${cls}"><div class="cab"><div class="ico k-${cat(a)}">${emoDe(a)}</div><div><div class="etq">${etq}</div><h2>${esc(a.titulo)}</h2></div></div><div class="hora">${tiempo}</div>${barra}${chipsFac(facDe(a))}${a.id === 'super' ? `<div class="card" style="margin:10px 0 0">${comprasHtml()}</div>` : ''}${acc}</section>`;
+  return `<section class="hero ${cls}"><div class="cab"><div class="ico k-${cat(a)}">${emoDe(a)}</div><div><div class="etq">${etq}</div><h2>${a.tipo === 'tarea' ? tituloLiga(a) : esc(a.titulo)}</h2></div></div><div class="hora">${tiempo}</div>${barra}${chipsFac(facDe(a))}${a.id === 'super' ? `<div class="card" style="margin:10px 0 0">${comprasHtml()}</div>` : ''}${acc}</section>`;
 }
 
 function heroFlujo(id, forzado) {
@@ -667,7 +675,7 @@ function heroFlujo(id, forzado) {
 }
 
 // ---------- otros días: mañana y la semana ----------
-let vistaSel = document.documentElement.getAttribute('data-vista') === 'escritorio' ? 'ini' : 'hoy';   // 'ini' | 'hoy' | 'man' | 'sem' | 'proy' | 'd:AAAA-MM-DD'. En computadora se abre el Inicio tablero; en celular, Hoy (hasta terminar el diseño móvil)
+let vistaSel = 'hoy';   // 'hoy' | 'man' | 'sem' | 'd:AAAA-MM-DD' (pestaña Hoy) | 'esp' (Te espera) | 'proy' | 'sal'. Rediseño 17-dic: Inicio y Agenda son una sola pestaña, Hoy
 function carryHoy() {   // lo que hoy no cupo (o se quitó) pasa a mañana
   const d = construirDia(ahoraMin());
   return d.sinHora.concat(d.pospuestas).map(t => ({ ...t, deHoy: true }));
@@ -695,7 +703,7 @@ function vistaDia(fecha) {
   let rail = `<div class="dia2-res">${tira(its, esHoy)}<div class="dia2-cifras"><div><b>${nCal}</b><span>📅 en Calendar</span></div><div><b>${nTar}</b><span>🎯 tareas</span></div><div><b>${dur(carga)}</b><span>⏱ de tareas</span></div></div><button class="ghost" data-a="planDia" data-v="${fecha}">🗓 Replantear</button></div>`;
   rail += lineaTodoDia(dia.todoDia, 'Todo el día');
   if (!nCal && !dia.todoDia.length) rail += `<div class="nota dia2-nota">No hay nada agendado en Calendar para este día.</div>`;
-  if (dia.sinHora.length) rail += `<div class="mini">No caben · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
+  if (dia.sinHora.length) rail += `<div class="mini">No caben · sin culpa</div>` + dia.sinHora.map(t => `<div class="it opc k-${t.esencial ? 'ess' : 'tar'}"><div class="t">${tituloLiga(t)} <span class="nota">· ${dur(t.min)}</span></div>${btnsTarea(t)}</div>`).join('');
   if (!esHoy && sinFecha) rail += `<div class="nota dia2-nota">Hay ${sinFecha} pendiente(s) sin fecha: entran al día cuando les toca.</div>`;
   const main = (its.length ? `<div class="mini dia2-h">Agenda · ${its.length}</div>` : '') + its.map(i => fila(i, false, fecha)).join('') || '<div class="empty">Nada en la agenda de este día.</div>';
   return `<div class="dia2"><div class="dia2-top">${top}</div><div class="dia2-rail">${rail}</div><div class="dia2-main">${main}</div></div>`;
@@ -716,7 +724,7 @@ function porAprobarHtml() {
   if (typeof Aprobar === 'undefined') return '';
   const l = tareasVivas().filter(t => !['hecho', 'prueba', 'archivada'].includes(t.estado) && Aprobar.de(t) && !Aprobar.hecho(t));
   if (!l.length) return `<section class="bcard apr-lista vacia" aria-label="Por aprobar"><div class="bc-h"><b>👍 Por aprobar</b> <span class="nota">Nada por aprobar. Cuando te arme una vista previa, aparece aquí con su Apruebo.</span></div></section>`;   // siempre a la vista (Luis, 16-dic)
-  return `<section class="bcard apr-lista" aria-label="Por aprobar"><div class="bc-h"><b>👍 Por aprobar (${l.length})</b> <span class="nota">Nada se publica sin tu Apruebo.</span></div>${l.map(t => `<div class="esp-i"><div class="esp-t"><b>${esc(t.titulo)}</b></div><div class="esp-b">${accTarea(t)}</div></div>`).join('')}</section>`;
+  return `<section class="bcard apr-lista" aria-label="Por aprobar"><div class="bc-h"><b>👍 Por aprobar (${l.length})</b> <span class="nota">Nada se publica sin tu Apruebo.</span></div>${l.map(t => `<div class="esp-i"><div class="esp-t"><b>${tituloLiga(t)}</b></div><div class="esp-b">${accTarea(t)}</div></div>`).join('')}</section>`;
 }
 function pendientesHtml() {   // va en el Inicio, debajo de las columnas (antes estaba escondido en Menú > Más)
   const l = tareasVivas().filter(t => PEND_EST[t.estado] !== undefined && !(typeof Aprobar !== 'undefined' && Aprobar.de(t))), orden = { pendiente: 0, bloqueada: 1, luego: 2 };   // las de aprobación van arriba, en Por aprobar
@@ -726,11 +734,11 @@ function pendientesHtml() {   // va en el Inicio, debajo de las columnas (antes 
   const ob = objetivosVivos(), sinDia = l.filter(t => t.estado === 'pendiente' && !(t.raw && t.raw.fecha)).length;
   if (!l.length && !ob.length) return '';
   let c = `<div class="nota" style="margin:4px 0 6px">De tu cuenta, al día. Las que tienen fecha también salen en tu agenda.</div>`;
-  if (ob.length) c += `<div class="pk">Objetivos de la semana</div>${ob.map(t => `<div class="esp-i"><div class="esp-t"><b>${esc(t.titulo)}</b></div><div class="esp-b">${accTarea(t)}</div></div>`).join('')}`;
+  if (ob.length) c += `<div class="pk">Objetivos de la semana</div>${ob.map(t => `<div class="esp-i"><div class="esp-t"><b>${tituloLiga(t)}</b></div><div class="esp-b">${accTarea(t)}</div></div>`).join('')}`;
   Object.keys(grupos).sort((a, b) => (a === 'Sin proyecto') - (b === 'Sin proyecto') || a.localeCompare(b, 'es')).forEach(g => {
     c += `<div class="pk">${esc(g)}</div>` + grupos[g].sort((a, b) => orden[a.estado] - orden[b.estado]).map(t => {
       const f = t.raw && t.raw.fecha, info = [PEND_EST[t.estado], f ? '📅 ' + fechaCorta(f) : 'sin día'].filter(Boolean).join(' · ');
-      return `<div class="esp-i"><div class="esp-t"><b>${esc(t.titulo)}</b><div class="nota">${esc(info)}</div></div><div class="esp-b">${accTarea(t, { extra: !f && t.estado === 'pendiente' ? btnDarDia(t) : '' })}</div></div>`;
+      return `<div class="esp-i"><div class="esp-t"><b>${tituloLiga(t)}</b><div class="nota">${esc(info)}</div></div><div class="esp-b">${accTarea(t, { extra: !f && t.estado === 'pendiente' ? btnDarDia(t) : '' })}</div></div>`;
     }).join('');
   });
   return `<details class="esp ipend"${pendAb ? ' open' : ''}><summary>📋 Pendientes <small>${l.length}</small>${sinDia ? `<span class="nota">${sinDia} sin día</span>` : ''}</summary>${c}</details>`;
@@ -750,9 +758,9 @@ function vistaSemana() {
   }
   let extra = '';
   const ob = objetivosVivos();
-  if (ob.length) extra += `<section class="sem-bloque"><div class="mini">Objetivos de la semana</div><div class="card">${ob.map(t => `<div class="it2">${esc(t.titulo)} ${accTarea(t)}</div>`).join('')}</div></section>`;
+  if (ob.length) extra += `<section class="sem-bloque"><div class="mini">Objetivos de la semana</div><div class="card">${ob.map(t => `<div class="it2">${tituloLiga(t)} ${accTarea(t)}</div>`).join('')}</div></section>`;
   const sf = sinDiaVivas();
-  if (sf.length) extra += `<section class="sem-bloque"><div class="mini">Sin día asignado · ${sf.length}</div><div class="card">${sf.map(t => `<div class="it2">${esc(t.titulo)} <span class="nota">· ${dur(t.min)}</span> ${accTarea(t, { extra: btnDarDia(t) })}</div>`).join('')}<div class="nota" style="margin-top:6px">Toca 📅 Darle día y entra a tu agenda ese día.</div></div></section>`;
+  if (sf.length) extra += `<section class="sem-bloque"><div class="mini">Sin día asignado · ${sf.length}</div><div class="card">${sf.map(t => `<div class="it2">${tituloLiga(t)} <span class="nota">· ${dur(t.min)}</span> ${accTarea(t, { extra: btnDarDia(t) })}</div>`).join('')}<div class="nota" style="margin-top:6px">Toca 📅 Darle día y entra a tu agenda ese día.</div></div></section>`;
   return `<div class="sem2"><div class="sem-dias">${dias}</div>${extra ? `<div class="sem-extra">${extra}</div>` : ''}</div>`;
 }
 
@@ -770,6 +778,7 @@ function vistaMenu() {
   let h = `<div class="top"><h1>Menú</h1><button class="mn-x" data-a="cerrarMenu">Cerrar</button></div><div class="mn-cols">`;
   h += `<div class="card mn-aj"><div class="mn-fila"><div><b>Datos</b><div class="nota">${esc(estadoSync) || 'Se actualiza solo al abrir y al volver el internet.'}</div></div><button class="pri" data-a="actualizar">Actualizar</button></div><div class="mn-fila"><b id="mn-ap">Apariencia</b><div class="seg2" role="group" aria-labelledby="mn-ap"><button data-a="temaSet" data-v="oscuro" class="${tema === 'oscuro' ? 'on' : ''}" aria-pressed="${tema === 'oscuro'}">Oscuro</button><button data-a="temaSet" data-v="claro" class="${tema === 'claro' ? 'on' : ''}" aria-pressed="${tema === 'claro'}">Claro</button></div></div><div class="mn-fila mn-vista"><div><b id="mn-vi">Vista</b><div class="nota">Ahora: ${window.__vista ? (window.__vista.modo() === 'app' ? 'App' : 'Escritorio') : ''}. Automática la elige según tu pantalla.</div></div><div class="seg2" role="group" aria-labelledby="mn-vi">${[['auto', 'Automática'], ['app', 'App'], ['escritorio', 'Escritorio']].map(([k, t]) => `<button data-a="vistaSet" data-v="${k}" class="${(window.__vista ? window.__vista.pref() : 'auto') === k ? 'on' : ''}" aria-pressed="${(window.__vista ? window.__vista.pref() : 'auto') === k}">${t}</button>`).join('')}</div></div><div class="mn-fila"><div><b>Alerta de comida con sonido</b><div class="nota">Un pitido suave cuando sube el nivel del aviso.</div></div><button class="sw${sonidoComida ? ' on' : ''}" role="switch" aria-checked="${sonidoComida}" aria-label="Alerta de comida con sonido" data-a="sonido"></button></div></div>`;
   h += `<div class="card"><a class="btn pri" href="../hungry/">🥗 Abrir Hungry</a><div class="nota" style="margin-top:6px">Tu alimentación: régimen, alacena, compras y registro. Se sincroniza con este tablero.</div></div>`;
+  h += `<div class="card"><div class="mn-fila"><div><b>🎯 Modo enfoque</b><div class="nota">En Hoy solo ves lo que toca ahora. Lo demás sigue guardado.</div></div><button class="${iniFoco ? 'pri' : ''}" data-a="iniFoco" aria-pressed="${iniFoco}">${iniFoco ? 'Apagar' : 'Encender'}</button></div><div class="nota" style="margin-top:8px">Para cambiar el orden de tus proyectos, abre uno en Proyectos y usa Subir o Bajar.</div></div>`;
   // Hallazgo 4 (2026-12-16): el Menú queda solo con ajustes y Papelera. Modo del día, mañana mínima, cierre, sueño, totales y facilitadores viven en Agenda › Hoy (ajustesDiaHtml)
   h += `<h3>Papelera</h3><div class="card">${papeleraHtml()}</div>`;
   return h + '</div>';
@@ -917,7 +926,7 @@ function capaTop() {
   if (planAbierto) return 'plan';
   if (menuAbierto) return 'menu';
   if (est.forzar) return 'flujo';
-  if (typeof iniFoco !== 'undefined' && iniFoco && vistaSel === 'ini') return 'foco';
+  if (typeof iniFoco !== 'undefined' && iniFoco && vistaSel === 'hoy') return 'foco';
   if (typeof iniNuevo !== 'undefined' && iniNuevo) return 'nuevo';
   if ((typeof iniCompAb !== 'undefined' && iniCompAb) || (typeof iniArchAb !== 'undefined' && iniArchAb) || (typeof iniParAb !== 'undefined' && iniParAb)) return 'panel';
   if (typeof proySel !== 'undefined' && proySel) return 'proy';
@@ -937,7 +946,7 @@ function volverAtras() {
     case 'nuevo': iniNuevo = null; break;
     case 'panel': iniCompAb = false; iniArchAb = false; iniParAb = false; break;
     case 'proy': if (typeof proyAccion === 'function') proyAccion('proyCerrar'); if (proySel && typeof proyBloquea === 'function' && proyBloquea()) return true; proySel = null; break;
-    case 'vista': vistaSel = vistaPila.pop() || 'ini'; render(); $('#vista').scrollTop = 0; return true;
+    case 'vista': vistaSel = vistaPila.pop() || 'hoy'; render(); $('#vista').scrollTop = 0; return true;
     default: return false;
   }
   render(); return true;
@@ -977,15 +986,17 @@ function render() {
   $('#btnMenu').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menú</span>${menuBadge()}`;
   if (menuAbierto) { $('#menuIn').innerHTML = vistaMenu(); $('#menu').classList.remove('hide'); }
   else $('#menu').classList.add('hide');
+  vistaSel = vistaNorm(vistaSel);   // Inicio, Agenda e Ideas viejos caen en su lugar nuevo (nuevo.js)
   const vs = vistaSel, man = fechaMas(hoyKey(), 1);
-  document.body.classList.toggle('ancho', vs === 'proy' || vs === 'sal' || vs === 'ide' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
+  document.body.classList.toggle('ancho', vs === 'esp' || vs === 'proy' || vs === 'sal' || vs === 'ide' || vs === 'ini' || vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:'));   // en pantalla ancha, Inicio y Proyectos usan todo el ancho (computadora primero)
   const antes = $('#vista').scrollTop;
   const ag = vs === 'hoy' || vs === 'man' || vs === 'sem' || vs.startsWith('d:');   // Hoy, Mañana y Semana son una sola pestaña: Agenda
-  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoy() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyectos() : vs === 'sal' ? vistaSalud() : vs === 'ide' ? vistaIdeas() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
+  $('#vista').innerHTML = (ag ? agChips(vs) : '') + (vs === 'hoy' ? vistaHoyN() : vs === 'esp' ? vistaEspera() : vs === 'sem' ? vistaSemana() : vs === 'proy' ? vistaProyN() : vs === 'sal' ? vistaSalud() : vs === 'ide' ? vistaIdeas() : vs === 'ini' ? vistaInicio() : vistaDia(vs === 'man' ? man : vs.slice(2)));
   if (vs === 'proy') { $('#vista').scrollTop = antes; proyPostRender(); }   // el mapa no salta al volver a pintarse
   else if (vs === 'sal') { $('#vista').scrollTop = antes; saludPostRender(); }
-  else if (vs === 'ini' || vs === 'ide') $('#vista').scrollTop = antes;
-  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'ini' && vs === 'ini') || (b.dataset.v === 'hoy' && ag) || (b.dataset.v === 'proy' && vs === 'proy') || (b.dataset.v === 'sal' && vs === 'sal') || (b.dataset.v === 'ide' && vs === 'ide')));
+  else if (vs === 'hoy' || vs === 'esp') $('#vista').scrollTop = antes;
+  document.querySelectorAll('#seg button').forEach(b => { const on = b.dataset.v === vistaPestana(vs); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  navBadge();
   sincronizaVolver();
   guardar();
 }
@@ -1013,7 +1024,7 @@ function accionBase(a, v, el, ev) {
     case 'sonido': sonidoComida = !sonidoComida; safe.set('tablero-sonido', sonidoComida); if (sonidoComida) pitido(); break;
     case 'salCita': saludCita(true); return;
     case 'salDeshacer': saludCita(false); return;
-    case 'vista': vistaPila = []; vistaSel = v; render(); $('#vista').scrollTop = 0; return;
+    case 'vista': if (!cierraCapas()) return; vistaPila = []; vistaSel = vistaNorm(v); render(); $('#vista').scrollTop = 0; return;   // cambiar de pestaña cierra lo que esté abierto encima
     case 'volver': volverAtras(); return;
     case 'undoGen': undoEjecuta(); return;
     case 'dia': if (vistaSel !== 'd:' + v) vistaPila.push(vistaSel); vistaSel = 'd:' + v; render(); $('#vista').scrollTop = 0; return;
@@ -1100,7 +1111,7 @@ function accionBase(a, v, el, ev) {
     case 'papRecupera': papeleraRecupera(v); return;
     case 'papVacia': papeleraVacia(); return;
     case 'alertaTog': alertaAbierta = !alertaAbierta; pintaAlerta(); return;
-    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof aprobarAccion === 'function' && aprobarAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
+    default: if ((typeof proyAccion === 'function' && proyAccion(a, v, el, ev)) || (typeof citasAccion === 'function' && citasAccion(a, v)) || (typeof esperaAccion === 'function' && esperaAccion(a, v)) || (typeof aprobarAccion === 'function' && aprobarAccion(a, v)) || (typeof iniAccion === 'function' && iniAccion(a, v)) || (typeof nuevoAccion === 'function' && nuevoAccion(a, v))) break; return;   // acciones de Proyectos (proyectos.js) y del Inicio (inicio.js)
   }
   render();
 }
