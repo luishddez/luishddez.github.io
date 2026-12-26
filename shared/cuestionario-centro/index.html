@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Cuestionario del centro</title>
+<meta name="claude:search" content="Cuestionario interactivo de varias pantallas para conocer cómo funciona un negocio y diseñar su sistema administrativo. Empieza con un tutorial corto, luego una sección por pantalla con opciones para tocar y campos para escribir, y al final una revisión y el envío. Diseño limpio en azul marino y verde azulado, pensado para celular.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#163A52">
+<meta property="og:title" content="Cuestionario del centro">
+<meta property="og:description" content="Para conocer cómo funciona su centro y diseñar el sistema administrativo a su medida.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--navy:#163A52;--teal:light-dark(#1A7E83,#5CC6CB);--tint:light-dark(#E8F3F3,#16323A);--sand:light-dark(#F4EFE6,#33291B);--sandink:light-dark(#7A5A2B,#E6C48F);
+--bg:light-dark(#F6F8F9,#0E171D);--card:light-dark(#FFFFFF,#15222A);--ink:light-dark(#1E2A31,#E7EEF1);--mute:light-dark(#5E6E78,#9FB0BA);
+--line:light-dark(#D3DEE2,#2A3B45);--field:light-dark(#F6F9FA,#101B21);--onacc:#fff;--err:light-dark(#A5310D,#FF9F7D);--ok:light-dark(#1F7A4D,#7AD7A6)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+/* barra superior */
+.top{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+.top .wrap{display:flex;align-items:center;gap:12px}
+.marca{font-weight:700;font-size:15px;letter-spacing:.01em}
+.marca small{display:block;font-weight:500;font-size:12px;color:#BFE0E2}
+.top .sp{flex:1}
+.ibtn{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.prog{height:4px;background:rgba(255,255,255,.18);margin-top:10px}
+.prog i{display:block;height:100%;background:#7ED3D6;transition:width .25s}
+.previa{background:var(--sand);color:var(--sandink);font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
+main{padding:20px 0 120px}
+/* tarjetas y textos */
+.kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em;margin:6px 0 10px}
+.lead{color:var(--mute);font-size:16px}
+.secHead{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--teal);color:var(--onacc);display:grid;place-items:center;font-weight:700}
+.secHead h1{font-size:23px;line-height:1.2;font-weight:700}
+.tag{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--teal)}
+.tag.area{background:var(--sand);color:var(--sandink)}
+.nota{margin:10px 0 0;font-size:14px;color:var(--mute);font-style:italic}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.q h3{font-size:16px;line-height:1.35;font-weight:600;display:flex;gap:8px}
+.q h3 span{color:var(--teal);font-weight:700;flex:none}
+.q .ayuda{font-size:13px;color:var(--mute);margin-top:2px}
+.campo{margin-top:10px}
+input[type=text],input[type=number],textarea{width:100%;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:11px 12px;min-height:46px;font-size:16px}
+textarea{resize:vertical;line-height:1.45}
+input:focus,textarea:focus{border-color:var(--teal);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}
+label.lab{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--field);font-size:15px;line-height:1.25;cursor:pointer;transition:background .15s,border-color .15s}
+.chip span::before{content:"";flex:none;width:16px;height:16px;border:2px solid var(--mute);border-radius:5px}
+.chip.una span::before{border-radius:50%}
+.chip input:checked+span{background:var(--tint);border-color:var(--teal);color:var(--ink);font-weight:600}
+.chip input:checked+span::before{border-color:var(--teal);background:var(--teal);box-shadow:inset 0 0 0 3px var(--tint)}
+.chip input:focus-visible+span{outline:3px solid var(--teal);outline-offset:2px}
+.otro{margin-top:8px}
+.par{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.fila{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.fila:first-of-type{border-top:0}
+.fila b{font-size:14px;display:block;margin-bottom:2px}
+.fila .par{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.rol{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--field)}
+.rol b{font-size:15px}
+.rol .chips{margin-top:8px}
+.rol .chip span{background:var(--card);font-size:14px;min-height:40px;padding:7px 12px}
+.mas{margin-top:10px}
+/* botones */
+.btn{min-height:48px;padding:11px 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:var(--onacc)}
+.btn.txt{border-color:transparent;background:transparent;color:var(--teal);padding-inline:10px}
+.btn:disabled{opacity:.55;cursor:default}
+.pie{position:fixed;left:0;right:0;bottom:0;z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.pie .wrap{display:flex;gap:10px;align-items:center}
+.pie .btn{flex:1}
+.pie .btn.txt{flex:0 0 auto}
+.guardado{font-size:12px;color:var(--mute);text-align:center;margin-top:16px}
+/* tutorial */
+.tuto{min-height:calc(100svh - 70px);display:flex;flex-direction:column;justify-content:center;padding:24px 0 140px}
+.ilus{width:112px;height:112px;border-radius:28px;background:var(--tint);display:grid;place-items:center;margin-bottom:22px}
+.ilus svg{width:60px;height:60px;stroke:var(--teal);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.puntos{display:flex;gap:6px;margin:26px 0 0}
+.puntos i{width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
+.puntos i.on{width:24px;background:var(--teal)}
+.lista{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.lista li{display:flex;gap:10px;align-items:flex-start}
+.lista li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-top:8px}
+.demo{background:var(--card);border:1px dashed var(--teal);border-radius:14px;padding:14px;margin-top:18px}
+.demo p{font-size:14px;font-weight:600}
+.demo small{display:block;color:var(--ok);font-weight:600;margin-top:8px;min-height:20px}
+.bloques{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.bloques div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:12px;padding:10px 12px}
+.bloques b{display:block;font-size:14px}
+.bloques span{font-size:12px;color:var(--mute)}
+/* índice */
+.velo{position:fixed;inset:0;background:rgba(10,20,26,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:var(--card);width:100%;max-width:680px;max-height:85svh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.hoja h2{font-size:18px;margin-bottom:8px}
+.it{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:transparent;padding:12px 6px;border-bottom:1px solid var(--line);cursor:pointer;min-height:52px}
+.it .num{width:28px;height:28px;font-size:13px}
+.it .t{flex:1;font-weight:600}
+.it small{color:var(--mute);font-size:13px;white-space:nowrap}
+.it.lleno small{color:var(--ok);font-weight:600}
+.blk{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 6px 2px}
+.aviso{border-radius:12px;padding:12px 14px;margin-top:16px;font-size:15px}
+.aviso.err{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--err)}
+.fin{text-align:center;padding-top:40px}
+.fin .ilus{margin:0 auto 22px}
+@media (min-width:720px){.h1{font-size:34px}main{padding-top:32px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<noscript><p style="padding:24px">Para contestar este cuestionario, active JavaScript en su navegador.</p></noscript>
+<script src="preguntas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
