@@ -67,13 +67,13 @@
         '<div class="bloques">' + C.bloques.map(function (b) { return '<div><b>' + esc(b.titulo) + '</b><span>' + esc(b.sub) + '</span></div>'; }).join('') + '</div>';
     } else if (t === 1) {
       cuerpo = '<div class="ilus">' + ICON.toque + '</div><div class="kicker">Así se contesta</div><h1 class="h1">Toque, escriba y siga</h1>' +
-        '<ul class="lista"><li>Toque todas las opciones que apliquen. Si dice «Otro», puede escribir cuál.</li><li>Escriba con sus palabras donde haga falta. No hay respuestas incorrectas.</li><li>Si una pregunta no le toca o no tiene el dato, déjela en blanco y siga.</li></ul>' +
+        '<ul class="lista"><li><span>Toque todas las opciones que apliquen. Si dice «Otro», puede escribir cuál.</span></li><li><span>Escriba con sus palabras donde haga falta. No hay respuestas incorrectas.</span></li><li><span>Si una pregunta no le toca o no tiene el dato, déjela en blanco y siga.</span></li></ul>' +
         '<div class="demo"><p>Pruébelo aquí: ¿cómo prefiere su café?</p><div class="chips">' +
         ['Americano', 'Con leche', 'No tomo café'].map(function (o, i) { return '<label class="chip"><input type="checkbox" data-demo="' + i + '"><span>' + o + '</span></label>'; }).join('') +
         '</div><small id="demoOk" aria-live="polite"></small></div>';
     } else {
       cuerpo = '<div class="ilus">' + ICON.guarda + '</div><div class="kicker">Sin prisa</div><h1 class="h1">Su avance se guarda solo</h1>' +
-        '<ul class="lista"><li>Puede cerrar y regresar después en este mismo celular o computadora.</li><li>Arriba está el botón <b>Secciones</b> para brincar a cualquier parte.</li><li>Al final revisa y toca <b>Enviar</b>. Cada quien contesta el suyo por separado.</li><li>Por favor no anote nombres ni datos de pacientes.</li></ul>';
+        '<ul class="lista"><li><span>Puede cerrar y regresar después en este mismo celular o computadora.</span></li><li><span>Arriba está el botón <b>Secciones</b> para brincar a cualquier parte.</span></li><li><span>Al final revisa y toca <b>Enviar</b>. Cada quien contesta el suyo por separado.</span></li><li><span>Por favor no anote nombres ni datos de pacientes.</span></li></ul>';
     }
     var puntos = '<div class="puntos" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i class="' + (i === t ? 'on' : '') + '"></i>'; }).join('') + '</div>';
     var pie = '<div class="pie"><div class="wrap">' +
@@ -145,7 +145,6 @@
         if (filas.length < 12) h += '<button class="btn txt mas" data-a="masFila" data-q="' + id + '">+ Agregar ' + esc(cols[0].toLowerCase()) + '</button>';
       }
     } else if (q.tipo === 'matrix') {
-      h += '<p class="ayuda">Para cada puesto, toque lo que debería ver o usar.</p>';
       h += q.filas.map(function (f, r) {
         var fv = (v && v[f]) || [];
         var nombreOtro = esOtro(f) ? '<input type="text" maxlength="120" style="margin-top:6px" data-q="' + id + '" data-motro="' + esc(f) + '" value="' + esc((v && v['_' + f]) || '') + '" placeholder="¿Qué puesto?" aria-label="Otro puesto">' : '';
@@ -160,7 +159,7 @@
   function revisar() {
     var faltan = C.secciones.filter(function (s) { return contadas(s) === 0; }).length;
     var h = '<main class="wrap"><div class="kicker">Último paso</div><h1 class="h1">Revise y envíe</h1>' +
-      '<p class="lead">' + (faltan ? 'Hay ' + faltan + ' sección' + (faltan > 1 ? 'es' : '') + ' sin contestar. Puede enviarlo así o regresar a completarlas.' : 'Contestó todas las secciones. ¡Gracias!') + '</p>' +
+      '<p class="lead">' + (faltan ? 'Hay ' + faltan + (faltan > 1 ? ' secciones' : ' sección') + ' sin contestar. Puede enviarlo así o regresar a completarlas.' : 'Contestó todas las secciones. ¡Gracias!') + '</p>' +
       '<div class="q" style="padding:6px 10px">' + C.secciones.map(itemSec).join('') + '</div>' +
       (S.error ? '<div class="aviso err" role="alert">' + esc(S.error) + '</div>' : '') +
       '<p class="guardado">Se envía a Luis con su nombre: ' + esc(S.nombre) + '.</p></main>' +
@@ -176,7 +175,8 @@
     return '<main class="wrap fin"><div class="ilus">' + ICON.listo + '</div><div class="kicker">Enviado</div><h1 class="h1">¡Gracias, ' + esc(S.nombre.split(' ')[0]) + '!</h1>' +
       '<p class="lead">Sus respuestas ya me llegaron. Con esto preparo la propuesta para revisarla juntos.</p>' +
       '<p class="lead" style="margin-top:14px">Si tiene a la mano su lista de servicios y precios, un ejemplo de corte de caja o su lista de proveedores, compártamelos por WhatsApp, sin datos de pacientes.</p>' +
-      '<p style="margin-top:26px"><button class="btn" data-a="aRevisar">Ver o cambiar mis respuestas</button></p><p style="margin-top:10px;font-weight:700">Luis</p></main>';
+      '<p style="margin-top:14px;font-weight:700">Luis</p>' +
+      '<p style="margin-top:28px"><button class="btn" data-a="aRevisar">Ver o cambiar mis respuestas</button></p></main>';
   }
 
   function indice() {
